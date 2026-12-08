@@ -130,3 +130,5 @@ fn	cDMAudio::ReportCrime	0x5f9ac0				exe: thiscall (crime, position) onto AudioM
 fn	cDMAudio::SetEffectsFadeVol	0x5f9cc0				sdk plugin_vc/game_vc/cDMAudio.cpp:48
 fn	cDMAudio::SetMusicFadeVol	0x5f9c90				sdk plugin_vc/game_vc/cDMAudio.cpp:52
 fn	mysrand	0x649a30				exe: cdecl (seed): stores it at +8 of the C runtime's per-thread data (0x66A2C0), the rand seed; called by CCarCtrl::PickNextNodeRandomly and PickNextNodeToFollowPath (plugin-sdk)
+data	CCarCtrl::LastTimeMiamiViceGenerated	0x9751a8				exe: CCarCtrl::ChoosePoliceCarModel (plugin-sdk 0x426850) picks the vice squad's Cheetah only when CTimer::m_snTimeInMilliseconds (0x974B2C) is above it + 120000 ms (0x42686B)
+data	CCarCtrl::MiamiViceCycle	0xa0fd6c				exe: CCarCtrl::ChoosePoliceCarModel (plugin-sdk 0x426850) switches on it (0..3, 0x42688E) for which pair of vice cop models must be loaded

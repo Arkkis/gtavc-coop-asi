@@ -238,9 +238,11 @@ constexpr uintptr_t ADDR_CFileMgr_ms_dirName = 0x7F9C18;
 constexpr uintptr_t ADDR_FrontEndMenuManager = 0x869630;	// CGame::Process: mov ecx, FrontEndMenuManager before CMenuManager::Process
 constexpr uintptr_t ADDR_CWorld_Players = 0x94AD28;
 constexpr uintptr_t ADDR_CTimer_m_snTimeInMilliseconds = 0x974B2C;
+constexpr uintptr_t ADDR_CCarCtrl_LastTimeMiamiViceGenerated = 0x9751A8;
 constexpr uintptr_t ADDR_CCarCtrl_NumLawEnforcerCars = 0x978718;
 constexpr uintptr_t ADDR_CGame_currArea = 0x978810;
 constexpr uintptr_t ADDR_gGameState = 0x9B5F08;	// WinMain's switch (0..9)
+constexpr uintptr_t ADDR_CCarCtrl_MiamiViceCycle = 0xA0FD6C;
 constexpr uintptr_t ADDR_CWorld_PlayerInFocus = 0xA10AFB;
 
 // Places inside functions

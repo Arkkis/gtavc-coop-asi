@@ -88,7 +88,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - On-screen texts, help boxes, subtitles, big messages, each shown to the player it belongs to; timer texts
 - Radar blips, markers, arrows over targets, checkpoint cylinders and lights
 - Mission clocks and up to three counters; timers that assume one player halved
-- Mission companions and followers (follow the nearer player; get into the driver's car; defend the guest)
+- Mission companions and followers (follow the nearer player; get into the driver's car; defend the guest, also after a blow of the guest landed on one of them)
 - Mission settings for the player: radar off, forced rain, health
 - Phnom Penh '86: the guest rides Lance's helicopter
 - Cellphone: either player answers

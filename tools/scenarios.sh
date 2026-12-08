@@ -558,8 +558,8 @@ scn_vc_boat_driveby_guest(){ VCONLY || return 0	# the guest at a Speeder's wheel
 	EXPECT host "avatar shot from its seat on vehicle [0-9]+"
 	REJECT guest "avatar shot from its seat"
 }
-scn_vc_law_guest_vice(){ VCONLY || return 0	# three stars on the guest beside a clean host: the vice squad's Cheetah comes for it (its models were asked for the host's stars alone); on the pavement beside the street (on the road the traffic stood beside the players on the road, the stuck cars filled the cap of 7 and no police car came)
-	RUN -t 150 -d "host:police car [0-9]+ \\(vicechee\\) for the guest" -h "COOP_QUIET=0 COOP_GOTO=street,9,-5 COOP_GUESTWANTED=+2000 COOP_GUESTWANTEDLEVEL=3 COOP_KEEPWANTED=1 COOP_COPLOG=1" -g "COOP_QUIET=0 COOP_GOTO=street,9,-1 COOP_KEEPWANTED=1 COOP_GOD=1"
+scn_vc_law_guest_vice(){ VCONLY || return 0	# three stars on the guest beside a clean host: the vice squad's Cheetah comes for it (its models were asked for the host's stars alone); on the pavement beside the street (on the road the traffic stood beside the players on the road, the stuck cars filled the cap of 7 and no police car came); COOP_VICEDUE: the exe makes the first Cheetah only 2 min of game time into a game, the run passed when a police car happened to be made after that
+	RUN -t 150 -d "host:police car [0-9]+ \\(vicechee\\) for the guest" -h "COOP_QUIET=0 COOP_VICEDUE=1 COOP_GOTO=street,9,-5 COOP_GUESTWANTED=+2000 COOP_GUESTWANTEDLEVEL=3 COOP_KEEPWANTED=1 COOP_COPLOG=1" -g "COOP_QUIET=0 COOP_GOTO=street,9,-1 COOP_KEEPWANTED=1 COOP_GOD=1"
 	EXPECT host "police car [0-9]+ \\(vicechee\\) for the guest"
 }
 scn_vc_setpiece_guest(){ VCONLY || return 0	# the wanted guest on foot in the trigger of the script's first police set piece (two cop cars in an alley, 225..227 -1248..-1244), the host 420 m off: the host makes the ambush for it, the guest's game makes none

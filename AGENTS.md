@@ -6,7 +6,7 @@ Co-op for the original Vice City 1.0 exe as an ASI plugin (`coopvc.asi`), beside
 ## Layout
 | Path | What |
 |---|---|
-| `core/` | the shared core (submodule; a symlink to `../gta-coop-core` until the core has a commit: `tools/core-submodule.sh` then makes it the submodule) |
+| `core/` | the shared core (git submodule; on this machine the working copy is a symlink to the sibling checkout `../gta-coop-core`, so uncommitted core work builds at once: `tools/core-dev.sh link` sets that up, `tools/core-dev.sh pin` records the core's HEAD before this repo is committed, after the core is) |
 | `game.env` | this game's values for the core tools (plugin name, build and sandbox dirs, exe, Steam install, test spots) |
 | `vc/` | the plugin's game directory: build detection, addresses (`addr/`), hooks, engine headers (`engine/`) |
 | `shared/vc/` | the game's own part of the shared co-op files (`coop_game.h/.cpp`, `coop_<area>_game.cpp`, the test hooks `cooptest_game.cpp` with their rows in `cooptest_game.h`), each `.cpp` compiled on its own beside `core/shared/` (`cooptest*` in a test build only) |

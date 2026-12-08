@@ -5,12 +5,10 @@
 
 #define COOP_GAME_NAME "VC"
 #define COOP_DAT_FILE "data/gta_vc.dat"	// the game's main data file (the version check hashes its size)
-#ifndef COOP_PILLION_CHAIR_X	// the ASI sets its own (asi/shim/prefix.h): its pillion camera is its own
-// the pillion's crosshair on screen (Hud.cpp, PillionAim's ray): right of and above the rider, who sits higher in the bike camera than on
-// foot (0.4 was on its head)
-#define COOP_PILLION_CHAIR_X 0.53f
-#define COOP_PILLION_CHAIR_Y 0.3f
-#endif
+// the pillion's crosshair, as a fraction of the screen (vc/sync.cpp draws it, PillionTarget's ray goes through it): near the middle, the
+// plugin's own pillion camera (vc/sync.cpp CamProcHook) frames the rider below it
+#define COOP_PILLION_CHAIR_X 0.5f
+#define COOP_PILLION_CHAIR_Y 0.45f
 #include "Ropes.h"	// the swatrope test step
 // the wire's protocol (docs/WIRE.md in the core): raised by hand when the fixed layout (the WIRE regions) or a rule both sides must
 // share changes; COOP_PROTOCOL_MIN the oldest this build still speaks; COOP_PROTOCOL_WIRE the layout's hash at this protocol (the build

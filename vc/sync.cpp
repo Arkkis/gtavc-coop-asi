@@ -5,7 +5,6 @@
 #include "coop.h"
 #include "coop_game.h"
 #include "coop_rules.h"	// the time compares on the NowMs clock (CoopEveryAt)
-#include "prefix.h"	// COOP_PILLION_CHAIR_X/Y
 #include "../core/src/patch.h"
 extern bool coopAudit;	// COOP_AUDIT, read once (coop.cpp)
 

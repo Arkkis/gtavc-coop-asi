@@ -5,6 +5,7 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+- A follower of the joined player keeps fighting the joined player's attacker when one of the joined player's punches lands on the follower by mistake (it stood by for the rest of the fight).
 - The joined player alone in the bank meets the bank's people (it stayed empty), and an interior no longer fills with more people in co-op than in the single-player game.
 - In co-op the streets have as many pedestrians as in the single-player game: co-op no longer raises the number on its own while two players are linked.
 - With mods that use up every character model slot, the other player's character wears your own character's look instead of overwriting one of the game's models.

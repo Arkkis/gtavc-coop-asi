@@ -783,7 +783,35 @@ ArmyNeeded(void *, void *)
 	keepArmy = KeepLaw(0x94EA94, 4);
 	return CCoop::LawRequired(&CWanted::AreArmyRequired);
 }
-static bool __fastcall ViceNeeded(void *, void *) { return CCoop::LawRequired(&CWanted::AreMiamiViceRequired); }
+// The exe's ChoosePoliceCarModel makes a vice squad Cheetah only 120 s of game time after the last one (the first: 120 s after the game
+// started), with the Cheetah and the cycle's pair of vice cops loaded. COOP_COPLOG says which of these holds a vice squad back;
+// COOP_VICEDUE (test only) makes the first one due at once, as in a world that has run two minutes.
+static const uint32 VICE_SPACING_MS = 120000;	// the exe's spacing of vice squad Cheetahs (0x426870)
+static const int VICE_FIRST_COP_MODEL = 97;	// the vice cops, two a cycle from here (StreamVehiclesAndPeds requests 0x61 at 0x409180)
+static const bool viceLog = LogEnv("COOP_COPLOG") != nil;
+static const bool viceDueTest = TestEnv("COOP_VICEDUE") != nil;
+static bool viceDueSet;	// COOP_VICEDUE done (test only, once a process)
+static bool __fastcall
+ViceNeeded(void *, void *)
+{
+	if(!CCoop::LawRequired(&CWanted::AreMiamiViceRequired)) return false;
+	uint32 &last = *(uint32 *)ADDR_CCarCtrl_LastTimeMiamiViceGenerated;
+	uint32 now = CTimer::GetTimeInMilliseconds();
+	if(viceDueTest && !viceDueSet){
+		last = now - VICE_SPACING_MS - 1;	// unsigned, as the exe compares it: due even in a world younger than the spacing
+		viceDueSet = true;
+		printf("[COOP] test: the vice squad is due at once\n");
+	}
+	static uint32 said;	// (a log throttle)
+	if(viceLog && CoopEveryAt(NowMs(), said, 10000)){
+		int32 cycle = *(int32 *)ADDR_CCarCtrl_MiamiViceCycle, cop = VICE_FIRST_COP_MODEL + 2*Clamp(cycle, 0, 3);
+		printf("[COOP] vice squad asked for: game time %u ms, due after %u (the last at %u + %u), cycle %d, Cheetah loaded %d, "
+			"its cops %d %d loaded %d %d\n", now, last + VICE_SPACING_MS, last, VICE_SPACING_MS, cycle,
+			(int)CStreaming::HasModelLoaded(MI_VICECHEE), cop, cop + 1, (int)CStreaming::HasModelLoaded(cop),
+			(int)CStreaming::HasModelLoaded(cop + 1));
+	}
+	return true;
+}
 static RoundFn heliRound;
 static void __cdecl HeliRound(CVector *a, CVector *b, int dmg)
 {
