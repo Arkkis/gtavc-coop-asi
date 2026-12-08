@@ -1,0 +1,380 @@
+// addr.h -- Vice City 1.0 exe: every address the plugin's code names, as a constant (own code, from the address tables
+// vc/addr/*.tsv and the exe; the generated engine.h carries the functions that have a thunk).
+//
+// THE NAMING SCHEME (the GTA III plugin follows the same; slice 16 of docs/PLAN-refactor-merged.md):
+//   FN_<Class>_<Function>    the entry of an exe function (`::` becomes `_`; a function the tables do not name: FN_unnamed_<address>)
+//   ADDR_<Class>_<member>    an exe global: .data/.bss/.rdata, a static member, a table, a flag (ADDR_<name> for a free variable)
+//   SITE_<Function>_<what>   a place inside a function: the call, instruction or branch a hook or patch sits on
+//   SITES_<Function>_<what>  an array of such places
+// Where no table names the place: FN_unnamed_<hex>, SITE_unnamed_<fn hex>_plus<offset>, SITE_<hook>_call (the call that hook replaces;
+// _<hex> when one hook has several), SITE_<variable>_pointer (the operand a patch::Pointer redirects to that variable) and
+// ADDR_<variable>_orig (the global it pointed at). An overload set shares one table name, so each overload is named by hand.
+// All are `constexpr uintptr_t`, sorted by address inside each group; the comment that stood behind a literal is on its
+// definition. A name carries the exe's address, nothing else: a cast to a function or data type stays at the use. A hook
+// site used once, inside its `patch::` call, with a trailing comment naming the function and instruction, keeps its literal.
+// Values are 1.0's; a per-build pick (`A3`) is for when 1.1 and Steam become targets.
+#pragma once
+#include <stdint.h>
+
+// Functions
+constexpr uintptr_t FN_unnamed_401190 = 0x401190;	// hooked at its entry by GetAnimHook
+constexpr uintptr_t FN_CCutsceneMgr_SetCutsceneAnim = 0x4066A0;
+constexpr uintptr_t FN_CCutsceneMgr_CreateCutsceneObject = 0x406760;
+constexpr uintptr_t FN_RpAnimBlendClumpRemoveAllAssociations = 0x4077B0;
+constexpr uintptr_t FN_CStreaming_StreamVehiclesAndPeds = 0x408C90;
+constexpr uintptr_t FN_CStreaming_StreamZoneModels = 0x40A050;
+constexpr uintptr_t FN_CStreaming_SetModelTxdIsDeletable = 0x40ADF0;
+constexpr uintptr_t FN_CStreaming_SetModelIsDeletable = 0x40AEA0;
+constexpr uintptr_t FN_CStreaming_RequestModel = 0x40E310;
+constexpr uintptr_t FN_CCarCtrl_SlowCarDownForPedsSectorList = 0x424C70;
+constexpr uintptr_t FN_CCarCtrl_PossiblyRemoveVehicle = 0x426030;
+constexpr uintptr_t FN_CCarCtrl_GenerateOneRandomCar = 0x426DB0;
+constexpr uintptr_t FN_CDarkel_RegisterKillByPlayer = 0x429E90;
+constexpr uintptr_t FN_CDarkel_Update = 0x42A650;
+constexpr uintptr_t FN_unnamed_42AE70 = 0x42AE70;	// hooked at its entry by UpdateShortCutHook
+constexpr uintptr_t FN_CGameLogic_ClearShortCut = 0x42B730;	// sdk CGameLogic.cpp:26
+constexpr uintptr_t FN_CGarages_TriggerMessage = 0x42EDE0;
+constexpr uintptr_t FN_CGarage_RefreshDoorPointers = 0x42EE90;
+constexpr uintptr_t FN_COnscreenTimerEntry_Process = 0x434DE0;
+constexpr uintptr_t FN_CPhoneInfo_Update = 0x43C600;
+constexpr uintptr_t FN_CPed_CreateDeadPedWeaponPickups = 0x43DF30;
+constexpr uintptr_t FN_CPed_CreateDeadPedMoney = 0x43E2C0;
+constexpr uintptr_t FN_CRemote_TakeRemoteControlledCarFromPlayer = 0x441FA0;
+constexpr uintptr_t FN_CRemote_GivePlayerRemoteControlledCar = 0x442020;
+constexpr uintptr_t FN_CRunningScript_ProcessOneCommand = 0x44FBE0;
+constexpr uintptr_t FN_CRunningScript_Process = 0x44FD70;
+constexpr uintptr_t FN_CRunningScript_Init = 0x450CF0;
+constexpr uintptr_t FN_CRunningScript_CollectParameters = 0x451010;
+constexpr uintptr_t FN_CMissionCleanup_Process = 0x451550;
+constexpr uintptr_t FN_CTheScripts_IsPlayerStopped = 0x45ED50;
+constexpr uintptr_t FN_CRunningScript_UpdateCompareFlag = 0x463F00;
+constexpr uintptr_t FN_CTrafficLights_DisplayActualLight = 0x463F90;
+constexpr uintptr_t FN_CTrafficLights_LightForPeds = 0x465BE0;
+constexpr uintptr_t FN_CCamera_GetCutSceneFinishTime = 0x46F77E;
+constexpr uintptr_t FN_CCamera_FinishCutscene = 0x46FB3C;
+constexpr uintptr_t FN_CEventList_ReportCrimeForEvent = 0x489C80;
+constexpr uintptr_t FN_CMenuManager_SwitchMenuOnAndOff = 0x498E5F;
+constexpr uintptr_t FN_CPad_CarGunJustDown = 0x4AA9F0;
+constexpr uintptr_t FN_CPad_AddToPCCheatString = 0x4ABD20;
+constexpr uintptr_t FN_CPlayerInfo_MakePlayerSafe = 0x4BBC10;
+constexpr uintptr_t FN_FindPlayerCentreOfWorld = 0x4BC0A0;
+constexpr uintptr_t FN_FindPlayerPed = 0x4BC120;
+constexpr uintptr_t FN_unnamed_4C32F0 = 0x4C32F0;	// hooked at its entry by TraceHook
+constexpr uintptr_t FN_CWanted_AreArmyRequired = 0x4D1E20;
+constexpr uintptr_t FN_CWanted_AreFbiRequired = 0x4D1E40;
+constexpr uintptr_t FN_CWanted_AreSwatRequired = 0x4D1E60;
+constexpr uintptr_t FN_CWanted_AreMiamiViceRequired = 0x4D1E80;
+constexpr uintptr_t FN_CWanted_SetWantedLevelNoDrop = 0x4D1F50;
+constexpr uintptr_t FN_CWanted_SetWantedLevel = 0x4D1FA0;
+constexpr uintptr_t FN_CWorld_ClearExcitingStuffFromArea = 0x4D38F0;
+constexpr uintptr_t FN_CWorld_UseDetonator = 0x4D42F0;
+constexpr uintptr_t FN_CWorld_RemoveFallenPeds = 0x4D4A40;
+constexpr uintptr_t FN_CWorld_FindObjectsKindaColliding = 0x4D6370;
+constexpr uintptr_t FN_CWorld_TriggerExplosionSectorList = 0x4D7B90;
+constexpr uintptr_t FN_CWorld_TriggerExplosion = 0x4D82D0;
+constexpr uintptr_t FN_CTheZones_PointLiesWithinZone = 0x4DD750;
+constexpr uintptr_t FN_CObject_ObjectDamage = 0x4E0990;
+constexpr uintptr_t FN_CCopPed_SetArrestPlayer = 0x4EB5F0;
+constexpr uintptr_t FN_CCopPed_ProcessControl = 0x4ECCC0;	// slot 8 of the vtable CCopPed::CCopPed stores (0x691CE4)
+constexpr uintptr_t FN_CEmergencyPed_ProcessControl = 0x4EE9C0;	// slot 8 of the vtable CEmergencyPed::CEmergencyPed stores (0x691D78)
+constexpr uintptr_t FN_CPed_SetEvasiveDive = 0x4F6A20;
+constexpr uintptr_t FN_CPed_SetEvasiveStep = 0x4F7170;
+constexpr uintptr_t FN_CPed_SetFlee = 0x4FB820;
+constexpr uintptr_t FN_CPed_ReplaceWeaponWhenExitingVehicle = 0x4FF5A0;
+constexpr uintptr_t FN_CPed_CanBeDeletedEvenInVehicle = 0x4FFEC0;
+constexpr uintptr_t FN_CPed_CanBeDeleted = 0x4FFEF0;
+constexpr uintptr_t FN_CPed_ProcessControl = 0x505790;	// the base ProcessControl the cop, medic and player slots call first
+constexpr uintptr_t FN_CPed_MoveHeadToLook = 0x50B700;
+constexpr uintptr_t FN_CPed_RestorePreviousState = 0x50C600;
+constexpr uintptr_t FN_CPed_RestartNonPartialAnims = 0x50CCF0;
+constexpr uintptr_t FN_CPed_SetMoveAnim = 0x50CD50;
+constexpr uintptr_t FN_CPed_OurPedCanSeeThisOne = 0x50D360;
+constexpr uintptr_t FN_CPed_CPed = 0x50DC20;
+constexpr uintptr_t FN_CPed_KillCharOnFootArmed = 0x50FFC0;
+constexpr uintptr_t FN_CPed_GetNearestPassengerDoor = 0x515CE0;
+constexpr uintptr_t FN_CPed_SetExitCar = 0x516C60;
+constexpr uintptr_t FN_CPed_ReactToAttack = 0x51BDA0;
+constexpr uintptr_t FN_CPed_ProcessObjective = 0x51CA70;
+constexpr uintptr_t FN_CPed_UpdateFromLeader = 0x521070;
+constexpr uintptr_t FN_CPed_SetObjective_eObjective_voidp = 0x521F10;	// CPed::SetObjective (eObjective, void *)
+constexpr uintptr_t FN_CPed_DriveVehicle = 0x522AA0;
+constexpr uintptr_t FN_CPed_KillPedWithCar = 0x523CD0;
+constexpr uintptr_t FN_CPed_InflictDamage = 0x525B20;
+constexpr uintptr_t FN_CPed_FightHitPed = 0x527800;
+constexpr uintptr_t FN_CPed_FightStrike = 0x5282E0;
+constexpr uintptr_t FN_CPlayerPed_GetPlayerInfoForThisPlayerPed = 0x531D40;
+constexpr uintptr_t FN_CPlayerPed_MakeChangesForNewWeapon = 0x534450;
+constexpr uintptr_t FN_CPlayerPed_ProcessControl = 0x537270;	// slot 8 of the vtable CPlayerPed::SetupPlayerPed stores (0x694D70)
+constexpr uintptr_t FN_CPopulation_RemovePed = 0x53B160;
+constexpr uintptr_t FN_CPopulation_AddToPopulation = 0x53BA80;
+constexpr uintptr_t FN_CPopulation_ConvertToDummyObject = 0x53D290;
+constexpr uintptr_t FN_CPopulation_ConvertToRealObject = 0x53D340;
+constexpr uintptr_t FN_CFont_SetColor = 0x550170;
+constexpr uintptr_t FN_unnamed_5539E0 = 0x5539E0;	// hooked at its entry by GlassBlastHook
+constexpr uintptr_t FN_CGlass_WasGlassHitByBullet = 0x553AF0;
+constexpr uintptr_t FN_unnamed_553BC0 = 0x553BC0;	// hooked at its entry by GlassSoftHook
+constexpr uintptr_t FN_CGlass_WindowRespondsToCollision = 0x553C10;
+constexpr uintptr_t FN_CHud_Draw = 0x557320;
+constexpr uintptr_t FN_CHud_SetHelpMessage = 0x55BFC0;
+constexpr uintptr_t FN_unnamed_568DF0 = 0x568DF0;	// hooked at its entry by IndHook
+constexpr uintptr_t FN_unnamed_56E6C0 = 0x56E6C0;	// unnamed function, called by CIniFile::LoadIniFile and CHeli::PreRenderAlways (a corona)
+constexpr uintptr_t FN_C3dMarkers_PlaceMarker = 0x570340;
+constexpr uintptr_t FN_CSprite_CalcScreenCoors = 0x5778B0;
+constexpr uintptr_t FN_CSprite2d_Draw_rect_rgba = 0x578710;	// the member Draw(const CRect &, const CRGBA &)
+constexpr uintptr_t FN_CVehicleModelInfo_GetMaximumNumberOfPassengersFromNumberOfDoors = 0x578A70;
+constexpr uintptr_t FN_CAutomobile_FireTruckControl = 0x57AB30;
+constexpr uintptr_t FN_GetAnimHierarchyFromSkinClump = 0x57F250;
+constexpr uintptr_t FN_CMessages_AddMessageWithString = 0x583220;
+constexpr uintptr_t FN_CMessages_AddBigMessageWithNumber = 0x583350;
+constexpr uintptr_t FN_CMessages_AddMessageWithNumber = 0x583560;
+constexpr uintptr_t FN_CMessages_AddBigMessage = 0x584050;
+constexpr uintptr_t FN_CMessages_AddMessageJumpQ = 0x584300;
+constexpr uintptr_t FN_CMessages_AddMessage = 0x584410;
+constexpr uintptr_t FN_CText_Get = 0x584F30;
+constexpr uintptr_t FN_CAutomobile_PlaceOnRoadProperly = 0x586110;
+constexpr uintptr_t FN_CAutomobile_TankControl = 0x5864C0;
+constexpr uintptr_t FN_CAutomobile_VehicleDamage = 0x59B550;
+constexpr uintptr_t FN_CAutomobile_HydraulicControl = 0x59D260;
+constexpr uintptr_t FN_CCarGenerator_DoInternalProcessing = 0x5A71C0;
+constexpr uintptr_t FN_CPlane_UpdatePlanes = 0x5B19D0;
+constexpr uintptr_t FN_CVehicle_MakeNonDraggedPedsLeaveVehicle = 0x5B3A30;
+constexpr uintptr_t FN_CVehicle_DoBladeCollision = 0x5B5030;
+constexpr uintptr_t FN_CVehicle_FlyingControl = 0x5B54C0;
+constexpr uintptr_t FN_CVehicle_IsLawEnforcementVehicle = 0x5B7D60;
+constexpr uintptr_t FN_CVehicle_KillPedsInVehicle = 0x5B8560;
+constexpr uintptr_t FN_CVehicle_InflictDamage = 0x5B9020;
+constexpr uintptr_t FN_CVehicle_GetVehicleAppearance = 0x5BAA80;
+constexpr uintptr_t FN_CExplosion_AddExplosion = 0x5C5720;
+constexpr uintptr_t FN_unnamed_5C7E60 = 0x5C7E60;	// hooked at its entry by ShotHook
+constexpr uintptr_t FN_CVehicle_FireFixedMachineGuns = 0x5C8E40;
+constexpr uintptr_t FN_CVehicle_DoFixedMachineGuns = 0x5C9170;
+constexpr uintptr_t FN_CWeapon_FireInstantHitFromCar = 0x5CB0A0;
+constexpr uintptr_t FN_CWeapon_FireM16_1stPerson = 0x5CBFF0;
+constexpr uintptr_t FN_CWeapon_TakePhotograph = 0x5CC450;
+constexpr uintptr_t FN_CWeapon_FireSniper = 0x5CC730;
+constexpr uintptr_t FN_CWeapon_FireProjectile = 0x5CCF90;
+constexpr uintptr_t FN_CWeapon_FireShotgun = 0x5CD340;
+constexpr uintptr_t FN_CWeapon_DoBulletImpact = 0x5CEE60;
+constexpr uintptr_t FN_CWeapon_FireInstantHit = 0x5D1140;
+constexpr uintptr_t FN_CWeapon_FireMelee = 0x5D2CE0;
+constexpr uintptr_t FN_CWeapon_FireFromCar = 0x5D44E0;
+constexpr uintptr_t FN_CWeapon_Fire = 0x5D45E0;
+// cSampleManager's stream-playing test: reads the stream's handle (0x978668 + 4 * stream) and compares the stream API's state with 4, ret 4
+constexpr uintptr_t FN_cSampleManager_IsStreamPlaying = 0x5D5CC0;
+constexpr uintptr_t FN_cSampleManager_SetStreamedVolumeAndPan = 0x5D5D20;
+constexpr uintptr_t FN_cSampleManager_GetStreamedFilePosition = 0x5D5E70;
+constexpr uintptr_t FN_cSampleManager_StopStreamedFile = 0x5D5F80;
+constexpr uintptr_t FN_cSampleManager_StartStreamedFile = 0x5D5FD0;
+constexpr uintptr_t FN_unnamed_5DDF10 = 0x5DDF10;	// hooked at its entry by CommentAddHook
+constexpr uintptr_t FN_cAudioManager_PlayerJustLeftCar = 0x5F2090;
+constexpr uintptr_t FN_cAudioManager_ComputeVolume = 0x5F7A20;	// member of AudioManager with (type, maxDistance, distance)
+constexpr uintptr_t FN_cAudioScriptObject_operator_delete = 0x5F9450;	// sdk cAudioScriptObject.cpp:20
+constexpr uintptr_t FN_cDMAudio_ResetTimers = 0x5F98D0;	// DMAudio.ResetTimers(CTimer::m_snTimeInMilliseconds)
+constexpr uintptr_t FN_cDMAudio_SetMusicFadeVol = 0x5F9C90;
+constexpr uintptr_t FN_cDMAudio_SetEffectsFadeVol = 0x5F9CC0;
+constexpr uintptr_t FN_cDMAudio_DestroyAllGameCreatedEntities = 0x5F9D80;
+constexpr uintptr_t FN_cDMAudio_Service = 0x5F9E50;
+constexpr uintptr_t FN_unnamed_609F30 = 0x609F30;	// hooked at its entry by BikeTyreHook
+constexpr uintptr_t FN_CBike_KnockOffRider = 0x613920;
+constexpr uintptr_t FN_CWeaponModelInfo_GetWeaponInfo = 0x629C20;
+constexpr uintptr_t FN_CColStore_RequestCollision = 0x62A140;	// its x and y
+constexpr uintptr_t FN_RwFrameUpdateObjects = 0x644D00;
+constexpr uintptr_t FN_RpHAnimHierarchyGetMatrixArray = 0x646370;
+constexpr uintptr_t FN_RpHAnimIDGetIndex = 0x646390;
+constexpr uintptr_t FN_RwV3dTransformPoints = 0x647160;
+
+// Globals and data
+constexpr uintptr_t ADDR_image_base = 0x400000;	// the 1.0 exe image base
+constexpr uintptr_t ADDR_text_begin = 0x401000;	// the .text section starts here in the 1.0 exe
+constexpr uintptr_t ADDR_entry_point_steam = 0x666BA0;	// the entry point of the Steam exe
+constexpr uintptr_t ADDR_entry_point_10 = 0x667BF0;	// the entry point of the 1.0 exe, as plugin-sdk's GetGameVersion reads it
+constexpr uintptr_t ADDR_entry_point_11 = 0x667C40;	// the entry point of the 1.1 exe
+constexpr uintptr_t ADDR_text_end = 0x67E000;	// the .text section ends here in the 1.0 exe
+constexpr uintptr_t ADDR_CAnimManager_ms_aAnimAssocDefinitions = 0x6857B0;
+constexpr uintptr_t ADDR_CCutsceneMgr_ms_useCutsceneShadows = 0x685FC0;	// DISABLE_CUTSCENE_SHADOWS clears it (0x62EDA4)
+constexpr uintptr_t ADDR_CCarCtrl_CarDensityMultiplier = 0x686FC8;	// the car density CCarCtrl::GenerateOneRandomCar reads
+constexpr uintptr_t ADDR_GenerateEmergencyServicesCar_cap = 0x686FCC;	// data, used by CCarCtrl::GenerateEmergencyServicesCar
+constexpr uintptr_t ADDR_closeCarLimit_orig = 0x687D00;	// the global the operand at 0x437ACA pointed at
+constexpr uintptr_t ADDR_closePedLimit_orig = 0x687D04;	// the global the operand at 0x437AE7 pointed at
+constexpr uintptr_t ADDR_CFileMgr_ms_rootDirName = 0x68BD50;
+constexpr uintptr_t ADDR_MI_PICKUP_ADRENALINE = 0x68E924;
+constexpr uintptr_t ADDR_MI_PICKUP_BODYARMOUR = 0x68E928;
+constexpr uintptr_t ADDR_MI_PICKUP_HEALTH = 0x68E930;
+constexpr uintptr_t ADDR_CTimer_m_snTimeInMillisecondsPauseMode = 0x691014;
+constexpr uintptr_t ADDR_CCopPed_vtable = 0x691CE4;	// the vtable CCopPed::CCopPed stores
+constexpr uintptr_t ADDR_CEmergencyPed_vtable = 0x691D78;	// the vtable CEmergencyPed::CEmergencyPed stores
+constexpr uintptr_t ADDR_CPlayerPed_vtable = 0x694D70;	// the vtable CPlayerPed::SetupPlayerPed stores
+constexpr uintptr_t ADDR_CPopulation_PedDensityMultiplier = 0x694DC0;
+constexpr uintptr_t ADDR_CPopulation_MaxNumberOfPedsInUse = 0x694DC8;
+constexpr uintptr_t ADDR_CPopulation_MaxNumberOfPedsInUseInterior = 0x694DCC;	// 24 in the exe
+constexpr uintptr_t ADDR_ForegroundApp = 0x6D59FC;	// the focus flag the main loop tests (read at 0x5FFF82, 0x6004CE, 0x601096)
+constexpr uintptr_t ADDR_aScreens = 0x6D8B70;
+constexpr uintptr_t ADDR_CColStore_LoadCollision_margin = 0x6DBB88;	// data, used at 0x62A380
+constexpr uintptr_t ADDR_CStreaming_islandLod1 = 0x6F7720;	// the model CStreaming::RequestBigBuildings requests for level 1
+constexpr uintptr_t ADDR_CStreaming_islandLod2 = 0x6F7724;	// the model CStreaming::RequestBigBuildings requests for level 2
+constexpr uintptr_t ADDR_GeneratePedCreationCoors_cursor = 0x7030D4;	// data, used at 0x4377F0
+constexpr uintptr_t ADDR_PhoneEnableControlsTimer = 0x7030E0;
+constexpr uintptr_t ADDR_bDisplayingPhoneMessage = 0x7030E4;
+constexpr uintptr_t ADDR_pPhoneDisplayingMessages = 0x7030E8;
+constexpr uintptr_t ADDR_CPhoneInfo_bPickingUpPhone = 0x7030EC;
+constexpr uintptr_t ADDR_CRadar_vec2DRadarOrigin = 0x704734;
+constexpr uintptr_t ADDR_CRadar_cachedSin = 0x70483C;
+constexpr uintptr_t ADDR_CRadar_cachedCos = 0x704840;
+constexpr uintptr_t ADDR_aShotInfos = 0x781710;
+constexpr uintptr_t ADDR_CColStore_LoadCollision_second = 0x786D71;	// data, used at 0x62A380
+constexpr uintptr_t ADDR_CColStore_LoadCollision_secondAt = 0x786D74;	// data, used at 0x62A380
+constexpr uintptr_t ADDR_CDarkel_shortCutStartOrient = 0x78BCD8;	// data, used by CDarkel::Init (the start heading of each short-cut spot)
+constexpr uintptr_t ADDR_AudioManager = 0x78D718;
+constexpr uintptr_t ADDR_cPedComments = 0x792258;	// AudioManager (0x78D718) + 0x4B40: the this of cPedComments::Add's caller at 0x5EB509 (add ebp, 0x4B40)
+constexpr uintptr_t ADDR_CPopulation_ms_pPedGroups = 0x7D4120;
+constexpr uintptr_t ADDR_ScriptParams = 0x7D7438;
+constexpr uintptr_t ADDR_CGangs_Gang = 0x7D9250;
+constexpr uintptr_t ADDR_gaProjectileInfo = 0x7DB888;
+constexpr uintptr_t ADDR_TheCamera = 0x7E4688;
+constexpr uintptr_t ADDR_ProcessCommands700To799_plane = 0x7E4F40;	// data, used by ProcessCommands700To799
+constexpr uintptr_t ADDR_CCutsceneMgr_ms_cutsceneName = 0x7EFE08;
+constexpr uintptr_t ADDR_CAnimManager_ms_aAnimations = 0x7F3D28;
+constexpr uintptr_t ADDR_CFileMgr_ms_dirName = 0x7F9C18;
+constexpr uintptr_t ADDR_FrontEndMenuManager = 0x869630;	// CGame::Process: mov ecx, FrontEndMenuManager before CMenuManager::Process
+constexpr uintptr_t ADDR_CWorld_Players = 0x94AD28;
+constexpr uintptr_t ADDR_CTimer_m_snTimeInMilliseconds = 0x974B2C;
+constexpr uintptr_t ADDR_CCarCtrl_NumLawEnforcerCars = 0x978718;
+constexpr uintptr_t ADDR_CGame_currArea = 0x978810;
+constexpr uintptr_t ADDR_gGameState = 0x9B5F08;	// WinMain's switch (0..9)
+constexpr uintptr_t ADDR_CWorld_PlayerInFocus = 0xA10AFB;
+
+// Places inside functions
+constexpr uintptr_t SITE_AllFramesHook_call_40487C = 0x40487C;	// the call AllFramesHook replaces
+constexpr uintptr_t SITE_AllFramesHook_call_40489E = 0x40489E;	// the call AllFramesHook replaces
+constexpr uintptr_t SITE_CutSkipStub_call = 0x406331;	// the instruction CutSkipStub replaces
+constexpr uintptr_t SITE_FbiNeeded_call = 0x408DF3;	// the call FbiNeeded replaces
+constexpr uintptr_t SITE_keepFbi_pointer = 0x408E8D;	// the operand that points at the global keepFbi replaces
+constexpr uintptr_t SITE_ArmyNeeded_call = 0x408F03;	// the call ArmyNeeded replaces
+constexpr uintptr_t SITE_keepArmy_pointer = 0x409001;	// the operand that points at the global keepArmy replaces
+constexpr uintptr_t SITE_ViceNeeded_call = 0x409116;	// the call ViceNeeded replaces
+constexpr uintptr_t SITE_CStreaming_Update_LoadCollision_1 = 0x40F03A;	// CStreaming::Update's first call to LoadCollision
+constexpr uintptr_t SITE_CStreaming_Update_LoadCollision_2 = 0x40F07C;	// CStreaming::Update's second call to LoadCollision
+constexpr uintptr_t SITE_OnScreenEither_call_426221 = 0x426221;	// the call OnScreenEither replaces
+constexpr uintptr_t SITE_OnScreenEither_call_4262B5 = 0x4262B5;	// the call OnScreenEither replaces
+constexpr uintptr_t SITE_ManCops_call = 0x426704;	// the call ManCops replaces
+constexpr uintptr_t SITE_CloseHook_call = 0x42760F;	// the call CloseHook replaces
+constexpr uintptr_t SITE_SpawnCollideHook_call = 0x428D1F;	// the call SpawnCollideHook replaces
+constexpr uintptr_t SITE_GarageCarBack_call = 0x42DCA7;	// the call GarageCarBack replaces
+constexpr uintptr_t SITE_GarageFixBike_call = 0x43127B;	// the call GarageFixBike replaces
+constexpr uintptr_t SITE_closeCarLimit_pointer = 0x437ACA;	// the operand that points at the global closeCarLimit replaces
+constexpr uintptr_t SITE_closePedLimit_pointer = 0x437AE7;	// the operand that points at the global closePedLimit replaces
+constexpr uintptr_t SITE_PickupHook1_call = 0x441CCF;	// the call PickupHook1 replaces
+constexpr uintptr_t SITE_RoadCarAdd_call = 0x443A42;	// the call RoadCarAdd replaces
+constexpr uintptr_t SITE_FareZoneStub_call = 0x455F0C;	// the call FareZoneStub replaces
+constexpr uintptr_t SITE_DeadStub_call = 0x460D40;	// the call DeadStub replaces
+constexpr uintptr_t SITE_CGame_Process_UpdatePads_call = 0x4A4412;	// CGame::Process: call CPad::UpdatePads (its first call)
+constexpr uintptr_t SITE_CGame_Process_Scripts_call = 0x4A4501;	// call to CTheScripts::Process in CGame::Process
+constexpr uintptr_t SITE_CGame_Process_Helis_call = 0x4A451A;	// call to CHeli::UpdateHelis in CGame::Process
+constexpr uintptr_t SITE_CGame_Process_SetPieces_call = 0x4A4538;	// a call in CGame::Process (the set pieces)
+constexpr uintptr_t SITE_CGame_Process_CarGens_call = 0x4A459C;	// a call in CGame::Process (the car generators)
+constexpr uintptr_t SITE_CGame_Process_Cranes_call = 0x4A45AA;	// call to CCranes::UpdateCranes in CGame::Process
+constexpr uintptr_t SITE_CGame_Process_WorldProcess_call = 0x4A45C8;	// CGame::Process: call CWorld::Process
+constexpr uintptr_t SITE_CGame_Process_RandomCars_call = 0x4A4651;	// call to CCarCtrl::GenerateRandomCars in CGame::Process
+constexpr uintptr_t SITE_CGame_Process_RoadBlocks_call = 0x4A4656;	// a call in CGame::Process (the road blocks)
+constexpr uintptr_t SITE_CGame_Process_RemoveDistantCars_call = 0x4A465B;	// call to CCarCtrl::RemoveDistantCars in CGame::Process (0x4A4410)+0x24B
+constexpr uintptr_t SITE_ClearForRestartHook_call = 0x4A4803;	// the call ClearForRestartHook replaces
+constexpr uintptr_t SITE_EventHandler_FrontendIdle_call = 0x4A5BF2;	// the app's event handler: call FrontendIdle
+constexpr uintptr_t SITE_TimerBeat_call_4A5C6A = 0x4A5C6A;	// the call TimerBeat replaces
+constexpr uintptr_t SITE_TimerBeat_call_4A5D87 = 0x4A5D87;	// the call TimerBeat replaces
+constexpr uintptr_t SITE_Idle_GameProcess_call = 0x4A5DA0;	// Idle: call CGame::Process
+constexpr uintptr_t SITE_NoMouse_call = 0x4AB6CA;	// the call NoMouse replaces
+// the 3200 (CEntryInfoNode pool size) pushed before CPools::Initialise (0x4C02A5) makes the pool
+constexpr uintptr_t SITE_CPools_Initialise_entryInfoNodes_count = 0x4C02A6;
+constexpr uintptr_t SITE_RemoveDetHook_call = 0x4D4385;	// the call RemoveDetHook replaces
+constexpr uintptr_t SITE_AiStepEbp_call = 0x4D77C6;	// the instruction AiStepEbp replaces
+constexpr uintptr_t SITE_SeekTargetStub_call = 0x4EB483;	// the instruction SeekTargetStub replaces
+constexpr uintptr_t SITE_DriverPlayer_call = 0x4EC8B4;	// the call DriverPlayer replaces
+constexpr uintptr_t SITE_SetDieHere_call = 0x505D38;	// the call SetDieHere replaces
+constexpr uintptr_t SITE_PedDeleteRwObject_call = 0x50D8D0;	// the call PedDeleteRwObject replaces
+constexpr uintptr_t SITE_GettingOutStub_call = 0x5181C0;	// the instruction GettingOutStub replaces
+constexpr uintptr_t SITE_PointWantedStub_call = 0x51C49B;	// the instruction PointWantedStub replaces
+constexpr uintptr_t SITE_VanDriverHook_call_51D0AB = 0x51D0AB;	// the call VanDriverHook replaces
+constexpr uintptr_t SITE_VanDriverHook_call_51D146 = 0x51D146;	// the call VanDriverHook replaces
+constexpr uintptr_t SITE_VanDriverHook_call_51E99E = 0x51E99E;	// the call VanDriverHook replaces
+constexpr uintptr_t SITE_SolicitStub_call = 0x53123C;	// the instruction SolicitStub replaces
+constexpr uintptr_t SITE_copsHere_pointer = 0x53BBC1;	// the operand that points at the global copsHere replaces
+constexpr uintptr_t SITE_lawCarsHere_pointer = 0x53BBE9;	// the operand that points at the global lawCarsHere replaces
+constexpr uintptr_t SITE_DummyRoomHook_call = 0x53D931;	// the call DummyRoomHook replaces
+constexpr uintptr_t SITE_OnScreenEither_call_53DF04 = 0x53DF04;	// the call OnScreenEither replaces
+constexpr uintptr_t SITE_MarkersHook_call = 0x55AB43;	// the call MarkersHook replaces
+constexpr uintptr_t SITE_GunPad_call_57AB49 = 0x57AB49;	// the call GunPad replaces
+constexpr uintptr_t SITE_FireSpray_call = 0x57AB51;	// the call FireSpray replaces
+constexpr uintptr_t SITE_GunPad_call_57AB6A = 0x57AB6A;	// the call GunPad replaces
+constexpr uintptr_t SITE_GunPad_call_57ABA6 = 0x57ABA6;	// the call GunPad replaces
+constexpr uintptr_t SITE_SetMsgHook_call = 0x584634;	// the call SetMsgHook replaces
+constexpr uintptr_t SITE_GunPad_call_5865B0 = 0x5865B0;	// the call GunPad replaces
+constexpr uintptr_t SITE_GunPad_call_586675 = 0x586675;	// the call GunPad replaces
+constexpr uintptr_t SITE_TankShot_call = 0x58667D;	// the call TankShot replaces
+constexpr uintptr_t SITE_GunCar_call = 0x5868DC;	// the call GunCar replaces
+constexpr uintptr_t SITE_GunCulprit_call = 0x5869AD;	// the call GunCulprit replaces
+constexpr uintptr_t SITE_ActivateBombHook_call = 0x593C60;	// the call ActivateBombHook replaces
+constexpr uintptr_t SITE_SteerZeroStub_call = 0x593FAA;	// the instruction SteerZeroStub replaces
+constexpr uintptr_t SITE_HunterRocket_call = 0x5981D0;	// the call HunterRocket replaces
+constexpr uintptr_t SITE_CarFireStub_call = 0x598C62;	// the instruction CarFireStub replaces
+constexpr uintptr_t SITE_BoatGuns_call = 0x5A031E;	// the call BoatGuns replaces
+constexpr uintptr_t SITE_DriveByBoat_call = 0x5A0332;	// the call DriveByBoat replaces
+constexpr uintptr_t SITE_HeliCoors_call = 0x5ACC5E;	// the call HeliCoors replaces
+constexpr uintptr_t SITE_RoundHook_call = 0x5C9114;	// the call RoundHook replaces
+constexpr uintptr_t SITE_RoundVehHit_call = 0x5C9EFB;	// the call RoundVehHit replaces
+constexpr uintptr_t SITE_HornStub_call = 0x5F05C0;	// the instruction HornStub replaces
+constexpr uintptr_t SITE_AudioDoneHook_call = 0x5F97A1;	// the call AudioDoneHook replaces
+constexpr uintptr_t SITE_ChangeStationHook_call = 0x5FB7D6;	// the call ChangeStationHook replaces
+constexpr uintptr_t SITE_DriveByBike_call = 0x60E8D6;	// the call DriveByBike replaces
+constexpr uintptr_t SITE_BikeLeanStub_call = 0x611D3D;	// the instruction BikeLeanStub replaces
+constexpr uintptr_t SITE_ScanDangerHook_call = 0x6129F2;	// the call ScanDangerHook replaces
+constexpr uintptr_t SITE_GenericSaveHook_call = 0x61D8FD;	// the call GenericSaveHook replaces
+
+// the ones a naked stub names in its inline asm: enumerators (the assembler takes no constexpr variable)
+enum : uintptr_t {
+	FN_CPed_SetCarJack = 0x5188A0,
+	ADDR_bCamLoaded = 0x6F7025,	// data, used by CCutsceneMgr::DeleteCutsceneData
+	ADDR_CStreaming_Update_zoneFlag = 0x6F7758,	// data, used by CStreaming::Update
+	ADDR_CTheScripts_ScriptParams_plusC = 0x7D7444,	// CTheScripts::ScriptParams+0xC, used by ProcessCommands400To499
+	SITE_unnamed_401010_plusC2 = 0x4010D2,	// in 0x401010+0xC2 (an unnamed function)
+	SITE_unnamed_401010_plusF0 = 0x401100,	// in 0x401010+0xF0 (an unnamed function)
+	SITE_unnamed_405FC0_plus3E0 = 0x4063A0,	// in 0x405FC0+0x3E0 (an unnamed function a table points to)
+	SITE_CEventList_RegisterEvent_resume = 0x48A25B,	// in CEventList::RegisterEvent
+	SITE_CPhysical_ProcessCollisionSectorList_SimpleCar_plusF50 = 0x4B0230,	// in CPhysical::ProcessCollisionSectorList_SimpleCar (0x4AF2E0)+0xF50
+	SITE_CPhysical_ProcessCollisionSectorList_plus27C0 = 0x4B3830,	// in CPhysical::ProcessCollisionSectorList (0x4B1070)+0x27C0
+	SITE_CPed_SeekCar_plus9B9 = 0x4F5489,	// in CPed::SeekCar (0x4F4AD0)+0x9B9
+	SITE_CPed_SetEvasiveDive_plus6F6 = 0x4F7116,	// in CPed::SetEvasiveDive (0x4F6A20)+0x6F6
+	SITE_CPed_SetEvasiveDive_plus73F = 0x4F715F,	// in CPed::SetEvasiveDive (0x4F6A20)+0x73F
+	SITE_CPlayerPed_SetNearbyPedsToInteractWithPlayer_plus2A5 = 0x531255,	// in CPlayerPed::SetNearbyPedsToInteractWithPlayer (0x530FB0)+0x2A5
+	SITE_unnamed_593030_plus5C4F = 0x598C7F,	// in 0x593030+0x5C4F (the function in slot 8 of the vtable CAutomobile::CAutomobile stores)
+	SITE_unnamed_5F0500_plus140 = 0x5F0640,	// in 0x5F0500+0x140 (an unnamed function)
+};
+
+// the line-of-sight calls of the weapons: FireInstantHit one per branch (5), FireShotgun (the mouse camera's pellets,
+// the others'), FireM16_1stPerson, FireInstantHitFromCar
+constexpr uintptr_t SITES_CWeapon_ProcessLineOfSight_calls[] = {
+	0x5D181C, 0x5D18BF, 0x5D1980, 0x5D1C83, 0x5D1E82, 0x5CDBEE, 0x5CDDA8, 0x5CC108,
+	0x5CBB27 };
+
+// the calls to CPad::GetPad in CVehicle::FlyingControl (0x5B54C0)
+constexpr uintptr_t SITES_CVehicle_FlyingControl_GetPad_calls[] = {
+	0x5B57E7, 0x5B5A7E, 0x5B5AA8, 0x5B5AD2, 0x5B5B1B, 0x5B5D9E, 0x5B5DB0, 0x5B616A,
+	0x5B6190, 0x5B6A37, 0x5B6A49, 0x5B6E42, 0x5B6E6C, 0x5B6E98, 0x5B6EBE, 0x5B6EDB,
+	0x5B6F24, 0x5B6F35, 0x5B6F5F, 0x5B6F85, 0x5B6FA2, 0x5B6FCC, 0x5B7015, 0x5B7041 };
+
+// the calls in CPopulation::AddToPopulation that ManageVehC takes
+constexpr uintptr_t SITES_CPopulation_AddToPopulation_calls[] = {
+	0x53DC85, 0x53DC92, 0x53DC9E, 0x53DCAE, 0x53DCBA, 0x53DD62, 0x53DD6F, 0x53DD7B,
+	0x53DD8B, 0x53DD97, 0x53DE31, 0x53DE3E, 0x53DE4A, 0x53DE5A, 0x53DE66 };
+
+// the calls to CHeli::TestBulletCollision in CWeapon::FireInstantHit (3) and CWeapon::FireM16_1stPerson (1)
+constexpr uintptr_t SITES_CHeli_TestBulletCollision_calls[] = {
+	0x5D19FF, 0x5D1CBC, 0x5D1EB8, 0x5CC21C };
+
+// the calls to CSprite2d::Draw2DPolygon in the unnamed function 0x4A212D (the menu background)
+constexpr uintptr_t SITES_CSprite2d_Draw2DPolygon_calls[] = {
+	0x4A2831, 0x4A292B, 0x4A2A34, 0x4A2DB9, 0x4A2EB3, 0x4A2FC2, 0x4A30D1 };
+
+// the calls to CSprite2d::Draw (0x578710) in the unnamed function 0x4A212D (the menu background)
+constexpr uintptr_t SITES_CSprite2d_Draw_calls[] = {
+	0x4A272A, 0x4A2CB2 };
+

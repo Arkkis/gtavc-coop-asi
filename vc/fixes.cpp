@@ -1,0 +1,166 @@
+// fixes.cpp -- Vice City 1.0: the fixes of vanilla engine bugs co-op runs into, as patches of the exe. Own code. III's other fixes have no
+// VC counterpart: the anim update already stops at 11 associations (0x40471B), FindKeyFrame already holds the
+// last frame, PositionPedOutOfCollision has no grid search. The 10 free ped slots are AddPopHook's (hooks.cpp).
+#include "engine.h"
+#include "coop.h"
+#include "../core/src/patch.h"
+
+// 1. CPed::DeleteRwObject (0x50D8D0, slot 6 of every ped vtable) is `call CEntity::DeleteRwObject; ret`: the clump goes and with it the seat anim
+// m_pVehicleAnim (+0x1F8) that the ped keeps pointing at (a seated player re-dressed by a mission start, the avatar's undress, a replayed
+// UNDRESS_CHAR; leaving the car then wrote through it).
+typedef void (__thiscall *EntFn)(CEntity *);
+static EntFn entDeleteRw;
+static void __fastcall
+PedDeleteRwObject(CPed *p)
+{
+	AsiAt<void *>(p, 0x1F8) = nil;
+	entDeleteRw(p);
+}
+
+// 2. CPed::MoveHeadToLook (0x50B700): a look target that is a ped with no model (the avatar undressed by a script's outfit swap) has no bones;
+// the exe goes on to read them and crashes. m_pLookTarget (+0x528).
+typedef void (__thiscall *PedFn)(CPed *);
+static PedFn moveHead;
+static void __fastcall
+MoveHeadHook(CPed *ped)
+{
+	CEntity *t = AsiAt<CEntity *>(ped, 0x528);
+	if(t && t->IsPed() && !t->m_rwObject){
+		ped->ClearLookFlag();
+		return;
+	}
+	moveHead(ped);
+}
+
+// 3. RpAnimBlendClumpUpdateAnimations (0x404690) passes its node list to the keyframe update (0x404600) and the frame callbacks (ForAllFrames,
+// 0x401B90) whatever it holds, and those read the first node before looking for the list's end: a clump whose every animation faded out and was
+// deleted in this very update has an empty list (co-op sets anims directly on mirrors and the avatar; crash at 0x403ED2).
+// co-op's loops test first. Empty: the bones stay as they are.
+struct UpdateData { int foobar; void *nodes[12]; };
+typedef void (__cdecl *KeyFn)(void *, UpdateData *, int);
+static KeyFn keyframes;
+typedef void (__thiscall *AllFn)(void *, void *, UpdateData *);
+static AllFn allFrames;
+static void __cdecl KeyframesHook(void *frames, UpdateData *d, int n) { if(d->nodes[0]) keyframes(frames, d, n); }
+static void __fastcall
+AllFramesHook(void *clump, void *, void *cb, UpdateData *d)
+{
+	if(d->nodes[0]) allFrames(clump, cb, d);
+}
+
+// 4. CCarCtrl::GenerateOneRandomCar asks CPathFind::TestCoorsCloseness (0x437A40) for a road route between the player and the new car's spot;
+// the exe's call (0x42760F) passes the spot as the target, so the search runs from the player to the spot, and co-op's from the spot to the player.
+// One-way roads make the two differ: the exe kept the cars driving away from the player, and its last test (a new car must come toward the
+// player) deleted them; at the shop spot 210 of 211 such cars went and the street stayed empty (ram_traffic_guest). Swapped to co-op's order.
+// The limits (150 m by road for a car, 100 m for a ped, 0x687D00/04) are the values the community bug-fix patches use, times
+// TheCamera.GenerationDistMultiplier:
+// the exe scales the distance it spawns at by that but not the limit.
+static float closeCarLimit = 150.0f, closePedLimit = 100.0f;
+typedef bool (__thiscall *CloseFn)(void *, CVector, uint8, CVector);
+static CloseFn closeOrig;
+static bool __fastcall
+CloseHook(void *paths, int, CVector spot, uint8 type, CVector player)
+{
+	float mult = TheCamera.GenerationDistMultiplier;
+	// set at every street car's try: the ped generator's calls read the last
+	closeCarLimit = 150.0f*mult;
+	closePedLimit = 100.0f*mult;
+	return closeOrig(paths, player, type, spot);
+}
+
+// 5. A cutscene anim slot without its animation (its model not loaded here) has a nil hierarchy: the exe's
+// CAnimBlendAssocGroup::GetAnimation(name) (0x401190) read the name through it, and CCutsceneMgr::SetCutsceneAnim (0x4066A0) takes the
+// lookup's copy unchecked (guest crash 0x401212 from 0x4066CC). Own body for the lookup (the III plugin's
+// GetAnimHook); an anim not found is not set.
+static void *__fastcall GetAnimHook(int *g, void *, const char *name)
+{
+	for(int i = 0; i < g[2]; i++){
+		uint8 *a = (uint8 *)g[1] + i*0x3C;
+		const char *h = *(const char **)(a + 0x14);
+		if(h && !_stricmp(h, name)) return a;
+	}
+	return nil;
+}
+// CopyAnimation(name) (0x401050), which SetCutsceneAnim calls after the lookup, walks the same slots: at 0x401086 (`mov ebp,[edi+eax+0x14];
+// jmp 0x4010D2`, the slot's hierarchy, whose name it compares) a nil hierarchy goes to the next slot (0x401100) (crash at 0x4010D2)
+static __declspec(naked) void CopySlotStub(void) { __asm {
+	add esp, 4
+	mov ebp, [edi + eax + 0x14]
+	test ebp, ebp
+	jz next
+	push SITE_unnamed_401010_plusC2	// in 0x401010+0xC2 (an unnamed function)
+	ret
+next:
+	push SITE_unnamed_401010_plusF0	// in 0x401010+0xF0 (an unnamed function)
+	ret } }
+typedef void (__cdecl *CutAnimFn)(const char *, void *);
+static CutAnimFn cutAnimOrig;
+static void __cdecl CutAnimHook(const char *name, void *obj)
+// data, used by CCutsceneMgr::SetCutsceneAnimToLoop
+{ if(GetAnimHook((int *)0x97867C, nil, name)) cutAnimOrig(name, obj); else printf("[COOP] cutscene anim %s not here: its object keeps no anim\n", name); }
+
+// The exe's ManagePopulation turns a far street object back into a dummy without checking the dummy pool's New (0x53D954): a full pool gives a nil
+// dummy and its matrix write crashes. Its room test (0x53D931) now
+// also says "no room" while the dummy pool is full: the object stays real until a slot frees.
+typedef void (__cdecl *KindaFn)(const CVector &, float, bool, int16 *, int16, CEntity **, bool, bool, bool, bool, bool);
+static KindaFn kindaOrig;
+bool CoopDummyPoolFull(void)
+{
+	CDummyPool *d = CPools::GetDummyPool();
+	if(!d || d->GetNoOfFreeSpaces() > 0) return false;
+	static uint32 said;
+	// always on
+	if(!said || (int32)(CTimer::GetTimeInMilliseconds() - said) > 10000){
+		said = CTimer::GetTimeInMilliseconds();
+		printf("[COOP] dummy pool full (%d): street objects stay real\n", d->GetSize());
+	}
+	return true;
+}
+static void __cdecl DummyRoomHook(const CVector &at, float r, bool a, int16 *n, int16 max, CEntity **e, bool b0, bool b1, bool b2, bool b3,
+	bool b4)
+{
+	kindaOrig(at, r, a, n, max, e, b0, b1, b2, b3, b4);
+	if(*n == 0 && CoopDummyPoolFull()) *n = 1;
+}
+
+void
+GameFixHooks(void)
+{
+	// 0x42760F call to 0x437A40 in CCarCtrl::GenerateOneRandomCar (0x426DB0)+0x85F; 0x437ACA in 0x4377F0+0x2DA (an unnamed function);
+	// 0x687D00 data, used at 0x4377F0; 0x437AE7 in 0x4377F0+0x2F7 (an unnamed function); 0x687D04 data, used at 0x4377F0
+	patch::Begin("fix: street car spawn route test");
+	closeOrig = (CloseFn)patch::Call(SITE_CloseHook_call, CloseHook);
+	patch::Pointer(SITE_closeCarLimit_pointer, ADDR_closeCarLimit_orig, &closeCarLimit);
+	patch::Pointer(SITE_closePedLimit_pointer, ADDR_closePedLimit_orig, &closePedLimit);
+	patch::End();
+	// call to CWorld::FindObjectsKindaColliding in CPopulation::ManagePopulation (0x53D690)+0x2A1
+	patch::Begin("fix: dummy pool full");
+	kindaOrig = (KindaFn)patch::Call(SITE_DummyRoomHook_call, DummyRoomHook);
+	patch::End();
+	// unnamed function, slot 6 of the vtable CCivilianPed::CCivilianPed stores (0x691BAC); slot 6 of the vtable CCopPed::CCopPed stores
+	// (0x691CE4); slot 6 of the vtable CEmergencyPed::CEmergencyPed stores (0x691D78); slot 6 of the vtable CPed::CPed stores (0x69272C);
+	// slot 6 of the vtable CCopPed::CCopPed stores (0x691CE4); slot 6 of the vtable CEmergencyPed::CEmergencyPed stores (0x691D78); slot 6
+	// of the vtable CPed::CPed stores (0x69272C)
+	patch::Begin("fix: seat anim of a deleted ped model");
+	entDeleteRw = (EntFn)patch::Call(SITE_PedDeleteRwObject_call, PedDeleteRwObject);
+	patch::End();
+	// CPed::MoveHeadToLook
+	patch::Begin("fix: head turn to a ped without a model");
+	moveHead = (PedFn)patch::Hook(FN_CPed_MoveHeadToLook, MoveHeadHook, 6);
+	patch::End();
+	patch::Begin("fix: anim update with no animation left");
+	// 0x40484B call to 0x404600 in 0x404690+0x1BB (an unnamed function); 0x40487C call to 0x401B90 in 0x404690+0x1EC (an unnamed function);
+	// 0x40489E call to 0x401B90 in 0x404690+0x20E (an unnamed function)
+	keyframes = (KeyFn)patch::Call(0x40484B, KeyframesHook);
+	allFrames = (AllFn)patch::Call(SITE_AllFramesHook_call_40487C, AllFramesHook);
+	patch::Call(SITE_AllFramesHook_call_40489E, AllFramesHook);
+	patch::End();
+	// 0x401190 unnamed function, called by CAnimManager::AddAnimation and CCutsceneMgr::SetCutsceneAnimToLoop and
+	// CCutsceneMgr::SetCutsceneAnim; 0x4066A0 CCutsceneMgr::SetCutsceneAnim
+	patch::Begin("fix: cutscene anim without its animation");
+	patch::Jump(FN_unnamed_401190, GetAnimHook);
+	cutAnimOrig = (CutAnimFn)patch::Hook(FN_CCutsceneMgr_SetCutsceneAnim, CutAnimHook, 5);
+	// in 0x401010+0x76 (an unnamed function)
+	patch::CallAt(0x401086, CopySlotStub, "\x8B\x6C\x07\x14\xEB\x46", 6);
+	patch::End();
+}

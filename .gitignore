@@ -1,0 +1,7 @@
+build/
+build-*/
+gameasi/
+gameasivc/
+dist/
+*.pyc
+__pycache__/

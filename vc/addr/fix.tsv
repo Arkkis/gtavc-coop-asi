@@ -1,0 +1,177 @@
+kind	name	1.0	1.1	Steam	vt	source
+data	CStats::AutoPaintingBudget	0xa10298				sdk plugin_vc/game_vc/CStats.cpp:44
+data	CStats::GarbagePickups	0x974c00				sdk plugin_vc/game_vc/CStats.cpp:74
+data	CStats::LoanSharks	0x974c28				sdk plugin_vc/game_vc/CStats.cpp:84
+data	CStats::MissionsPassed	0xa0d224				sdk plugin_vc/game_vc/CStats.cpp:134
+data	CStats::NoMoreHurricanes	0xa0fcac				sdk plugin_vc/game_vc/CStats.cpp:16
+data	CStats::PhotosTaken	0x97f21c				sdk plugin_vc/game_vc/CStats.cpp:102
+data	CStats::SafeHouseVisits	0xa0d228				sdk plugin_vc/game_vc/CStats.cpp:154
+data	CStats::TopShootingRangeScore	0xa0d8a4				sdk plugin_vc/game_vc/CStats.cpp:70
+data	CStats::TotalProgressInGame	0x974b0c				sdk plugin_vc/game_vc/CStats.cpp:172
+fn	CObject::ctor (int,bool)	0x4e41b0				sdk plugin_vc/game_vc/CObject.cpp:16
+fn	CWeapon::ctor (eWeaponType,int)	0x5d4e20				sdk=CWeapon::CWeapon
+fn	CEntity::GetBoundCentre ()	0x4893d0				sdk plugin_vc/game_vc/CEntity.cpp:151
+fn	CPed::GetPositionToOpenCarDoor (CVehicle*,unsigned int)	0x5164d0				sdk=CPed::GetPositionToOpenCarDoor; one overload: fix.tsv lists every overload of a name it replaces
+fn	CPhysical::ApplyMoveForce (float,float,float)	0x4badc0				sdk=CPhysical::ApplyMoveForce; one overload: fix.tsv lists every overload of a name it replaces
+fn	CSprite2d::SetTexture (const char*)	0x5789e0				sdk plugin_vc/game_vc/CSprite2d.cpp:120
+fn	CSprite2d::DrawRect (const CRect&,const CRGBA&)	0x577b00				sdk plugin_vc/game_vc/CSprite2d.cpp:25
+fn	Invert (const CMatrix&)	0x4de9c0				sdk plugin_vc/game_vc/CMatrix.cpp:26
+fn	RpAnimBlendGetNextAssociation (CAnimBlendAssociation*)	0x4075d0				sdk plugin_vc/game_vc/common.cpp:205
+fn	RwV3dTransformPoints	0x647160				sdk plugin_vc/game_vc/RenderWare.cpp:181
+fn	cDMAudio::ClearMissionAudio	0x5f9770				sdk plugin_vc/game_vc/cDMAudio.cpp:20
+fn	cDMAudio::PlayLoadedMissionAudio	0x5f97b0				sdk plugin_vc/game_vc/cDMAudio.cpp:16
+fn	cDMAudio::PreloadMissionAudio	0x5f9820				sdk plugin_vc/game_vc/cDMAudio.cpp:24
+fn	cDMAudio::PlayRadioAnnouncement	0x5f9940				exe: thiscall ret 4: called by the PLAY_ANNOUNCEMENT case (0x6377F3)
+fn	cDMAudio::SetPlayersMood	0x5f9620				exe: thiscall ret 8: called by the SET_PLAYER_MOOD case (0x63173A)
+fn	cDMAudio::ShutUpPlayerTalking	0x5f9600				exe: thiscall ret 4: called by the SHUT_PLAYER_UP case (0x631707)
+fn	CAnimManager::AddAnimation	0x4058b0				sdk plugin_vc/game_vc/CAnimManager.cpp:31
+fn	CGarage::IsAnyOtherCarTouchingGarage	0x42f8c0				exe: thiscall ret 4 (a CVehicle*): its only caller is the garage function 0x42D360 (0x42D42C), which the garage update 0x42C500 calls
+fn	CCutsceneMgr::LoadCutsceneData	0x406d30				exe: cdecl: called by the LOAD_CUTSCENE case (0x4562E7)
+fn	CCutsceneMgr::CreateCutsceneObject	0x406760				exe: cdecl: called by the CREATE_CUTSCENE_OBJECT case (0x45630F), returns the object the case stores
+fn	CGarage::UpdateDoorsHeight	0x42f030				exe: thiscall, no arguments: called on the new garage (0x812668 + index * size) at the end of 0x434120, the SET_GARAGE case's function, and by the garage functions 0x42C500, 0x42D360 and 0x4308A0
+fn	CGarages::ChangeGarageType	0x4340f0				exe: cdecl: called by the CHANGE_GARAGE_TYPE case (0x4567D0)
+fn	CGarages::SetTargetCarForMissonGarage	0x42ed70				exe: cdecl: called by the SET_TARGET_CAR_FOR_MISSION_GARAGE case (0x458054)
+data	CGarages::NumGarages	0x978da4				exe: the SET_GARAGE case's function 0x434120 returns it as the new garage's index and increments it (0x4346DC); zeroed by 0x434890, called by CGame::Initialise and CGame::ReInitGameObjectVariables
+data	CVehicle::bAllDodosCheat	0xa10b28				exe: a cheat flag: toggled by CPad::AddToPCCheatString (0x4AC653), cleared by CPad::ResetCheats (0x4A95DC), read by the ARE_ANY_CAR_CHEATS_ACTIVATED case (0x60944A) and the car flying code at 0x597C33
+data	CVehicle::bCheat3	0xa10b0f				exe: a cheat flag: toggled by CPad::AddToPCCheatString (0x4AC6B3), cleared by CPad::ResetCheats (0x4A95EA), read by the ARE_ANY_CAR_CHEATS_ACTIVATED case (0x609453) and the car handling code 0x5934BE-0x597B65
+data	CCarCtrl::LastTimeLawEnforcerCreated	0x9b6a88				exe: CCarCtrl::GenerateOneRandomCar (0x426DB0) compares CTimer::m_snTimeInMilliseconds (0x974B2C) with it + 5000/8000 ms before making a police car (0x426F5C) and stores the time in it (0x428ED8)
+data	CCollision::ms_collisionInMemory	0x9b6cec				exe: CGame::Initialise (0x4A4B10) copies CGame::currLevel (0xA0D9AC, plugin-sdk) into it at 0x4A4F88; zeroed at 0x41684C beside the collision pool set-up
+data	CDraw::ms_fAspectRatio	0x94dd38				sdk plugin_vc/game_vc/CDraw.cpp:13
+data	CHud::m_HideRadar	0xa10ab6				sdk=CHud::bScriptDontDisplayRadar
+data	CSpecialFX::bLiftCam	0xa10b68				exe: written by the SWITCH_LIFT_CAMERA case (0x63225D), cleared by CMissionCleanup::Process (0x4515CA)
+data	CTimeCycle::m_bExtraColourOn	0x975394				exe: set to 1 by 0x4CEA00, the SET_EXTRA_COLOURS case's function, cleared by CTimeCycle::StopExtraColour (0x4CE9E7), read by CTimeCycle::Update (0x4CF54A)
+data	CTimeCycle::m_nCurrentSkyTopGreen	0xa0fd70				exe: the second (green) argument Idle (0x4A5D80) passes CClouds::RenderBackground (0x53F650, plugin-sdk: top red, green, blue, bottom ...) at 0x4A600B; written by CTimeCycle::Update
+data	CPhoneInfo::bPickingUpPhone	0x7030ec				sdk=bPickingUpPhone
+fn	CRemote::GivePlayerRemoteControlledCar	0x442020				exe: cdecl: called by the GIVE_REMOTE_CONTROLLED_CAR_TO_PLAYER (0x4458FD) and GIVE_REMOTE_CONTROLLED_MODEL_TO_PLAYER (0x6075BD) cases
+fn	CModelInfo::GetModelInfo (const char*,int*)	0x55f7d0				sdk=CModelInfo::GetModelInfo; one overload: fix.tsv lists every overload of a name it replaces
+fn	CDamageManager::GetPanelStatus (int)	0x5a9850				sdk=CDamageManager::GetPanelStatus; one overload: fix.tsv lists every overload of a name it replaces
+fn	CFont::PrintString (float,float,unsigned short*)	0x551040				sdk=CFont::PrintString; one overload: fix.tsv lists every overload of a name it replaces
+data	CMessages::BIGMessages	0x861010				exe: read and cleared by CMessages::ClearThisBigPrint (0x582CF0, plugin-sdk) in 0xB0-byte entries, 6 of them (0x861010-0x861430)
+fn	CRadar::ChangeBlipBrightness	0x4c38b0				sdk plugin_vc/game_vc/CRadar.cpp:68
+fn	CRadar::ChangeBlipScale	0x4c3840				sdk plugin_vc/game_vc/CRadar.cpp:80
+fn	CRadar::GetActualBlipArrayIndex	0x4c5d70				sdk plugin_vc/game_vc/CRadar.cpp:144
+fn	CRadar::SetCoordBlip	0x4c3c80				sdk plugin_vc/game_vc/CRadar.cpp:201
+fn	CRadar::SetShortRangeCoordBlip	0x4c3c00				sdk plugin_vc/game_vc/CRadar.cpp:209
+fn	CCamera::SetCamPositionForFixedMode	0x46ba72				sdk plugin_vc/game_vc/CCamera.cpp:197
+fn	CCamera::SetParametersForScriptInterpolation	0x46b8ae				sdk plugin_vc/game_vc/CCamera.cpp:237
+fn	CCamera::SetZoomValueFollowPedScript	0x46b817				sdk plugin_vc/game_vc/CCamera.cpp:262
+fn	CCutsceneMgr::AttachObjectToParent	0x406530				exe: cdecl: called by the ATTACH_CUTSCENE_OBJECT_TO_VEHICLE case (0x62F857)
+fn	CCutsceneMgr::LoadAnimationUncompressed	0x407060				exe: cdecl: called by the LOAD_UNCOMPRESSED_ANIM case (0x63024D)
+fn	CCutsceneMgr::SetCutsceneAnim	0x4066a0				exe: cdecl: called by the SET_CUTSCENE_ANIM case (0x45638A)
+fn	CGarages::AddOne	0x434120				exe: cdecl: called by the SET_GARAGE case (0x457FF7), returns the index from CGarages::NumGarages (0x978DA4)
+fn	CGarage::IsEntityEntirelyOutside	0x430430				exe: thiscall ret 8 (entity, margin): called by the garage update 0x4308A0 and by 0x4303F0 for the garage's entities
+data	CGarages::CarTypesCollected	0x7d52f8				exe: zeroed by 0x434890 (CGarages::Init: called by CGame::Initialise and CGame::ReInitGameObjectVariables), read by the garage functions 0x42C500, 0x42E910 (the OPEN_GARAGE case's), 0x42EB50 and 0x42EBE0
+data	CGarages::bCamShouldBeOutisde	0xa10b77				exe: written by the garage functions 0x42C500 (0x42CA0E) and 0x4308A0 (0x430AC7); 0x42DA10, which returns it, is called by the camera code at 0x470BAC and 0x471F00
+fn	CMissionCleanup::Process	0x451550				exe: thiscall: called by the MISSION_HAS_FINISHED case (0x444D04) on CTheScripts::MissionCleanUp (0x97F060)
+fn	CPathFind::SwitchPedRoadsOffInArea	0x435980				exe: thiscall ret 0x1C (six floats and a flag): called by the SWITCH_PED_ROADS_ON (0x458456) and SWITCH_PED_ROADS_OFF (0x45852E) cases
+data	MI_BIN	0x68e880				exe: MatchModelString (0x4A75DD, plugin-sdk) stores the model index here when the name is "bin1"
+data	MI_PICKUP_ADRENALINE	0x68e924				exe: MatchModelString (0x4A75DD, plugin-sdk) stores the model index here when the name is "adrenaline"
+data	MI_PICKUP_BRIBE	0x68e938				exe: MatchModelString (0x4A75DD, plugin-sdk) stores the model index here when the name is "bribe"
+data	MI_PICKUP_HEALTH	0x68e930				exe: MatchModelString (0x4A75DD, plugin-sdk) stores the model index here when the name is "health"
+data	MI_PICKUP_REVENUE	0x68e944				exe: MatchModelString (0x4A75DD, plugin-sdk) stores the model index here when the name is "bigdollar"
+fn	CParticleObject::RemoveObject	0x4e8440				exe: cdecl: called twice by the REMOVE_PARTICLE_EFFECTS_IN_AREA case (0x459D18, 0x459D58)
+fn	CPed::SetObjective (eObjective)	0x5224b0				sdk=CPed::SetObjective; one overload: fix.tsv lists every overload of a name it replaces
+fn	CPed::SetObjective (eObjective,void*)	0x521f10				sdk plugin_vc/game_vc/CPed.cpp:1001
+fn	CPed::SetObjective (eObjective,CVector)	0x521840				sdk plugin_vc/game_vc/CPed.cpp:986
+fn	CAutomobile::ctor	0x59e620				sdk=CAutomobile::CAutomobile
+fn	CBike::ctor	0x615740				sdk=CBike::CBike
+fn	CHeli::ctor	0x5af7f0				sdk=CHeli::CHeli
+fn	CRopes::CreateRopeWithSwatComingDown	0x632550				exe: cdecl: called by the CREATE_SWAT_ROPE case (0x6321FE); calls 0x632DB0 (CRopes::RegisterRope)
+data	MI_MONEY	0x68e8ac				exe: MatchModelString (0x4A75DD, plugin-sdk) stores the model index here when the name is "Money"
+data	MI_PICKUP_BODYARMOUR	0x68e928				exe: MatchModelString (0x4A75DD, plugin-sdk) stores the model index here when the name is "bodyarmour"
+data	MI_PICKUP_PROPERTY_FORSALE	0x68e950				exe: MatchModelString (0x4A75DD, plugin-sdk) stores the model index here when the name is "property_fsale"
+data	MI_PICKUP_CLOTHES	0x68e954				exe: MatchModelString (0x4A75DD, plugin-sdk) stores the model index here when the name is "clothesp"
+data	MI_PLC_STINGER	0x68e9b0				exe: MatchModelString (0x4A75DD, plugin-sdk) stores the model index here when the name is "plc_stinger"
+data	FrontEndMenuManager	0x869630				sdk plugin_vc/game_vc/CMenuManager.cpp:10
+data	gGameState	0x9b5f08				sdk plugin_vc/game_vc/CGame.cpp:22
+data	DMAudio	0xa10b8a				sdk plugin_vc/game_vc/cDMAudio.cpp:9
+fn	CRadar::ChangeBlipColour	0x4c3930				sdk plugin_vc/game_vc/CRadar.cpp:72
+fn	CRadar::SetEntityBlip	0x4c3b40				sdk plugin_vc/game_vc/CRadar.cpp:205
+fn	CRadar::ClearBlip	0x4c3990				sdk plugin_vc/game_vc/CRadar.cpp:84
+data	CTheScripts::RiotIntensity	0xa10b3e				exe: written by the SET_RIOT_INTENSITY case (0x62FA03), zeroed by CTheScripts::Init (0x4508AB) and CMissionCleanup::Process (0x4517B9)
+data	CSpecialFX::bVideoCam	0xa10b69				exe: written by the SWITCH_SECURITY_CAMERA case (0x630F27), cleared by CMissionCleanup::Process (0x4515D1)
+data	CVehicle::bAllTaxisHaveNitro	0xa10b3a				exe: written by the SET_ALL_TAXIS_HAVE_NITRO case (0x6304F0), cleared by CPad::ResetCheats (0x4A9614), saved and loaded at 0x61AA31/0x61C6E6
+data	CVehicle::bDisableRemoteDetonation	0xa10aba				exe: written by the SET_ENABLE_RC_DETONATE case (0x607A5A), cleared by CMissionCleanup::Process (0x451741), read by the RC car code at 0x5936E0
+data	CVehicle::bDisableRemoteDetonationOnContact	0xa10b1a				exe: written by the SET_ENABLE_RC_DETONATE_ON_CONTACT case (0x63142E), cleared by CMissionCleanup::Process (0x45173A), read by the RC car code at 0x59370C
+data	CWorld::bProcessCutsceneOnly	0xa10b48				exe: written by the SWITCH_WORLD_PROCESSING case (0x45A116), read by CWorld::Process at its start (0x4D7518); plugin-sdk names this address CWorld::bIncludeBikers
+data	CStats::ProgressMade	0x9b6cdc				sdk plugin_vc/game_vc/CStats.cpp:174
+data	CScrollBar::TonightsEvent	0x978554				exe: written by the SET_TONIGHTS_EVENT case (0x62F8CE), read by the scroll bar text code 0x54E906
+data	CStats::MissionsGiven	0xa1023c				sdk plugin_vc/game_vc/CStats.cpp:136
+data	CStats::NumberOfUniqueJumpsFound	0x974b48				sdk plugin_vc/game_vc/CStats.cpp:140
+data	CStats::TotalNumberOfUniqueJumps	0x978530				sdk plugin_vc/game_vc/CStats.cpp:138
+data	CStats::HighestLevelAmbulanceMission	0x978db8				sdk plugin_vc/game_vc/CStats.cpp:106
+data	CStats::MovieStunts	0xa0fc8c				sdk plugin_vc/game_vc/CStats.cpp:80
+data	CStats::ShootingRank	0x974b08				sdk plugin_vc/game_vc/CStats.cpp:68
+data	CWeather::Rain	0x975340				exe: written by CWeather::Update (plugin-sdk 0x57D580); read by CPed::PlayFootSteps, CCivilianPed::UseNearbyAttractors and CPopulation::ChooseNextCivilianOccupation (plugin-sdk) to change ped behaviour when it rains
+data	CWeather::CloudCoverage	0x974be8				exe: written by CWeather::Update (0x57D934, plugin-sdk); read by CClouds::Render and CCoronas::RenderSunReflection (0x5429CE, plugin-sdk): the sun reflection fades with cloud cover
+data	CWeather::Foggyness	0x94ddc0				exe: read beside CloudCoverage (0x974BE8) by CClouds::Render (plugin-sdk 0x53FC50) and written by CWeather::Update; not read by CCoronas::RenderSunReflection
+data	CWeather::Wind	0x97533c				exe: read by CEntity::ModifyMatrixForTreeInWind (0x487A53) and CTrafficLights::DisplayActualLight (plugin-sdk) to sway trees and lights
+data	CVehicle::bWheelsOnlyCheat	0xa10b30				exe: a cheat flag: toggled by CPad::AddToPCCheatString (0x4AC5F5), cleared by CPad::ResetCheats (0x4A95CE), read by CAutomobile code at 0x5899CE and 0x5A4E13-0x5A62D9
+data	CPed::bNastyLimbsCheat	0xa10b10				exe: a cheat flag: cleared by CPad::ResetCheats (0x4A961B), read by the ARE_ANY_CAR_CHEATS_ACTIVATED case (0x60946E) and 0x4AE512
+data	CWorld::bIncludeDeadPeds	0xa10b4a				exe: read by CWorld::ProcessLineOfSightSector (0x4D9087) and ProcessLineOfSightSectorList (0x4D8CF2) for the ped list test, nothing else; plugin-sdk names this address CWorld::bForceProcessControl
+data	CTheScripts::bPlayerIsInTheStatium	0xa10b15				exe: written by the SET_PLAYER_IS_IN_STADIUM case (0x63781C), zeroed by CTheScripts::Init (0x4508B2), read by CHud::Draw (0x559969)
+data	CTheScripts::bPlayerHasMetDebbieHarry	0xa10b7f				exe: written by the SET_PLAYER_HAS_MET_DEBBIE_HARRY case (0x62F9CD), zeroed by CTheScripts::Init (0x45089B)
+data	vecSeaSparrowGunPos	0x974b54				exe: read at 0x59835D in the vehicle gun code's branch for model 177 (seaspar), the offset a CWeapon (0x5D4E20) fires from
+data	vecHunterGunPos	0xa0fc80				exe: read by the FIRE_HUNTER_GUN case (0x62F3C3): the gun's offset on the hunter
+data	vecHunterRocketPos	0xa0dc84				exe: read at 0x597FA3 in the vehicle gun code's branch for model 155 (hunter), after CWeapon(30, 100) (0x5D4E20 at 0x597F9E): the rocket offset
+data	CTheScripts::bAlreadyRunningAMissionScript	0xa10b7a				exe: tested and set by the LOAD_AND_LAUNCH_MISSION_INTERNAL case (0x608CD4), cleared by TERMINATE_THIS_SCRIPT (0x44E485) and CTheScripts::Init (0x4507A1)
+data	CTheScripts::MultiScriptArray	0x7dbed8				exe: filled by CTheScripts::ReadMultiScriptFileOffsetsFromScript (0x45E672, plugin-sdk); the LOAD_AND_LAUNCH_MISSION_INTERNAL case (0x608C72) reads the mission's offset from it
+data	CTheScripts::MissionCleanUp	0x97f060				exe: the MISSION_HAS_FINISHED case passes it as this to CMissionCleanup::Process (0x444D00); CREATE_CHAR (0x4498FE) and DELETE_CHAR (0x449965) add and remove entries
+data	gPhoneInfo	0x817cf0				exe: passed as this to CPhoneInfo::GrabPhone by the GRAB_PHONE case (0x458AB6) and by CGame::Process (0x4A463A) to CPhoneInfo::Update (plugin-sdk)
+fn	CTimeCycle::StartExtraColour	0x4cea00				exe: cdecl (index, bool): called by the SET_EXTRA_COLOURS case (0x631E4C); sets 0x975394 to 1 and stores the index in 0x9786AC (CTimeCycle::StopExtraColour, plugin-sdk 0x4CE9E0, clears the same flag)
+data	CTimeCycle::m_ExtraColour	0x9786ac				exe: the index 0x4CEA00 (the SET_EXTRA_COLOURS case's function) stores (0x4CEA13); read by CTimeCycle::Update (0x4CF5CE)
+data	CTimeCycle::m_nCurrentSkyTopRed	0xa0ce98				exe: the first (red) argument Idle (0x4A5D80) passes CClouds::RenderBackground (0x53F650, plugin-sdk: top red, green, blue, bottom ...) at 0x4A600B; written by CTimeCycle::Update
+data	CTimeCycle::m_nCurrentSkyTopBlue	0x978d1c				exe: the third (blue) argument Idle (0x4A5D80) passes CClouds::RenderBackground (0x53F650, plugin-sdk: top red, green, blue, bottom ...) at 0x4A600B; written by CTimeCycle::Update
+data	CWorld::pIgnoreEntity	0x9b6e58				sdk plugin_vc/game_vc/CWorld.cpp:20
+data	CTheZones::m_CurrLevel	0xa0d9ac				sdk=CGame::currLevel
+data	CDraw::FadeValue	0xa10b16				sdk plugin_vc/game_vc/CDraw.cpp:27
+data	CTheScripts::ScriptSphereArray	0x811528				exe: walked by CTheScripts::DrawScriptSpheres (0x458E50, plugin-sdk), cleared by CTheScripts::Init (0x4508BA)
+data	CTheCarGenerators::CarGeneratorArray	0xa0dc94				exe: indexed by the SWITCH_CAR_GENERATOR case (0x4537A9); the car generator array the CCarGenerator functions (plugin-sdk 0x5A69DB-0x5A6CC3) walk
+data	CCranes::aCranes	0x7e4040				exe: walked by CCranes::UpdateCranes (0x5A92F6) and CCranes::AddThisOneCrane (0x5A93EF), plugin-sdk
+data	CStreaming::ms_memoryAvailable	0x94dd54				exe: read by CStreaming::LoadAllRequestedModels, CStreaming::ProcessLoadingChannel and CStreaming::MakeSpaceFor (0x40C1AD), written by CStreaming::InitChannels (0x41079B), plugin-sdk
+data	CTheScripts::UsedObjectArray	0x7d1dc8				exe: filled with the object names by CTheScripts::ReadObjectNamesFromScript (0x45E987, plugin-sdk), cleared by CTheScripts::Init
+data	CTheScripts::BuildingSwapArray	0x94dbe8				exe: walked by CTheScripts::UndoBuildingSwaps (0x458CC8, plugin-sdk) and 0x458D90 (the SWAP_NEAREST_BUILDING_MODEL case's function), cleared by CTheScripts::Init (0x450B74)
+fn	CTheScripts::AddToBuildingSwapArray	0x458d90				exe: cdecl: called by the SWAP_NEAREST_BUILDING_MODEL case (0x45A0D0); fills CTheScripts::BuildingSwapArray (0x94DBE8)
+fn	CCamera::SetNearClipScript	0x46b9e2				sdk plugin_vc/game_vc/CCamera.cpp:227
+fn	CCamera::SetZoomValueCamStringScript	0x46b743				sdk plugin_vc/game_vc/CCamera.cpp:257
+fn	CCamera::TakeControlNoEntity	0x46a494				sdk plugin_vc/game_vc/CCamera.cpp:287
+fn	CCamera::SetCameraDirectlyBehindForFollowPed_CamOnAString	0x46bade				sdk plugin_vc/game_vc/CCamera.cpp:202
+fn	CCutsceneMgr::AttachObjectToFrame	0x406580				exe: cdecl: called by the ATTACH_CUTSCENE_OBJECT_TO_COMPONENT case (0x62EEC9)
+fn	CCutsceneMgr::SetCutsceneAnimToLoop	0x406680				exe: cdecl: called by the SET_CUTSCENE_ANIM_TO_LOOP case (0x630B89)
+fn	CText::Get	0x584f30				sdk plugin_vc/game_vc/CText.cpp:12
+fn	CText::LoadMissionText	0x585150				exe: thiscall ret 4: called by the LOAD_MISSION_TEXT case (0x62F8A1)
+data	gaProjectileInfo	0x7db888				sdk=CProjectileInfo::ms_apProjectile
+data	CProjectileInfo::ms_apProjectile	0x94b708				exe: the CProjectile pointers CProjectileInfo::AddProjectile (0x5C7250, plugin-sdk) stores beside each CProjectileInfo entry (0x5C7A29-0x5C7AF1)
+fn	CAnimManager::BlendAnimation	0x405640				sdk plugin_vc/game_vc/CAnimManager.cpp:27
+fn	cDMAudio::SetMissionAudioLocation	0x5f97d0				exe: thiscall ret 0x10 (slot, x, y, z): called by the SET_MISSION_AUDIO_POSITION case (0x45AE2D)
+fn	cDMAudio::StopCutSceneMusic	0x5f9850				exe: thiscall: called by CCutsceneMgr::DeleteCutsceneData (0x406BAD, plugin-sdk) and the STOP_END_OF_GAME_TUNE case (0x609335)
+fn	cDMAudio::PlayPreloadedCutSceneMusic	0x5f9870				exe: thiscall: called by the PLAY_END_OF_GAME_TUNE case (0x60931F) and the cutscene start 0x40602D
+fn	cDMAudio::ChangeMusicMode	0x5f98b0				exe: thiscall ret 4: called by the PLAY_MISSION_PASSED_TUNE case (0x459503), CGame::Initialise and CCutsceneMgr::LoadCutsceneData/DeleteCutsceneData
+fn	cDMAudio::PlayFrontEndTrack	0x5f9910				sdk plugin_vc/game_vc/cDMAudio.cpp:36
+fn	cDMAudio::PlaySuspectLastSeen	0x5f99e0				exe: thiscall ret 0xC: called by the POLICE_RADIO_MESSAGE case (0x459BCB)
+fn	cDMAudio::CreateOneShotScriptObject	0x5f9a10				exe: thiscall ret 4: called by the ADD_ONE_OFF_SOUND case (0x454E4B) and CBulletInfo::Update (0x5C46BA, plugin-sdk)
+fn	cDMAudio::SetRadioChannel	0x5f9700				exe: thiscall ret 8: called by the SET_RADIO_CHANNEL case (0x608DEA)
+fn	CPathFind::FindNodeOrientationForCarPlacement	0x436870				exe: thiscall ret 4: called by the GET_CLOSEST_CAR_NODE_WITH_HEADING case (0x45AD30)
+data	gPObjectArray	0x705584				exe: set up by 0x4E49E0 (the particle object initialiser base.h cites: 70 entries of 0x84 bytes) at 0x4E49E8, read by 0x4E8970 and 0x4E8C40 beside CParticleObject::AddObject (0x4E8480)
+fn	CCamera::SetCameraDirectlyInFrontForFollowPed_CamOnAString	0x46bab9				sdk plugin_vc/game_vc/CCamera.cpp:207
+fn	CFireManager::StartFire (CEntity*,CEntity*,float,uint8)	0x48ec30				sdk plugin_vc/game_vc/CFireManager.cpp:50
+fn	CFireManager::StartFire (CVector,float,uint8)	0x48efe0				sdk plugin_vc/game_vc/CFireManager.cpp:46
+fn	CVehicle::AddPassenger (CPed*)	0x5b8e60				sdk=CVehicle::AddPassenger; one overload: fix.tsv lists every overload of a name it replaces
+fn	CVehicle::AddPassenger (CPed*,uint8)	0x5b8d50				sdk plugin_vc/game_vc/CVehicle.cpp:142
+fn	CPathFind::SwitchRoadsOffInArea	0x435ae0				exe: thiscall ret 0x1C (six floats and a flag): called by the SWITCH_ROADS_ON (0x453389) and SWITCH_ROADS_OFF (0x45344E) cases
+fn	CStinger::Deploy	0x628ef0				sdk plugin_vc/game_vc/CStinger.cpp:14
+fn	CRopes::RegisterRope	0x632db0				exe: cdecl: called by CHeli::SendDownSwat (0x5AC130, plugin-sdk) and the CREATE_SWAT_ROPE case's function 0x632550
+fn	RtQuatRotate	0x65abd0				sdk plugin_vc/game_vc/RenderWare.cpp:1394
+fn	CPed::SetLookFlag (float,bool,bool)	0x50bc40				sdk plugin_vc/game_vc/CPed.cpp:961
+fn	CPed::SetAimFlag (float)	0x50b5b0				sdk plugin_vc/game_vc/CPed.cpp:766
+fn	CPed::SetCurrentWeapon (eWeaponType)	0x4ff8e0				sdk=CPed::SetCurrentWeapon; one overload: fix.tsv lists every overload of a name it replaces
+fn	CPed::SetCurrentWeapon (int)	0x4ff900				sdk plugin_vc/game_vc/CPed.cpp:821
+fn	CTxdStore::LoadTxd (int,const char*)	0x580cd0				sdk plugin_vc/game_vc/CTxdStore.cpp:56
+fn	CParticleObject::AddObject (uint16,const CVector&,const CVector&,float,uint32,const RwRGBA&,uint8)	0x4e8480				exe: cdecl, the long overload: called by the ADD_MOVING_PARTICLE_EFFECT case (0x45983B) and CPed::ProcessBuoyancy (0x509800, plugin-sdk)
+fn	CParticleObject::AddObject (uint16,const CVector&,uint8)	0x4e8920				exe: cdecl, the short overload (type, position, flag): called by CPhysical::ApplyCollision (0x4B6F69) and CWorld::TriggerExplosionSectorList (0x4D7DA2), plugin-sdk
+fn	CCoronas::RegisterCorona (uint32,uint8,uint8,uint8,uint8,const CVector&,float,float,unsigned char,int8,uint8,uint8,uint8,float,bool,float)	0x5427a0				sdk plugin_vc/game_vc/CCoronas.cpp:32
+data	ScriptParams	0x7d7438				sdk=CTheScripts::ScriptParams
+data	CRenderer::ms_lodDistScale	0x690220				exe: initialised data 1.2f; the menu defaults copy CMenuManager+0x1C (the draw-distance setting) into it at 0x498B5D; read at 0x46DEC5
+data	CTheScripts::FailCurrentMission	0xa10ada				exe: written by the FAIL_CURRENT_MISSION case (0x606E49), read and cleared by CTheScripts::Process (0x44FF52), zeroed by CTheScripts::Init
+fn	CSprite2d::Draw (float,float,float,float,float,float,float,float,const CRGBA&)	0x5785d0				sdk=CSprite2d::Draw; one overload: fix.tsv lists every overload of a name it replaces
+data	CRadar::CentreSprite	0x9b6e08				sdk plugin_vc/game_vc/CRadar.cpp:19

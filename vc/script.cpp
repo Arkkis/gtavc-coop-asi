@@ -1,0 +1,992 @@
+// script.cpp -- Vice City 1.0: what the host's script commands tell the guest (the CCoop lines inside the command handlers of
+// Script*.cpp). Own code, as III's asi/iii/script.cpp: every command passes GameScriptCommand, which reads the command's number and
+// arguments at the script's position before the original handler runs, lets it run (or not) and records the event. A check's result
+// is changed through the compare hook (cmpFilter: the raw result before the NOT bit changes the value it hands UpdateCompareFlag).
+#include "engine.h"
+#include "coop.h"
+#include "coop_game.h"
+#include "../core/src/game.h"
+#include "../core/src/patch.h"
+#include "opcodes.h"
+#include <ctype.h>
+
+struct Cmd { uint16 op; uint8 n, key; };	// n arguments; key: an 8-byte name stands 1 = before them, 2 = after them
+static const Cmd cmds[] = {	// the handlers with a co-op line (their argument counts read from the exe's command table)
+	{OP_SHAKE_CAM, 1}, {OP_SET_PLAYER_COORDINATES, 4}, {OP_ADD_AMMO_TO_PLAYER, 3}, {OP_POINT_CAMERA_AT_PLAYER, 3},
+	{OP_POINT_CAMERA_AT_CAR, 3},
+	{OP_POINT_CAMERA_AT_CHAR, 3},
+	{OP_RESTORE_CAMERA, 0},
+	{OP_SET_TIME_SCALE, 1},
+	{OP_SET_FIXED_CAMERA_POSITION, 6},
+	{OP_POINT_CAMERA_AT_POINT, 4},
+	{OP_DO_FADE, 2},
+	{OP_OVERRIDE_NEXT_RESTART, 4},
+	{OP_CANCEL_OVERRIDE_RESTART, 0},
+	{OP_DRAW_SHADOW, 10},
+	{OP_SET_PLAYER_HEADING,
+	2}, {OP_IS_PLAYER_TOUCHING_OBJECT, 2}, {OP_SET_PLAYER_AMMO, 3}, {OP_ADD_ONE_OFF_SOUND, 4}, {OP_ADD_CONTINUOUS_SOUND, 4},
+		{OP_REMOVE_SOUND, 1},
+	{OP_GIVE_WEAPON_TO_PLAYER, 3},
+	{OP_SET_PLAYER_CONTROL, 2},
+	{OP_SET_CURRENT_PLAYER_WEAPON, 2},
+	{OP_STORE_WANTED_LEVEL, 1},
+	{OP_SET_CHAR_OBJ_KILL_PLAYER_ON_FOOT,
+	2}, {OP_SET_CHAR_OBJ_KILL_PLAYER_ANY_MEANS, 2}, {OP_SET_CHAR_OBJ_FLEE_PLAYER_ON_FOOT_TILL_SAFE, 2},
+		{OP_SET_CHAR_OBJ_FLEE_PLAYER_ON_FOOT_ALWAYS, 2},
+	{OP_SET_CHAR_OBJ_GOTO_PLAYER_ON_FOOT, 2},
+	{OP_SET_CHAR_OBJ_LEAVE_CAR, 2},
+	{OP_SET_CHAR_OBJ_ENTER_CAR_AS_PASSENGER, 2},
+	{OP_SET_CHAR_OBJ_ENTER_CAR_AS_DRIVER,
+	2}, {OP_SET_PLAYER_AS_LEADER, 2}, {OP_SET_CAR_HEAVY, 2}, {OP_SET_POLICE_IGNORE_PLAYER, 2, 2}, {OP_GENERATE_RANDOM_INT_IN_RANGE, 2},
+		{OP_TURN_CHAR_TO_FACE_CHAR,
+	2}, {OP_TURN_CHAR_TO_FACE_PLAYER, 2}, {OP_HAS_PICKUP_BEEN_COLLECTED, 1}, {OP_APPLY_BRAKES_TO_PLAYERS_CAR, 2}, {OP_SET_PLAYER_HEALTH, 2},
+		{OP_SET_CHAR_HEALTH,
+	2}, {OP_SET_CAR_HEALTH, 2}, {OP_CHAR_LOOK_AT_PLAYER_ALWAYS, 2}, {OP_LOAD_SPECIAL_CHARACTER, 1, 2}, {OP_SET_CUTSCENE_OFFSET, 3},
+		{OP_DRAW_CORONA, 9},
+	{OP_DRAW_LIGHT, 6},
+	{OP_IS_PLAYER_PLAYING, 1},
+	{OP_SET_CAN_RESPRAY_CAR, 2},
+	{OP_UNLOAD_SPECIAL_CHARACTER, 1},
+	{OP_CREATE_OBJECT_NO_OFFSET, 0},
+	{OP_SWITCH_WIDESCREEN, 1},
+	{OP_SET_CAR_PROOFS, 6},
+	{OP_SET_SWAT_REQUIRED, 1},
+	{OP_SET_FBI_REQUIRED, 1},
+	{OP_SET_ARMY_REQUIRED, 1},
+	{OP_IS_CAR_ON_SCREEN, 1},
+	{OP_IS_CHAR_ON_SCREEN, 1},
+	{OP_GET_RANDOM_CHAR_IN_ZONE, 3, 1},
+	{OP_IS_PLAYER_SHOOTING, 1},
+	{OP_LOAD_CUTSCENE, 0, 1},
+	{OP_CREATE_CUTSCENE_OBJECT, 1},
+	{OP_SET_CUTSCENE_ANIM, 1, 2},
+	{OP_START_CUTSCENE, 0},
+	{OP_CLEAR_CUTSCENE, 0},
+	{OP_RESTORE_CAMERA_JUMPCUT, 0},
+	{OP_IS_PROJECTILE_IN_AREA, 6},
+	{OP_LOAD_SPECIAL_MODEL, 1, 2},
+	{OP_IS_CHAR_IN_PLAYERS_GROUP, 2},
+	{OP_ANCHOR_BOAT, 2},
+	{OP_SET_CAMERA_ZOOM, 1},
+	{OP_SET_PLAYER_NEVER_GETS_TIRED, 2},
+	{OP_SET_PLAYER_VISIBLE, 2},
+	{OP_UNDRESS_CHAR, 1, 2},
+	{OP_DRESS_CHAR, 1},
+	{OP_ADD_ARMOUR_TO_PLAYER, 2},
+	{OP_START_KILL_FRENZY, 8, 1},
+	{OP_WARP_PLAYER_INTO_CAR, 2},
+	{OP_SET_CAMERA_BEHIND_PLAYER, 0},
+	{OP_GIVE_PLAYER_DETONATOR, 0},
+	{OP_LOAD_ALL_MODELS_NOW, 0},
+	{OP_DRAW_SPRITE, 9},
+	{OP_DRAW_RECT, 8},
+	{OP_LOAD_SPRITE, 1, 2},
+	{OP_LOAD_TEXTURE_DICTIONARY, 0, 1}, {OP_REMOVE_TEXTURE_DICTIONARY, 0}, {OP_PLAY_MISSION_PASSED_TUNE, 1}, {OP_SET_CAR_WATERTIGHT, 2},
+	{OP_ADD_MOVING_PARTICLE_EFFECT, 12}, {OP_DRAW_SPHERE, 4}, {OP_POLICE_RADIO_MESSAGE, 3}, {OP_SET_CAR_STRONG, 2}, {OP_SWITCH_RUBBISH, 1},
+	{OP_REMOVE_ALL_PLAYER_WEAPONS, 1}, {OP_SET_EVERYONE_IGNORE_PLAYER, 2}, {OP_IS_COLLISION_IN_MEMORY, 1}, {OP_SET_WANTED_MULTIPLIER, 1},
+	{OP_SET_CAMERA_IN_FRONT_OF_PLAYER, 0},
+	{OP_LOAD_SCENE, 3},
+	{OP_LOAD_MISSION_AUDIO, 1, 2},
+	{OP_PLAY_MISSION_AUDIO, 1},
+	{OP_SET_MISSION_AUDIO_POSITION, 4},
+	{OP_ACTIVATE_SAVE_MENU, 0}, {OP_FLASH_HUD_OBJECT, 1}, {OP_SET_UPSIDEDOWN_CAR_NOT_DAMAGED, 2}, {OP_CAN_PLAYER_START_MISSION, 1},
+	{OP_MAKE_PLAYER_SAFE_FOR_CUTSCENE, 1},
+	{OP_SET_ALL_CARS_CAN_BE_DAMAGED, 1},
+	{OP_LOAD_COLLISION, 1},
+	{OP_SET_DRUNK_INPUT_DELAY, 2},
+	{OP_CLEAR_MISSION_AUDIO, 1},
+	{OP_SET_GET_OUT_OF_JAIL_FREE, 2},
+	{OP_SET_FREE_HEALTH_CARE, 2},
+	{OP_LOAD_AND_LAUNCH_MISSION_INTERNAL, 1},
+	{OP_SET_NEAR_CLIP, 1},
+	{OP_SET_RADIO_CHANNEL, 2},
+	{OP_FORCE_RAIN, 1},
+	{OP_START_CREDITS, 0},
+	{OP_STOP_CREDITS, 0},
+	{OP_CREATE_SINGLE_PARTICLE, 8},
+	{OP_SET_MUSIC_DOES_FADE, 1},
+	{OP_PLAY_END_OF_GAME_TUNE, 0},
+	{OP_STOP_END_OF_GAME_TUNE, 0}, {OP_SET_SCRIPT_FIRE_AUDIO, 2}, {OP_MAKE_CRAIGS_CAR_A_BIT_STRONGER, 2}, {OP_LOAD_END_OF_GAME_TUNE, 0},
+	{OP_IS_PLAYER_TARGETTING_CHAR, 2},
+	{OP_SET_INTERPOLATION_PARAMETERS, 2},
+	{OP_ATTACH_CHAR_TO_CAR, 8},
+	{OP_DETACH_CHAR_FROM_CAR, 1},
+	{OP_REMOVE_ALL_CHAR_WEAPONS,
+	1}, {OP_GET_POSITION_OF_ANALOGUE_STICKS, 1}, {OP_SET_CAR_FORWARD_SPEED, 2}, {OP_SET_AREA_VISIBLE, 1},
+		{OP_SET_CUTSCENE_ANIM_TO_LOOP, 0, 1},
+	{OP_SET_CHAR_OBJ_WALK_TO_CHAR, 2}, {OP_SET_CHAR_OBJ_AIM_GUN_AT_CHAR, 2}, {OP_SWITCH_SECURITY_CAMERA, 1}, {OP_DRAW_WEAPONSHOP_CORONA, 9},
+	{OP_FREEZE_CHAR_POSITION, 2},
+	{OP_SET_CHAR_DROWNS_IN_WATER, 2},
+	{OP_SET_HELI_STABILISER, 2},
+	{OP_SHUT_PLAYER_UP, 2},
+	{OP_SET_PLAYER_MOOD, 3},
+	{OP_ATTACH_CHAR_TO_OBJECT, 8},
+	{OP_GET_WHEELIE_STATS, 1},
+	{OP_SWITCH_LIFT_CAMERA, 1},
+	{OP_FREEZE_CAR_POSITION, 2},
+	{OP_HAS_CHAR_BEEN_DAMAGED_BY_CHAR, 2},
+	{OP_IS_CHAR_DROWNING_IN_WATER, 1},
+	{OP_DISABLE_CUTSCENE_SHADOWS, 0},
+	{OP_ATTACH_CUTSCENE_OBJECT_TO_BONE, 3},
+	{OP_ATTACH_CUTSCENE_OBJECT_TO_COMPONENT, 2, 2},
+	{OP_SET_CHAR_ANSWERING_MOBILE, 2}, {OP_SET_PLAYER_DRUNKENNESS, 2}, {OP_SET_CAN_BURST_CAR_TYRES, 2}, {OP_FIRE_HUNTER_GUN, 1},
+	{OP_ATTACH_CUTSCENE_OBJECT_TO_VEHICLE, 2},
+	{OP_LOAD_MISSION_TEXT, 0, 1},
+	{OP_ENSURE_PLAYER_HAS_DRIVE_BY_WEAPON, 2},
+	{OP_LOAD_UNCOMPRESSED_ANIM, 0, 1},
+	{OP_FREEZE_CAR_POSITION_AND_DONT_LOAD_COLLISION, 2},
+	{OP_PLAY_ANNOUNCEMENT, 1},
+	{OP_SET_PLAYER_IS_IN_STADIUM, 1},
+	{OP_DISPLAY_RADAR, 1},
+	{OP_ADD_BIG_GUN_FLASH,
+	6}, {OP_CREATE_DUST_EFFECT_FOR_CUTSCENE_HELI, 3}, {OP_DISARM_CAR_BOMB, 1}, {OP_IS_PLAYER_DEAD, 1}, {OP_HAS_PLAYER_BEEN_ARRESTED, 1},
+		{OP_IS_POINT_ON_SCREEN,
+	4}, {OP_IS_PLAYER_IN_CAR, 2}, {OP_IS_PLAYER_PRESSING_HORN, 1}, {OP_HAS_CHAR_SPOTTED_PLAYER, 2}, {OP_IS_BUTTON_PRESSED, 2},
+		{OP_ALTER_WANTED_LEVEL, 2},
+	{OP_ALTER_WANTED_LEVEL_NO_DROP, 2}, {OP_CLEAR_WANTED_LEVEL, 1}, {OP_TERMINATE_THIS_SCRIPT, 0}, {OP_CREATE_CHAR_INSIDE_CAR, 3},
+	{OP_WARP_PLAYER_FROM_CAR_TO_COORD, 4},
+	{OP_CREATE_CAR, 4},
+	{OP_STORE_CAR_CHAR_IS_IN, 1},
+	{OP_STORE_CAR_PLAYER_IS_IN, 1, 2},
+	{OP_IS_CHAR_IN_CAR, 2},
+	{OP_IS_CHAR_IN_ANY_CAR, 1},
+	{OP_IS_CAR_DEAD, 1},
+	{OP_IS_PLAYER_SITTING_IN_CAR, 2},
+	{OP_IS_PLAYER_SITTING_IN_ANY_CAR, 1},
+	{OP_IS_CHAR_SITTING_IN_CAR, 2},
+	{OP_IS_CHAR_SITTING_IN_ANY_CAR, 1},
+	{OP_IS_CHAR_ON_FOOT, 1},
+	{OP_IS_CHAR_IN_ANY_BOAT, 1},
+	{OP_IS_CHAR_IN_ANY_HELI, 1},
+	{OP_IS_CHAR_IN_ANY_PLANE, 1},
+	{OP_IS_CHAR_IN_ANY_POLICE_VEHICLE, 1}, {OP_CREATE_CHAR_AS_PASSENGER, 4},
+};
+
+static int32 *const params = (int32 *)ADDR_ScriptParams;	// CTheScripts::ScriptParams
+// the check running and its raw result
+static CRunningScript *cmpScript;
+static int cmpOp;
+static int32 cmpP[12];
+static bool cmpRaw, cmpSeen;
+bool GameCompareFilter(bool raw);	// hooks.cpp's CmpHook asks this
+bool IsPlayerCheckCommand(int32 c);	// hooks.cpp
+static CVector
+Ground(const int32 *p)
+{
+	CVector v = *(CVector *)p;
+	if(v.z <= -100.0f) v.z = CWorld::FindGroundZForCoord(v.x, v.y);
+	return v;
+}
+// CRunningScript::CollectParameters
+static void
+Collect(CRunningScript *s, uint32 *ip, int n)
+{
+	((void (__thiscall *)(CRunningScript *, uint32 *, int16))FN_CRunningScript_CollectParameters)(s, ip, n);
+}
+// StoreParameters: the arguments at ip are variables: type 2 a global (ScriptSpace + int16), 3 a local (the script's + 0x30 + 4 * index)
+static void Store(CRunningScript *s, uint32 *ip, int n, const int32 *v)
+{
+	for(int i = 0; i < n; i++){
+		uint8 *a = &CTheScripts::ScriptSpace[*ip];
+		int16 idx = *(int16 *)(a + 1);
+		*ip += 3;
+		if(a[0] == 2) *(int32 *)&CTheScripts::ScriptSpace[idx] = v[i]; else if(a[0] == 3) *(int32 *)((char *)s + 0x30 + idx * 4) = v[i];
+	}
+}
+static int32 *
+VarAt(CRunningScript *s, uint32 ip)
+{
+	uint8 *a = &CTheScripts::ScriptSpace[ip];
+	int16 idx = *(int16 *)(a + 1);
+	return a[0] == 2 ? (int32 *)&CTheScripts::ScriptSpace[idx] : a[0] == 3 ? (int32 *)((char *)s + 0x30 + idx * 4) : nil;
+}
+static CPed *PedAt(int32 h) { return h >= 0 ? CPools::GetPedPool()->GetAt(h) : nil; }
+static CVehicle *VehAt(int32 h) { return h >= 0 ? CPools::GetVehiclePool()->GetAt(h) : nil; }
+static bool In(CPed *p, int kind)	// 0 any car, 1 boat, 2 heli, 3 plane, 4 police
+{
+	if(!p || !p->bInVehicle || !p->m_pMyVehicle) return false;
+	// CVehicle::GetVehicleAppearance
+	CVehicle *v = p->m_pMyVehicle;
+	int app = ((int (__thiscall *)(CVehicle *))FN_CVehicle_GetVehicleAppearance)(v);
+	// VEHICLE_APPEARANCE_PLANE 3, HELI 4, BOAT 5
+	return kind == 0 || (kind == 1 && app == 5) || (kind == 2 && app == 4) || (kind == 3 && app == 3)
+		|| (kind == 4 && ((bool (__thiscall *)(CVehicle *))FN_CVehicle_IsLawEnforcementVehicle)(v));
+}
+
+// the raw result of a check the original handler computed, changed handler changes its value
+bool
+GameCompareFilter(bool raw)
+{
+	if(!cmpScript) return raw;
+	CRunningScript *s = cmpScript;
+	int32 *P = cmpP;
+	cmpSeen = true;
+	cmpRaw = raw;
+	switch(cmpOp){
+	case OP_IS_BUTTON_PRESSED:
+		if(P[0] == 0 && P[1] == 16 && CCoop::GuestCross()) raw = true;
+		if(P[0] == 0 && (CCoop::GuestShopping() || CCoop::guestButtons)) raw = CCoop::GuestButton(P[1]);
+		else if(P[0] == 0 && (P[1] == 19 || P[1] == 14)) raw = CCoop::MissionKey(s, raw);
+		if(P[0] == 0 && P[1] == 4) raw = GameCellKey(s, raw);
+		break;
+	// Script2.cpp: the copy of the guest's car as the guest's game saw it
+	case OP_IS_CAR_IN_AIR_PROPER: {
+		CVehicle *v = VehAt(P[0]);
+		if(v) raw = CCoop::ScriptCarInAir(v, raw);
+		break;
+	}
+	// in a side job both players'
+	case OP_IS_PLAYER_PLAYING:
+		raw = CCoop::ScriptPlayerPlaying(CCoop::CellCheck(s, 2, nil, raw));
+		break;
+	case OP_CAN_PLAYER_START_MISSION:
+		raw = CCoop::CellCheck(s, 3, CWorld::Players[P[0]].m_pPed, raw);
+		break;
+	case OP_IS_COLLISION_IN_MEMORY: {	// Script4.cpp: the host's island, or (linked) the guest's; a side job's its player's
+		CVector at = FindPlayerPed()->GetPosition();
+		raw = CCoop::SideOwned() ? CTheZones::GetLevelFromPosition(&at) == P[0] : CCoop::ScriptIslandHere(P[0]);
+		break;
+	}
+	case OP_IS_CHAR_ON_FOOT:
+		raw = CCoop::CellCheck(s, 0, PedAt(P[0]), raw);
+		break;
+	case OP_IS_CHAR_DROWNING_IN_WATER:
+		raw = CCoop::CellCheck(s, 1, PedAt(P[0]), raw);
+		break;
+	}
+	cmpRaw = raw;
+	return raw;
+}
+
+static CPlayerPed *collPlayer;	// a SET_COLL_OBJ_*_PLAYER command's player while its handler runs
+typedef void (__thiscall *SetObjFn)(CPed *, int, void *);
+static SetObjFn setObjective;
+static void __fastcall SetObjectiveHook(CPed *p, void *, int obj, void *target)
+{
+	if(collPlayer && target == (void *)collPlayer) target = CCoop::NearerPlayer(p, collPlayer);
+	setObjective(p, obj, target);
+}
+// GET_RANDOM_CHAR_IN_ZONE of a side job: the fare comes near its driver (CCoop::SideFareCentre)
+static bool fareNear;
+static CVector farePos;
+static int cutModel = -1;	// CREATE_CUTSCENE_OBJECT's model while its handler runs (CutObjHook)
+
+int8
+GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
+{
+	// 2: the main script too
+	// test only: every mission-script command with the result of the one before
+	static const char *st = TestEnv("COOP_SCRIPTTRACE");
+	static const bool strace = st != nil, straceAll = st && st[0] == '2';
+	static uint16 at[0x700];
+	if(!at[OP_SHAKE_CAM]) for(int i = 0; i < ARRAY_SIZE(cmds); i++) if(cmds[i].op < ARRAY_SIZE(at)) at[cmds[i].op] = i + 1;
+	uint32 ip = s->m_nIp + 2;
+	int op = *(uint16 *)&CTheScripts::ScriptSpace[s->m_nIp] & 0x7FFF;
+	bool neg = (*(uint16 *)&CTheScripts::ScriptSpace[s->m_nIp] & 0x8000) != 0;
+	if(strace && (straceAll || s->m_nIp >= SIZE_MAIN_SCRIPT) && !(op == 1 || op == 2 || op == 0x4D || op == 0xD6))
+		printf("[COOP] script %.8s ip %d op %03X cond %d\n", s->m_abScriptName, s->m_nIp, op, s->m_bCondResult);
+	// PRINT_BIG logs it
+	if(op == 0xBA && !strncmp((char *)&CTheScripts::ScriptSpace[ip], "M_FAIL", 8))
+		printf("[COOP] mission failed (M_FAIL from %.8s at %d)\n", s->m_abScriptName, (int)(s->m_nIp - SIZE_MAIN_SCRIPT));
+	// logged for the odd job checks
+	if(op == OP_REGISTER_ODDJOB_MISSION_PASSED) printf("[COOP] odd job passed (%.8s)\n", s->m_abScriptName);
+	// SET_COLL_OBJ_KILL_PLAYER_ON_FOOT .. GOTO_PLAYER_ON_FOOT: a gang told to go for "the player" goes for the nearer one, ped by ped
+	// (SetObjectiveHook)
+	if(op >= 0x25F && op <= 0x267 && (op & 1)){
+		uint32 cip = ip;
+		Collect(s, &cip, 2);
+		collPlayer = params[1] >= 0 && params[1] < 2 ? CWorld::Players[params[1]].m_pPed : nil;
+		int8 r = run(s);
+		collPlayer = nil;
+		return r;
+	}
+	// a locate the guest alone satisfied: its save point must not open the host's menu, the mission it starts is the guest's
+	if(IsPlayerCheckCommand(op) && !(op < ARRAY_SIZE(at) && at[op])){
+		int8 r = run(s);
+		if(CCoop::GuestCheckPassed()){
+			bool g = FindPlayerPed() == CCoop::GuestStandIn();
+			CCoop::guestLocateScript = g ? (void *)s : nil;
+			s->m_coop.guestLocate = g;
+		}
+		return r;
+	}
+	// a buy script ends here with no pass (always on)
+	if(op == OP_MISSION_HAS_FINISHED && s->m_bIsMissionScript) printf("[COOP] mission finished: %.8s\n", s->m_abScriptName);
+	if(op >= ARRAY_SIZE(at) || !at[op]) return run(s);
+	const Cmd &c = cmds[at[op] - 1];
+	int32 P[12];
+	char name[9] = "";
+	uint32 keyAt = 0;
+	#define F(i) (*(float *)&P[i])
+	#define V(i) ((CVector *)&P[i])
+	if(c.key == 1){
+		keyAt = ip;
+		memcpy(name, &CTheScripts::ScriptSpace[ip], 8);
+		ip += 8;
+	}
+	// reads, changes nothing
+	if(c.n){
+		Collect(s, &ip, c.n);
+		memcpy(P, params, c.n * 4);
+	}
+	if(c.key == 2){
+		keyAt = ip;
+		memcpy(name, &CTheScripts::ScriptSpace[ip], 8);
+		ip += 8;
+	}
+	for(char *p = name; *p; p++) *p = tolower(*p);
+	bool skip = false, hostSide = false, isPlayer = false, extra = false, guestStores = false;
+	CPlayerPed *swapped = nil;
+	int swapIdx = -1;
+	int coopFor = 0;
+	int32 *storeVar = nil;
+	char keySaved[8];
+	bool keyPut = false;
+	bool seatHeld = false;
+	CVehicle *seatCar = nil;
+	switch(op){	// before the handler
+	case OP_SET_PLAYER_COORDINATES: {
+		CVector pos = Ground(P + 1);
+		if(!CCoop::GuestScript()){
+			CPlayerPed *ped = CWorld::Players[P[0]].m_pPed;
+			CVector gpos;
+			bool gInVeh, gStopped;
+			if(ped->bInVehicle && CCoop::IsGuestCar(ped->m_pMyVehicle) && ped->m_pMyVehicle->pDriver != ped)
+				// the exe's handler takes a player out of its car itself
+				printf("[COOP] script moves the host out of the guest's car to %.0f %.0f %.0f\n", pos.x, pos.y, pos.z);
+			else if(ped->bInVehicle && CCoop::PlayerCandidate(1, nil, &gpos, &gInVeh, &gStopped) && !gInVeh
+				&& (ped->m_pMyVehicle->GetPosition() - pos).MagnitudeSqr2D() > 25.0f
+				&& (gpos - pos).MagnitudeSqr2D() < (ped->m_pMyVehicle->GetPosition() - pos).MagnitudeSqr2D())
+				printf("[COOP] script moves the host to %.0f %.0f %.0f where the guest stands on foot\n", pos.x, pos.y, pos.z);
+			CCoop::ScriptMovesHost(pos);
+			break;
+		}
+		printf("[COOP] script moves the guest to %.0f %.0f %.0f (its own check started this)\n", pos.x, pos.y, pos.z);
+		CCoop::CutEvent(CUT_PLAYER_COORDINATES, 0, 0, 0, &pos);
+		s->m_nIp = ip;
+		return 0;
+	}
+	case OP_SET_PLAYER_CONTROL:
+		if(CCoop::GuestScript()){
+			CCoop::guestOnlyHold = P[1] == 0;
+			printf("[COOP] script %s the guest's controls (its own check started this)\n", CCoop::guestOnlyHold ? "holds" : "releases");
+			s->m_nIp = ip;
+			return 0;
+		}
+		if(!(hostSide = CCoop::HostSideCommand() || CCoop::ClothesFor(s) == 1)) CCoop::scriptHoldsPlayer = P[1] == 0;
+		break;
+	case OP_DO_FADE:
+		if(CCoop::GuestOwnsCamera()){
+			s->m_nIp = ip;
+			return 0;
+		}
+		if(CCoop::ClothesFor(s) == 1 || CCoop::DoorScript()) CCoop::HostOwnFade();
+		break;
+	case OP_POINT_CAMERA_AT_PLAYER: case OP_POINT_CAMERA_AT_CAR: case OP_POINT_CAMERA_AT_CHAR: case OP_RESTORE_CAMERA:
+	case OP_SET_FIXED_CAMERA_POSITION:
+	case OP_POINT_CAMERA_AT_POINT: case OP_SWITCH_WIDESCREEN: case OP_RESTORE_CAMERA_JUMPCUT: case OP_SET_CAMERA_BEHIND_PLAYER:
+		skip = CCoop::GuestOwnsCamera();
+		isPlayer = op == OP_POINT_CAMERA_AT_CHAR && PedAt(P[0]) == FindPlayerPed();
+		break;
+	case OP_UNDRESS_CHAR: case OP_DRESS_CHAR: {
+		CPed *p = PedAt(P[0]);
+		isPlayer = p && p->IsPlayer();
+		coopFor = isPlayer ? CCoop::ClothesFor(s) : 0;
+		if(op == OP_DRESS_CHAR){
+			CCoop::ClothesDone(s);
+			skip = coopFor == 2;
+			break;
+		}
+		if(isPlayer){
+			const char *mine = CCoop::PickedOutfit(s, name, false), *theirs = CCoop::PickedOutfit(s, name, true);
+			if(coopFor != 2) CCoop::AvatarUndress();
+			// the handler reads the outfit from here
+			if(mine != name || strncmp(mine, name, 8)){
+				memcpy(keySaved, &CTheScripts::ScriptSpace[keyAt], 8);
+				strncpy((char *)&CTheScripts::ScriptSpace[keyAt], mine, 8);
+				keyPut = true;
+			}
+			strncpy(name, theirs, 8);
+		}
+		skip = coopFor == 2;
+		break;
+	}
+	case OP_IS_CAR_ON_SCREEN: {
+		CVehicle *v = VehAt(P[0]);
+		extra = v && CCoop::OnGuestScreen(v);
+		break;
+	}
+	case OP_IS_CHAR_ON_SCREEN: {
+		CPed *p = PedAt(P[0]);
+		extra = p && CCoop::OnGuestScreen(p);
+		break;
+	}
+	case OP_IS_PLAYER_IN_CAR: {
+		CVehicle *v = VehAt(P[1]);
+		extra = v && CCoop::IsGuestCar(v);
+		break;
+	}
+	case OP_IS_CAR_DEAD: {
+		CVehicle *v = VehAt(P[0]);
+		extra = v && CCoop::GuestRcDead(v);
+		break;
+	}
+	// the player's ped asked about: the guest's counts too
+	case OP_IS_CHAR_IN_CAR: case OP_IS_CHAR_SITTING_IN_CAR: case OP_IS_PLAYER_SITTING_IN_CAR: {
+		CPed *p = op == OP_IS_PLAYER_SITTING_IN_CAR ? CWorld::Players[P[0]].m_pPed : PedAt(P[0]);
+		CVehicle *v = VehAt(P[1]);
+		CPed *gp = p ? CCoop::GuestPedFor(p) : nil;
+		extra = gp && v && gp->bInVehicle && gp->m_pMyVehicle == v;
+		break;
+	}
+	case OP_IS_CHAR_IN_ANY_CAR: case OP_IS_CHAR_SITTING_IN_ANY_CAR: case OP_IS_PLAYER_SITTING_IN_ANY_CAR: case OP_IS_CHAR_IN_ANY_BOAT:
+	case OP_IS_CHAR_IN_ANY_HELI:
+	case OP_IS_CHAR_IN_ANY_PLANE: case OP_IS_CHAR_IN_ANY_POLICE_VEHICLE: {
+		CPed *p = op == OP_IS_PLAYER_SITTING_IN_ANY_CAR ? CWorld::Players[P[0]].m_pPed : PedAt(P[0]);
+		CPed *gp = p ? CCoop::GuestPedFor(p) : nil;
+		extra = In(gp,
+			op == OP_IS_CHAR_IN_ANY_BOAT ? 1 : op == OP_IS_CHAR_IN_ANY_HELI ? 2 : op == OP_IS_CHAR_IN_ANY_PLANE ? 3
+				: op == OP_IS_CHAR_IN_ANY_POLICE_VEHICLE ? 4 : 0);
+		break;
+	}
+	case OP_IS_PLAYER_TARGETTING_CHAR: {
+		CPed *p = PedAt(P[1]);
+		extra = p && GameGuestTargets(p);
+		break;
+	}
+	case OP_HAS_CHAR_SPOTTED_PLAYER: {
+		CPed *p = PedAt(P[0]), *g = CCoop::GuestStandIn();
+		// CPed::OurPedCanSeeThisOne
+		extra = p && g && CCoop::NearerPlayer(p, CWorld::Players[P[1]].m_pPed) == g
+			&& ((bool (__thiscall *)(CPed *, CEntity *, bool))FN_CPed_OurPedCanSeeThisOne)(p, g, false);
+		break;
+	}
+	case OP_IS_CHAR_IN_PLAYERS_GROUP: {
+		CPed *p = PedAt(P[0]);
+		extra = p && p->m_leader && p->m_leader == CCoop::GuestStandIn();
+		break;
+	}
+	case OP_SET_CHAR_OBJ_KILL_PLAYER_ON_FOOT: case OP_SET_CHAR_OBJ_KILL_PLAYER_ANY_MEANS:
+	case OP_SET_CHAR_OBJ_FLEE_PLAYER_ON_FOOT_TILL_SAFE:
+	case OP_SET_CHAR_OBJ_FLEE_PLAYER_ON_FOOT_ALWAYS: case OP_SET_CHAR_OBJ_GOTO_PLAYER_ON_FOOT: case OP_TURN_CHAR_TO_FACE_PLAYER:
+	// "the player": the nearer one (the handler reads Players[i].m_pPed)
+	case OP_CHAR_LOOK_AT_PLAYER_ALWAYS: case OP_SET_PLAYER_AS_LEADER: {
+		CPed *p = PedAt(P[0]);
+		if(!p || P[1] < 0 || P[1] >= 2) break;
+		CPed *t = op == OP_SET_PLAYER_AS_LEADER ? CCoop::GroupLeader(p,
+			CWorld::Players[P[1]].m_pPed) : CCoop::NearerPlayer(p, CWorld::Players[P[1]].m_pPed);
+		if(t && t != CWorld::Players[P[1]].m_pPed){
+			swapIdx = P[1];
+			swapped = CWorld::Players[P[1]].m_pPed;
+			CWorld::Players[P[1]].m_pPed = (CPlayerPed *)t;
+		}
+		break;
+	}
+	case OP_SET_CHAR_OBJ_LEAVE_CAR: {
+		CPed *p = PedAt(P[0]);
+		CVehicle *v = VehAt(P[1]);
+		if(p && v) CCoop::ScriptPlayerLeavesCar(p, v);
+		break;
+	}
+	case OP_SET_CHAR_OBJ_ENTER_CAR_AS_PASSENGER: {
+		CPed *p = PedAt(P[0]);
+		CVehicle *v = VehAt(P[1]);
+		if(p && v) CCoop::ScriptPedWantsSeat(p, v);
+		break;
+	}
+	case OP_SET_CHAR_OBJ_ENTER_CAR_AS_DRIVER: {
+		CPed *p = PedAt(P[0]);
+		seatCar = VehAt(P[1]);
+		seatHeld = p && seatCar && CCoop::ScriptDriverSeatHeld(p, seatCar);
+		break;
+	}
+	case OP_WARP_PLAYER_INTO_CAR: {
+		CVehicle *v = VehAt(P[1]);
+		if(v) CCoop::ScriptTakesDriverSeat(v);
+		CCoop::exitKeyHeldAtWarp = true;
+		break;
+	}
+	case OP_CREATE_CHAR_INSIDE_CAR: {
+		CVehicle *v = VehAt(P[0]);
+		if(v) CCoop::ScriptTakesDriverSeat(v);
+		break;
+	}
+	case OP_GENERATE_RANDOM_INT_IN_RANGE: {	// the taxi's destination
+		int out;
+		if(!CCoop::TaxiDestination(s, P[0], P[1], &out)) return run(s);
+		Store(s, &ip, 1, &out);
+		s->m_nIp = ip;
+		return 0;
+	}
+	case OP_STORE_CAR_CHAR_IS_IN: {	// "is the player in a car" passed for the guest: the script stores the guest's car
+		CPed *p = PedAt(P[0]);
+		if(!p || p->bInVehicle) break;
+		CVehicle *v = CCoop::GuestCarFor(p);
+		printf("[COOP] script stores the car of a ped on foot: %s\n", v ? "the guest's car" : "none");
+		if(!v && !CCoop::IsLinked()) break;
+		int32 h = v ? CPools::GetVehiclePool()->GetIndex(v) : -1;
+		Store(s, &ip, 1, &h);
+		s->m_nIp = ip;
+		return 0;
+	}
+	case OP_STORE_CAR_PLAYER_IS_IN:
+		if(s == CCoop::sideMission) storeVar = VarAt(s, ip);
+		break;
+	case OP_GET_WHEELIE_STATS: case OP_GET_POSITION_OF_ANALOGUE_STICKS:
+		guestStores = true;
+		break;
+	case OP_SET_AREA_VISIBLE:
+		if(CCoop::GuestScript()){
+			printf("[COOP] script area %d is the guest's: the host stays in %d\n", P[0], CGame::currArea);
+			skip = true;
+		}
+		else if(CCoop::IsLinked() && P[0] != CGame::currArea) printf("[COOP] script area %d -> %d\n", CGame::currArea, P[0]);
+		break;
+	case OP_SET_CHAR_ANSWERING_MOBILE: {
+		CPed *p = PedAt(P[0]);
+		if(p && CCoop::CellAnswering(s, p, P[1] != 0)) skip = true;
+		break;
+	}
+	case OP_START_KILL_FRENZY:
+		CCoop::FrenzyKey(name);
+		break;
+	case OP_DRAW_CORONA: case OP_DRAW_WEAPONSHOP_CORONA: {
+		CVector pos = Ground(P);
+		CCoop::DrawEvent(DRAWT_CORONA, pos, F(3), P[6], P[7], P[8], P[4], P[5]);
+		skip = CCoop::SideDrawIsGuests();
+		break;
+	}
+	case OP_FLASH_HUD_OBJECT:
+		if(CHud::m_ItemToFlash != P[0]) CCoop::CutEvent(CUT_FLASH_HUD, P[0]);
+		break;
+	case OP_FORCE_RAIN:
+		if(CWeather::bScriptsForceRain != (P[0] != 0)) CCoop::CutEvent(CUT_FORCE_RAIN, P[0] != 0);
+		break;
+	case OP_SWITCH_SECURITY_CAMERA:
+		if(CSpecialFX::bVideoCam != (P[0] != 0)) CCoop::CutEvent(CUT_CAMERA_OVERLAY, 0, P[0] != 0);
+		break;
+	case OP_SWITCH_LIFT_CAMERA:
+		if(CSpecialFX::bLiftCam != (P[0] != 0)) CCoop::CutEvent(CUT_CAMERA_OVERLAY, 1, P[0] != 0);
+		break;
+	case OP_SET_PLAYER_IS_IN_STADIUM:
+		if(CTheScripts::bPlayerIsInTheStatium != (P[0] != 0)) CCoop::CutEvent(CUT_IN_STADIUM, P[0] != 0);
+		break;
+	case OP_DISPLAY_RADAR:
+		if(CHud::m_HideRadar != (P[0] == 0)) CCoop::CutEvent(CUT_RADAR, P[0] == 0);
+		break;
+	case OP_SET_PLAYER_VISIBLE:
+		if(P[0] == 0 && CCoop::playerHidden != (P[1] == 0)) CCoop::ScriptHidPlayer(P[1] == 0);
+		break;
+	case OP_SET_CAR_HEALTH: case OP_SET_CAN_RESPRAY_CAR: case OP_SET_CAR_PROOFS: case OP_SET_CAR_WATERTIGHT: case OP_SET_CAR_STRONG:
+	case OP_SET_CAR_HEAVY:
+	case OP_SET_UPSIDEDOWN_CAR_NOT_DAMAGED: case OP_MAKE_CRAIGS_CAR_A_BIT_STRONGER: case OP_ANCHOR_BOAT: case OP_SET_CAR_FORWARD_SPEED:
+	case OP_SET_HELI_STABILISER:
+	case OP_FREEZE_CAR_POSITION: case OP_SET_CAN_BURST_CAR_TYRES: case OP_FREEZE_CAR_POSITION_AND_DONT_LOAD_COLLISION:
+	case OP_DISARM_CAR_BOMB: {
+		CVehicle *v = VehAt(P[0]);
+		if(!v || !CCoop::IsGuestCar(v)) return run(s);
+		break;
+	}
+#include "coop_script_cmds_before.inc"	// the cases both games share
+	}
+	// the guest passed it: the handler is not asked. Its NOT bit is set here, as the exe's ProcessOneCommand does per command (+0x82)
+	if(extra && !skip){
+		// CRunningScript::UpdateCompareFlag
+		cmpScript = nil;
+		*((bool *)s + 0x82) = neg;
+		(s->*AsiFn<void (CRunningScript::*)(bool)>(FN_CRunningScript_UpdateCompareFlag))(true);
+		s->m_nIp = ip;
+		return 0;
+	}
+	int8 r = 0;
+	cmpScript = s;
+	cmpOp = op;
+	memcpy(cmpP, P, sizeof(P));
+	cmpSeen = false;
+	if(skip) s->m_nIp = ip; else r = run(s);
+	cmpScript = nil;
+	if(keyPut) memcpy(&CTheScripts::ScriptSpace[keyAt], keySaved, 8);
+	if(swapIdx >= 0) CWorld::Players[swapIdx].m_pPed = swapped;
+	cutModel = -1;
+	switch(op){	// after it
+	case OP_OVERRIDE_NEXT_RESTART: {
+		CVector pos = Ground(P), h(F(3), 0.0f, 0.0f);
+		CCoop::CutEvent(CUT_OVERRIDE_RESTART, 0, 0, 0, &pos, nil, &h);
+		break;
+	}
+	case OP_CANCEL_OVERRIDE_RESTART:
+		CCoop::CutEvent(CUT_CANCEL_OVERRIDE_RESTART);
+		break;
+	case OP_SET_PLAYER_AMMO: {
+		int ammo = P[2];
+		// on a stand (the Shootist's range) each player gets half, the two score together
+		if(CCoop::IsHostLinked() && CWorld::Players[0].m_pPed->m_attachedTo){
+			ammo = (P[2] + 1) / 2;
+			CWorld::Players[0].m_pPed->SetAmmo((eWeaponType)P[1], ammo);
+			printf("[COOP] range ammo halved for co-op: %d each\n", ammo);
+		}
+		CCoop::CutEvent(CUT_PLAYER_AMMO, P[1], ammo);
+		break;
+	}
+	// the joined player holds that wheel: a passenger seat
+	case OP_SET_CHAR_OBJ_ENTER_CAR_AS_DRIVER:
+		if(seatHeld){
+			CPed *p = PedAt(P[0]);
+			if(p) p->SetObjective((eObjective)17, seatCar);
+		}
+		break;
+	case OP_SET_CAR_HEAVY:
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_HEAVY, P[1] != 0);
+		break;
+	case OP_TURN_CHAR_TO_FACE_CHAR: {
+		CPed *p = PedAt(P[0]);
+		if(p && !p->bInVehicle && CCoop::GuestScript()) CCoop::CutEvent(CUT_PLAYER_HEADING, (int)(p->m_fRotationCur * 57.29578f * 10.0f));
+		break;
+	}
+	case OP_HAS_PICKUP_BEEN_COLLECTED:
+		if(cmpSeen && cmpRaw){	// the info help goes to whoever took the pickup; VC's save points are pickups
+			bool byGuest = CCoop::GuestCollected(P[0]);
+			CCoop::ScriptPlayer(s, byGuest ? 1 : 0);
+			CCoop::guestLocateScript = byGuest ? (void *)s : nil;
+			s->m_coop.guestLocate = byGuest;
+			int i = P[0] & 0xFFFF;
+			if(i < NUMPICKUPS && CPickups::aPickUps[i].m_eModelIndex == MI_PICKUP_CLOTHES) CCoop::ClothesPickup(s, byGuest);
+		}
+		break;
+	case OP_SET_CHAR_HEALTH: {
+		CPed *p = PedAt(P[0]);
+		if(p && p->IsPlayer() && p == CWorld::Players[0].m_pPed) CCoop::CutEvent(CUT_PLAYER_HEALTH, P[1]);
+		break;
+	}
+	case OP_ANCHOR_BOAT:
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_ANCHORED, P[1] != 0);
+		break;
+	case OP_UNDRESS_CHAR:
+		if(isPlayer && coopFor != 1) CCoop::CutEvent(CUT_UNDRESS_CHAR, 0, 0, 0, nil, name);
+		break;
+	case OP_DRESS_CHAR:
+		if(isPlayer && coopFor != 1) CCoop::CutEvent(CUT_DRESS_CHAR);
+		break;
+	case OP_GIVE_PLAYER_DETONATOR: CCoop::CutEvent(CUT_GIVE_WEAPON, 34, 1)	/* WEAPONTYPE_DETONATOR */; break;
+	case OP_LOAD_MISSION_AUDIO:
+		CCoop::CutEvent(CUT_LOAD_MISSION_AUDIO, P[0] - 1, 0, 0, nil, name);
+		CCoop::CellAudio(s, P[0] - 1);
+		break;
+	case OP_PLAY_MISSION_AUDIO:
+		CCoop::CutEvent(CUT_PLAY_MISSION_AUDIO, P[0] - 1);
+		break;
+	case OP_SET_MISSION_AUDIO_POSITION:
+		CCoop::CutEvent(CUT_MISSION_AUDIO_POSITION, P[0] - 1, 0, 0, V(1));
+		break;
+	case OP_CLEAR_MISSION_AUDIO:
+		CCoop::CutEvent(CUT_CLEAR_MISSION_AUDIO, P[0] - 1);
+		break;
+	case OP_MAKE_PLAYER_SAFE_FOR_CUTSCENE:
+		CCoop::CutEvent(CUT_SAFE_FOR_CUTSCENE);
+		break;
+	case OP_SET_DRUNK_INPUT_DELAY:
+		if(P[0] == 0) CCoop::CutEvent(CUT_DRUNK_INPUT_DELAY, P[1]);
+		break;
+	case OP_SET_INTERPOLATION_PARAMETERS: {
+		CVector v(F(0), 100.0f - F(0), 0.0f);
+		CCoop::CutEvent(CUT_CAMERA_INTERPOLATION, 0, P[1], 0, &v);
+		break;
+	}
+	case OP_ATTACH_CHAR_TO_CAR: {
+		CPed *p = PedAt(P[0]);
+		if(p && p == FindPlayerPed() && VehAt(P[1])){
+			CVector rot(F(6), 0.0f, 0.0f);
+			CCoop::CutEvent(CUT_ATTACH_CHAR_TO_CAR, P[7], P[1], 0, V(2), nil, &rot, P[5]);
+		}
+		break;
+	}
+	case OP_DETACH_CHAR_FROM_CAR:
+		CCoop::CutEvent(CUT_DETACH_CHAR_FROM_CAR);
+		break;
+	case OP_REMOVE_ALL_CHAR_WEAPONS: {
+		CPed *p = PedAt(P[0]);
+		if(p && p->IsPlayer() && p == CWorld::Players[0].m_pPed) CCoop::CutEvent(CUT_REMOVE_WEAPONS);
+		break;
+	}
+	case OP_SET_CAR_FORWARD_SPEED:
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_FORWARD_SPEED, (int)(F(1) * 100.0f));
+		break;
+	case OP_SET_CUTSCENE_ANIM_TO_LOOP:
+		CCoop::CutEvent(CUT_CUTSCENE_ANIM_LOOP, 0, 0, 0, nil, name);
+		break;
+	case OP_FREEZE_CHAR_POSITION: {
+		CPed *p = PedAt(P[0]);
+		if(p && p->IsPlayer() && p == CWorld::Players[0].m_pPed) CCoop::CutEvent(CUT_FREEZE_CHAR, P[1] != 0);
+		break;
+	}
+	case OP_SET_CHAR_DROWNS_IN_WATER: {
+		CPed *p = PedAt(P[0]);
+		if(p && p->IsPlayer() && p == CWorld::Players[0].m_pPed) CCoop::CutEvent(CUT_CHAR_DROWNS, P[1] != 0);
+		break;
+	}
+	case OP_SET_HELI_STABILISER:
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_HELI_STABILISER, P[1] != 0);
+		break;
+	case OP_SHUT_PLAYER_UP:
+		if(P[0] == 0) CCoop::CutEvent(CUT_SHUT_PLAYER_UP, P[1] != 0);
+		break;
+	case OP_SET_PLAYER_MOOD:
+		if(P[0] == 0) CCoop::CutEvent(CUT_PLAYER_MOOD, P[1], P[2]);
+		break;
+	case OP_ATTACH_CHAR_TO_OBJECT: {
+		CPed *p = PedAt(P[0]);
+		CObject *o = CPools::GetObjectPool()->GetAt(P[1]);
+		if(p && o && p == FindPlayerPed()){
+			CVector at = o->GetPosition();
+			CCoop::CutEvent(CUT_ATTACH_CHAR_TO_OBJECT, P[7], o->GetModelIndex(), P[6], &at, nil, V(2), P[5]);
+		}
+		break;
+	}
+	case OP_GET_WHEELIE_STATS: {	// nothing of the host's: the guest's last stunt (the handler left the six in ScriptParams)
+		int32 v[6];
+		memcpy(v, params, sizeof(v));
+		GameGuestStunt(v);
+		uint32 at2 = s->m_nIp - 6 * 3;
+		Store(s, &at2, 6, v);
+		break;
+	}
+	case OP_GET_POSITION_OF_ANALOGUE_STICKS:
+		// the guest's shop menu: the host's stick moves nothing
+		if(CCoop::GuestShopping()){
+			int32 z[4] = {};
+			uint32 at2 = s->m_nIp - 4 * 3;
+			Store(s, &at2, 4, z);
+		}
+		break;
+	case OP_FREEZE_CAR_POSITION:
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_FROZEN, P[1] != 0);
+		break;
+	case OP_DISABLE_CUTSCENE_SHADOWS:
+		CCoop::CutEvent(CUT_CUTSCENE_SHADOWS_OFF);
+		break;
+	case OP_ATTACH_CUTSCENE_OBJECT_TO_BONE:
+		CCoop::CutEvent(CUT_CUTSCENE_BONE, P[2], P[0], P[1]);
+		break;
+	case OP_ATTACH_CUTSCENE_OBJECT_TO_COMPONENT:
+		CCoop::CutEvent(CUT_CUTSCENE_COMPONENT, 0, P[0], P[1], nil, name);
+		break;
+	case OP_SET_PLAYER_DRUNKENNESS:
+		if(P[0] == 0) CCoop::CutEvent(CUT_DRUNKENNESS, P[1]);
+		break;
+	case OP_SET_CAN_BURST_CAR_TYRES:
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_TYRES_DONT_BURST, !P[1]);
+		break;
+	case OP_FIRE_HUNTER_GUN: {
+		CVehicle *v = VehAt(P[0]);
+		if(v) CCoop::VehGunFired(v, 0, nil);
+		break;
+	}
+	case OP_ATTACH_CUTSCENE_OBJECT_TO_VEHICLE:
+		CCoop::CutEvent(CUT_CUTSCENE_VEHICLE, 0, P[0], P[1], nil, nil, nil, CCoop::IsGuestCar(VehAt(P[1])));
+		break;
+	case OP_LOAD_MISSION_TEXT:
+		CCoop::CutEvent(CUT_LOAD_MISSION_TEXT, 0, 0, 0, nil, name);
+		break;
+	case OP_ENSURE_PLAYER_HAS_DRIVE_BY_WEAPON:
+		if(P[0] == 0) CCoop::CutEvent(CUT_DRIVEBY_WEAPON, P[1]);
+		break;
+	case OP_LOAD_UNCOMPRESSED_ANIM:
+		CCoop::CutEvent(CUT_LOAD_UNCOMPRESSED_ANIM, 0, 0, 0, nil, name);
+		break;
+	case OP_FREEZE_CAR_POSITION_AND_DONT_LOAD_COLLISION:
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_FROZEN_NO_COLLISION, P[1] != 0);
+		break;
+	case OP_PLAY_ANNOUNCEMENT:
+		CCoop::CutEvent(CUT_ANNOUNCEMENT, P[0]);
+		break;
+	case OP_ADD_BIG_GUN_FLASH:
+		CCoop::CutEvent(CUT_BIG_GUN_FLASH, 0, 0, 0, V(0), nil, V(3));
+		break;
+	case OP_DISARM_CAR_BOMB:
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_DISARM_BOMB, 0);
+		break;
+	case OP_STORE_CAR_PLAYER_IS_IN:
+		if(storeVar) CCoop::SideStoredCar(storeVar);
+		break;
+#include "coop_script_cmds_after.inc"	// the cases both games share
+	}
+	(void)neg;
+	(void)guestStores;
+	return r;
+}
+
+// a mission's cleanup (CMissionCleanup::Process 0x451550) takes the scripted camera and the letterbox off: the guest runs no cleanup
+typedef void (__fastcall *CleanFn)(void *, void *);
+static CleanFn cleanOrig;
+static void __fastcall
+CleanHook(void *c, void *)
+{
+	if(!TheCamera.m_bLookingAtPlayer) CCoop::CutEvent(CUT_RESTORE_CAMERA_JUMPCUT);
+	cleanOrig(c, nil);
+	CCoop::CutEvent(CUT_WIDESCREEN, 0);
+	CCoop::MissionCleanupDone();	// the guest's stand-in, mission audio and special characters too
+}
+
+// CShadows::RenderIndicatorShadow (0x568DF0, a locate's area highlight): the guest draws it too, and its own side job's marker is the guest's only
+typedef void (__cdecl *IndFn)(uint32, uint8, void *, CVector *, float, float, float, float, int16);
+static IndFn indOrig;
+static void __cdecl IndHook(uint32 id, uint8 type, void *tex, CVector *pos, float fx, float fy, float sx, float sy, int16 in)
+{
+	CCoop::DrawEvent(DRAWT_LOCATE, *pos, fx > -sy ? fx : -sy);
+	if(!CCoop::SideDrawIsGuests()) indOrig(id, type, tex, pos, fx, fy, sx, sy, in);
+}
+
+// CRunningScript::DoDeatharrestCheck (0x460D00): the guest wasted or busted fails the mission too (co-op has it in the function; the script is in
+// ebx at its first IsRestartingAfterDeath call, 0x460D40)
+static uintptr_t deadOrig;
+static __declspec(naked) void DeadStub(void) { __asm { call dword ptr [deadOrig]
+	test al, al
+	jnz done
+	push ebx
+	call GuestFailsMission
+	add esp, 4
+done:	ret } }
+
+// CREATE_CHAR_AS_PASSENGER reads its seat at 0x452AB8 (`mov eax,[ScriptParams+12]`, after CWorld::Add): a player sits in that seat (the other player
+// rides along): another free seat, or the player steps out (CCoop::ScriptPassengerSeat). The vehicle is at [esp+8] there (the pushed ped, then it)
+static int __cdecl PassengerSeat(CVehicle *v, int seat) { return CCoop::ScriptPassengerSeat(v, seat); }
+static __declspec(naked) void PassengerSeatStub(void) { __asm {
+	push ecx
+	push edx
+	push dword ptr ds:[ADDR_CTheScripts_ScriptParams_plusC]	// CTheScripts::ScriptParams+0xC, used by ProcessCommands400To499
+	push dword ptr [esp+24]
+	call PassengerSeat
+	add esp, 8
+	pop edx
+	pop ecx
+	ret } }
+
+// the zone test of GET_RANDOM_CHAR_IN_ZONE (0x455F0C, call CTheZones::PointLiesWithinZone (pos*, zone), ped in ebx): also within 90 m of
+// the side job's driver, not a fare just dropped (Script3.cpp)
+static bool __cdecl FareZone(CVector *pos, void *zone, CPed *ped)
+{
+	if(!((bool (__cdecl *)(CVector *, void *))FN_CTheZones_PointLiesWithinZone)(pos, zone)) return false;	// CTheZones::PointLiesWithinZone
+	return !fareNear
+		|| ((pos->x - farePos.x) * (pos->x - farePos.x) + (pos->y - farePos.y) * (pos->y - farePos.y) <= 90.0f * 90.0f
+			&& !CCoop::SideFareRecent(ped));
+}
+static __declspec(naked) void FareZoneStub(void) { __asm {
+	push ebx
+	push dword ptr [esp+12]
+	push dword ptr [esp+12]
+	call FareZone
+	add esp, 12
+	ret } }
+
+// the cutscene's player object wears the mission starter's skin, and the other player follows it through the scene (Script3.cpp)
+typedef CCutsceneObject *(__cdecl *CutObjFn)(int);
+static CutObjFn cutObjOrig;
+static CCutsceneObject *__cdecl CutObjHook(int model)
+{
+	int m = cutModel;
+	cutModel = -1;
+	if(m < 0) return cutObjOrig(model);	// the shared files' own call (the guest's replay)
+	CCutsceneObject *o = cutObjOrig(CCoop::CutscenePlayerModel(m, CCoop::missionByGuest));
+	return o;
+}
+
+// CRunningScript::Init: the co-op state of a script slot starts empty (Script.cpp; the side table outlives the slot's last script)
+typedef void (__thiscall *InitFn)(CRunningScript *);
+static InitFn scriptInit;
+static void __fastcall
+ScriptInitHook(CRunningScript *s)
+{
+	scriptInit(s);
+	memset((void *)&s->m_coop, 0, sizeof(CoopScriptState));
+}
+
+// halved mission clocks' briefings (CoopHalfText at the end of CText::Get, 0x584F30): the full time written out, halved while linked
+wchar *CoopHalfText(const char *key, wchar *text);	// coop_game.cpp
+typedef wchar *(__thiscall *TextGetFn)(void *, const char *);
+static TextGetFn textGet;
+// and the CO-OP menu page's rows (ui.cpp)
+static wchar *__fastcall
+TextGetHook(void *text, void *, const char *key)
+{
+	const unsigned short *m = CoreMenuText(key);
+	return m ? (wchar *)m : CoopHalfText(key, textGet(text, key));
+}
+
+void
+GameTextHooks(void)	// ui.cpp, the first front-end frame (the CO-OP menu page's rows), else here
+{
+	static bool tried;
+	if(tried) return;
+	tried = true;
+	// CText::Get
+	patch::Begin("co-op texts: the CO-OP menu page, halved mission clocks' briefings");
+	textGet = (TextGetFn)patch::Hook(FN_CText_Get, TextGetHook, 7);
+	patch::End();
+}
+
+// CCutsceneMgr::Update has the skip keys' FinishCutscene in line; every key's branch jumps to 0x406331 (`cmp bCamLoaded,0`,
+// `mov ms_wasCutsceneSkipped,1`, then the je on that cmp). A linked guest's skip goes to the function's end instead: the host's scene,
+// only the host skips it (the skip reaches the guest)
+static bool skipRefused;
+static bool __cdecl
+SkipRefusedC(void)
+{
+	if(!CCoop::IsGuest()) return false;
+	if(!skipRefused){
+		skipRefused = true;
+		Log("[COOP] cutscene skip refused: the host's scene");
+	}
+	return true;
+}
+static __declspec(naked) void CutSkipStub(void) { __asm {
+	call SkipRefusedC
+	test al, al
+	jnz refused
+	mov byte ptr ds:[0xA10B37], 1	// data, used by CCutsceneMgr::LoadCutsceneData
+	cmp byte ptr ds:[ADDR_bCamLoaded], 0	// data, used by CCutsceneMgr::DeleteCutsceneData
+	ret
+refused:
+	add esp, 4
+	push SITE_unnamed_405FC0_plus3E0	// in 0x405FC0+0x3E0 (an unnamed function a table points to)
+	ret
+} }
+
+void
+GameScriptMoreHooks(void)
+{
+	patch::Begin("script slot state");
+	scriptInit = (InitFn)patch::Hook(FN_CRunningScript_Init, ScriptInitHook, 8);	// CRunningScript::Init
+	patch::End();
+	GameTextHooks();
+	// call to CTheZones::PointLiesWithinZone in 0x455750+0x7BC (an unnamed function a table points to)
+	patch::Begin("taxi fares near their driver");
+	patch::Call(SITE_FareZoneStub_call, FareZoneStub);
+	patch::End();
+	// CCutsceneMgr::CreateCutsceneObject
+	patch::Begin("the cutscene's players");
+	cutObjOrig = (CutObjFn)patch::Hook(FN_CCutsceneMgr_CreateCutsceneObject, CutObjHook, 5);
+	patch::End();
+	// in 0x405FC0+0x371 (an unnamed function a table points to)
+	patch::Begin("no cutscene skip for the guest");
+	patch::CallAt(SITE_CutSkipStub_call, CutSkipStub, "\x80\x3D\x25\x70\x6F\x00\x00\xC6\x05\x37\x0B\xA1\x00\x01", 14);
+	patch::End();
+	patch::Begin("a script's passenger beside a player");
+	patch::CallAt(0x452AB8, PassengerSeatStub, "\xA1\x44\x74\x7D\x00", 5);	// in 0x4528E0+0x1D8 (an unnamed function a table points to)
+	patch::End();
+	// call to CPlayerInfo::IsRestartingAfterDeath in 0x460C00+0x140 (an unnamed function)
+	patch::Begin("mission failure for the guest");
+	deadOrig = patch::Call(SITE_DeadStub_call, DeadStub);
+	patch::End();
+	// unnamed function, called by CTheScripts::IsPlayerStopped and CTheScripts::HighlightImportantArea
+	patch::Begin("locate markers");
+	indOrig = (IndFn)patch::Hook(FN_unnamed_568DF0, IndHook, 7);
+	patch::End();
+	// CPed::SetObjective
+	patch::Begin("collectives go for the nearer player");
+	setObjective = (SetObjFn)patch::Hook(FN_CPed_SetObjective_eObjective_voidp, SetObjectiveHook, 9);
+	patch::End();
+	// CMissionCleanup::Process
+	patch::Begin("mission cleanup");
+	cleanOrig = (CleanFn)patch::Hook(FN_CMissionCleanup_Process, CleanHook, 5);
+	patch::End();
+}

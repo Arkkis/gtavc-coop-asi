@@ -1,0 +1,136 @@
+# Vice City co-op, original-exe plugin (coopvc.asi): what is synced
+
+What `SYNC-VC.md` lists, checked on the plugin. Each item below "Verified" passed its scenarios on the 2026-12-03/04 builds
+(`ASI_GAME=vc core/tools/asi-scn.sh`, Wine, no sound; one rerun alone for the ones that failed with two pairs). The extras
+singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and stunt hints) are not in the plugin by design.
+
+## Verified
+
+### Connection
+- The guest sends its logs to the host (SEND LOGS)
+- Host / join (the CO-OP page in the main and pause menus, or F9 / F10), disconnect from that page, online hosting through the router, session key
+- Version check; different data files allowed with a warning; a model the other game lacks shows as a stock one; different mods or mod settings (other plugins, their .ini/.cfg/.toml) warn on both screens, naming them (`mods_differ`)
+- Shared frame rate (30 / 60)
+- A save loaded or a new game started by the host while linked: the link is made again; the guest's pause menu refuses both until it disconnects
+
+### Players
+- The other player on the radar: an arrow turned the way it faces
+- A mission hiding the player for a cutscene: shown again for both when the scene shows it
+- Cutscenes: only the host skips them
+- The player model another mod loads (Rainbomizer): the other player sees it
+- Position, speed, heading, gait, animations (the other player's avatar)
+- Where the player looks and aims (lock-on: the exe has no free aim); throw strength
+- Controls held for both while the host's scene runs (cutscene, phone call)
+- The guest's ammo, for a mission's ammo checks
+- Health, armour, being on fire, hidden, drunk, held in place by a script
+- Weapons, aim, shots, thrown grenades, molotovs, tear gas, remote grenades (own detonator)
+- Chainsaw and minigun sounds; hit reactions to blades, clubs, laser sniper, M60, minigun
+- Hits on either player, applied in the player's own game
+- The guest's punches on the host's peds (they react and flee; a mission ped punched dead)
+- Rockets in flight (seen on the other screen, not only their blast)
+- What a mission gives the player: weapons, ammo, health, armour, infinite sprint, free jail and hospital
+- Death and arrest: own fade, own hospital or police station, arena return point, the taxi back to a failed mission
+- Wanted level, the guest's own crimes, vice squad
+- Rewards: extra health, armour, fireproof, free health care, the taxi's jump
+
+### Interiors
+- Which interior each player is in: its people drawn only inside it, shots do not pass its walls
+- Interior people for a guest inside alone: Malibu with bouncers; the mall and the mansion, up to 40 each
+- The guest walks into the mall through its door
+- Interior doors, colours, the way out (Ocean View, police stations, strip club, the mall)
+- Army base and golf club react to either player
+
+### Vehicles
+- The guest's own vehicle: steering, pedals, bike lean, damage, dents, lost parts, lights; how smoothly it rides on the host
+- Doors, bonnet, boot, horn, siren, engine, alarm, tyres (flat on both screens)
+- Seats: driver, passengers, pillion, steal by holding the key, carjacks, boarding from a pier
+- Colours, variation parts, AI steering of mirrored vehicles
+- A fallen bike picked up rises on both screens
+- Fire truck cannon, police boat guns, Hunter rockets and gun, Sea Sparrow gun, helicopter guns, Voodoo hydraulics
+- Drive-by from cars, bike handlebars and boats
+- Wheelies, stoppies, two wheels, insane stunts, unique stunt jumps (for the player who did them)
+- Radio station
+- RC toys (each player's own)
+- A vehicle a script moves, turns, freezes, weighs down, anchors or pushes
+
+### World
+- Host's pedestrians and traffic within range of either player
+- Street life around a guest far from the host (the host populates both places)
+- Peds flee from the guest; the guest's own police chase it
+- Peds' weapons in hand, shots, fire, burns, their lines, walk styles of mission characters, walking to and into cars
+- Mirrored cars' lights, taxi light, reverse lights, burning, scorched, wrecked
+- Cars the guest's car rams, its own and the host's; street traffic it hits
+- Street car spawning's road test the right way round (the exe's spawn route test turned round)
+- Peds react to the guest's horn
+- Script objects (doors, the broken bridge): position, collision, visibility, flashing
+- Peds and vehicles the guest's game runs (handed over and back), with their state kept
+- Dead peds stay dead; a dropped weapon once
+- Passengers in vehicles (all seats), their talk; a ped holding a mobile phone
+- Clock, weather, rain, lightning
+- Traffic lights, airport planes, script-flown helicopters' blades
+- Pickups (first player to take one), fires, smoke, effects, explosions, breakables, loose objects
+- Angled garages
+- Cheats typed on the keyboard (shared; a cheat vehicle appears by whoever typed it)
+- Broken windows
+- Gunmen shooting from cars (gangs, police, mission gunners)
+- A mission's letterbox and camera cleared on both
+- Prostitutes come to the guest's car
+
+### Police
+- Police near each player; one chase size for players together, own chases when apart
+- Police helicopters (seen, searchlight, shots), SWAT ropes, spike strips, police ambushes
+- Ramming a police car gives a star
+
+### Missions and scripts
+- Story missions run on the host; checks about "the player" pass for either player, a chain of checks asks one player
+- Either player can start a mission at its marker; the fade shows on both screens
+- Cutscenes, scripted cameras, mission gunships, muzzle flashes, helicopter dust
+- On-screen texts, help boxes, subtitles, big messages, each shown to the player it belongs to; timer texts
+- Radar blips, markers, arrows over targets, checkpoint cylinders and lights
+- Mission clocks and up to three counters; timers that assume one player halved
+- Mission companions and followers (follow the nearer player; get into the driver's car; defend the guest)
+- Mission settings for the player: radar off, forced rain, health
+- Phnom Penh '86: the guest rides Lance's helicopter
+- Cellphone: either player answers
+- Photos taken with the camera count (Martha's Mug Shot)
+- The guest's kills kept in a save
+- The guest's own money, weapons, armour and stats, saved on its side when the host saves
+- Saves by the guest at a safehouse
+- Garages: Pay 'n' Spray, bomb shop, hideouts (their camera and repair for the guest too)
+- Shops: Ammu-Nation, hardware stores, clothes shops for either player
+- Store holdups by the guest (its mouse-camera crosshair counts as aiming: the exe raises no arm)
+- Mission sounds, music, the mission-passed jingle, script radio channel, credits
+- Script particle effects, camera shake, controller rumble, on-screen pictures a mission draws
+- Hidden packages and unique stunt jumps found (the host's count)
+- A car a script locks stays locked
+- Stats page (host's story stats), 100% checklist
+- A failure fails both players
+
+### Side jobs and odd jobs
+- Taxi: one taxi each, one shift total of fares and money
+- Paramedic: patients shared, either ambulance picks up and delivers, one level and timer
+- Fire truck: one target fire; passenger cannon or the partner's own truck
+- Vigilante: one target, either player's kill counts
+- Street races, RC races, Alloy Wheels of Steel, The Driver, Hotring: each player its own checkpoints and place
+- Odd jobs (pizza, ice cream, checkpoint jobs, chopper checkpoints with a second helicopter, the shooting range)
+- Rampages: shared; either player's death fails it
+- Either player's death or arrest fails the job for both
+
+### Money and assets
+- One wallet for both players
+- Property prices, money waiting at owned businesses (one amount, whoever collects it)
+
+## Not verified: no scenario on the plugin
+- Bus fares
+- Map changes, gates and doors
+- Adrenaline slow motion
+- Tint, blur, game speed
+- Restart points a mission sets
+- The song position of the radio (test games run without sound)
+
+## Not in the plugin
+- Skins and outfits from another image, a skin's voice lines; the cutscene partner (the other player shown beside the player in a cutscene)
+- Controller cheats (the PC exe has none)
+- Free aim (the exe aims with a lock-on only)
+- The other player's car radio heard on foot beside it (`radio_outside`, n/a): an extra singleplayer lacks
+- The autosave after each mission: an extra singleplayer lacks (taken out 2026-12-07)

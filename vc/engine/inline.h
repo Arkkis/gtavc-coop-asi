@@ -1,0 +1,356 @@
+// inline.h -- Vice City: the engine functions the original exe has no copy of (its compiler put them in line at every use), written
+// for this tree from the data layout. Own code. Included at the end of engine.h.
+#pragma once
+#include <stdlib.h>
+#include <cmath>
+#include <cstdlib>
+
+#include "engine_inline.h"
+// the C library's, under the name the shared files use: this game's only
+inline float Tan(float a) { return std::tan(a); }
+
+// ---- CPlaceable, CEntity, CPhysical
+inline CMatrix &CPlaceable::GetMatrix(void) { return m_matrix; }
+inline const CVector &CPlaceable::GetPosition(void) { return m_matrix.GetPosition(); }
+inline CVector &CPlaceable::GetRight(void) { return m_matrix.GetRight(); }
+inline CVector &CPlaceable::GetForward(void) { return m_matrix.GetForward(); }
+inline CVector &CPlaceable::GetUp(void) { return m_matrix.GetUp(); }
+inline void CPlaceable::SetPosition(const CVector &pos) { m_matrix.GetPosition() = pos; }
+inline void
+CPlaceable::SetOrientation(float x, float y, float z)
+{
+	CVector pos = m_matrix.GetPosition();
+	m_matrix.SetRotate(x, y, z);
+	m_matrix.GetPosition() = pos;
+}
+inline int16 CEntity::GetModelIndex(void) const { return m_modelIndex; }
+inline uint8 CEntity::GetStatus(void) const { return m_status; }
+inline void CEntity::SetStatus(uint8 s) { m_status = s; }
+inline bool CEntity::GetIsStatic(void) const { return bIsStatic; }
+inline void CEntity::SetIsStatic(bool s) { bIsStatic = s; }
+inline bool CEntity::IsBuilding(void) { return m_type == ENTITY_TYPE_BUILDING; }
+inline bool CEntity::IsVehicle(void) { return m_type == ENTITY_TYPE_VEHICLE; }
+inline bool CEntity::IsPed(void) { return m_type == ENTITY_TYPE_PED; }
+inline bool CEntity::IsObject(void) { return m_type == ENTITY_TYPE_OBJECT; }
+inline bool CEntity::IsDummy(void) { return m_type == ENTITY_TYPE_DUMMY; }
+inline RpClump *CEntity::GetClump(void) { return (RpClump *)m_rwObject; }
+inline CColModel *CBaseModelInfo::GetColModel(void) { return m_colModel; }
+inline void
+CBaseModelInfo::SetColModel(CColModel *col, bool owns)
+{
+	m_colModel = col;
+	m_bOwnsColModel = owns;
+}
+inline char *CBaseModelInfo::GetModelName(void) { return m_name; }
+inline void CBaseModelInfo::SetModelName(const char *name) { strcpy(m_name, name); }
+inline uint8 CBaseModelInfo::GetModelType(void) const { return m_type; }
+inline uint16 CBaseModelInfo::GetNumRefs(void) const { return m_refCount; }
+// CModelInfo::ms_modelInfoPtrs
+inline CBaseModelInfo *
+AsiModelInfo(int id)
+{
+	return (*(CBaseModelInfo *(*)[1])A3(0x92D4C8, 0, 0))[id];
+}
+inline CColModel *CEntity::GetColModel(void) { return AsiModelInfo(m_modelIndex)->GetColModel(); }
+inline bool IsPedModel(int16 id) { return AsiModelInfo(id)->GetModelType() == MITYPE_PED; }
+inline bool IsGlass(int16 id)
+{
+	CBaseModelInfo *mi = AsiModelInfo(id);
+	if(mi->GetModelType() != 1 && mi->GetModelType() != 3) return false;	// MITYPE_SIMPLE, MITYPE_TIME
+	return (AsiAt<uint16>(mi, 0x42) & (3 << 13)) != 0;	// CSimpleModelInfo's flag word after m_alpha: m_isCodeGlass, m_isArtistGlass
+}
+inline const CVector &CPhysical::GetMoveSpeed(void) { return m_vecMoveSpeed; }
+inline void CPhysical::SetMoveSpeed(const CVector &v) { m_vecMoveSpeed = v; }
+inline void CPhysical::SetMoveSpeed(float x, float y, float z) { m_vecMoveSpeed = CVector(x, y, z); }
+inline void CPhysical::SetTurnSpeed(float x, float y, float z) { m_vecTurnSpeed = CVector(x, y, z); }
+
+// ---- CPed, CVehicle
+inline PedState CPed::GetPedState(void) { return m_nPedState; }
+inline void CPed::SetPedState(PedState s) { m_nPedState = s; }
+inline bool CPed::DyingOrDead(void) { return m_nPedState == PED_DIE || m_nPedState == PED_DEAD; }
+inline bool CPed::EnteringCar(void) { return m_nPedState == PED_ENTER_CAR || m_nPedState == PED_CARJACK; }
+inline bool
+CPed::OnGround(void)
+{
+	return m_nPedState == PED_FALL || m_nPedState == PED_DIE || m_nPedState == PED_DEAD;
+}
+inline bool CPed::InVehicle(void) { return bInVehicle && m_pMyVehicle; }
+inline CWeapon &CPed::GetWeapon(uint8 n) { return m_weapons[n]; }
+inline CWeapon *CPed::GetWeapon(void) { return &m_weapons[m_currentWeapon]; }
+// the seat anim is freed with the model
+inline void
+CPed::DeleteRwObject(void)
+{
+	m_pVehicleAnim = nil;
+	(this->*AsiFn<void (CPed::*)()>((uintptr_t)vtbl[6]))();
+}
+inline void
+CPed::SetWeaponLockOnTarget(CEntity *target)
+{
+	m_pPointGunAt = target;
+	if(target) target->RegisterReference(&m_pPointGunAt);
+}
+inline AnimationId
+CPed::GetReloadAnim(CWeaponInfo *w)
+{
+	return w->IsFlagSet(WEAPONFLAG_RELOAD) ? ANIM_WEAPON_RELOAD : (AnimationId)0;
+}
+// a point of a body part into the world: VC's peds are skinned, the part is a bone of the clump's animation hierarchy
+inline void CPed::TransformToNode(CVector &pos, int32 node)
+{
+	void *hier = AsiFn<void *(__cdecl *)(RpClump *)>(A3(FN_GetAnimHierarchyFromSkinClump, 0, 0))(GetClump());	// GetAnimHierarchyFromSkinClump
+	int32 idx = AsiFn<int32 (__cdecl *)(void *, int32)>(A3(FN_RpHAnimIDGetIndex, 0, 0))(hier, m_pFrames[node]->nodeID);	// RpHAnimIDGetIndex
+	RwMatrix *m = &AsiFn<RwMatrix *(__cdecl *)(void *)>(A3(FN_RpHAnimHierarchyGetMatrixArray, 0, 0))(hier)[idx];	// RpHAnimHierarchyGetMatrixArray
+	CVector p = pos;
+	pos.x = p.x * m->right.x + p.y * m->up.x + p.z * m->at.x + m->pos.x;
+	pos.y = p.x * m->right.y + p.y * m->up.y + p.z * m->at.y + m->pos.y;
+	pos.z = p.x * m->right.z + p.y * m->up.z + p.z * m->at.z + m->pos.z;
+}
+inline bool CVehicle::IsCar(void) { return m_vehType == VEHICLE_TYPE_CAR; }
+inline bool CVehicle::IsBoat(void) { return m_vehType == VEHICLE_TYPE_BOAT; }
+inline bool CVehicle::IsTrain(void) { return m_vehType == VEHICLE_TYPE_TRAIN; }
+inline bool CVehicle::IsHeli(void) { return m_vehType == VEHICLE_TYPE_HELI; }
+inline bool CVehicle::IsPlane(void) { return m_vehType == VEHICLE_TYPE_PLANE; }
+inline bool CVehicle::IsBike(void) { return m_vehType == VEHICLE_TYPE_BIKE; }
+inline bool
+CVehicle::IsTaxi(void)
+{
+	return m_modelIndex == MI_TAXI || m_modelIndex == MI_CABBIE || m_modelIndex == MI_ZEBRA || m_modelIndex == MI_KAUFMAN;
+}
+inline CVehicleModelInfo *CVehicle::GetModelInfo(void) { return (CVehicleModelInfo *)AsiModelInfo(m_modelIndex); }
+inline const CVector &
+CVehicleModelInfo::GetFrontSeatPosn(void)
+{
+	return m_positions[m_vehicleType == VEHICLE_TYPE_BOAT ? BOAT_POS_FRONTSEAT : CAR_POS_FRONTSEAT];
+}
+// the CAR_DOOR_FLAG_ values
+inline int8
+GetCarDoorFlag(int32 node)
+{
+	return node == CAR_DOOR_LF ? 1 : node == CAR_DOOR_LR ? 2 : node == CAR_DOOR_RF ? 4 : node == CAR_DOOR_RR ? 8 : 0;
+}
+
+// ---- small classes
+inline CVector CPathNode::GetPosition(void) { return CVector(GetX(), GetY(), GetZ()); }
+inline uint16 CPathFind::ConnectedNode(int id) { return m_connections[id] & 0x3FFF; }
+inline float CGarage::GetGarageCenterX(void) { return (m_fInfX + m_fSupX) / 2; }
+inline float CGarage::GetGarageCenterY(void) { return (m_fInfY + m_fSupY) / 2; }
+inline bool CGarage::IsUsed(void) { return m_eGarageType != 0; }
+inline int32 CWanted::GetWantedLevel(void) { return m_nWantedLevel; }
+inline bool CWanted::IsIgnored(void) { return m_bIgnoredByCops || m_bIgnoredByEveryone; }
+inline bool CAnimBlendAssociation::IsRunning(void) { return (flags & 1) != 0; }
+inline bool CAnimBlendAssociation::IsRepeating(void) { return (flags & 2) != 0; }
+inline void CAnimBlendAssociation::SetRun(void) { flags |= 1; }
+inline CRunningScript *CRunningScript::GetNext(void) const { return next; }
+// the exe's CFont::SetColor takes a CRGBA* (as III's)
+inline void CFont::SetColor(CRGBA col) { AsiFn<void (__cdecl *)(CRGBA *)>(A3(FN_CFont_SetColor, 0, 0))(&col); }
+inline bool CPad::GetFJustDown(int n) { return NewKeyState.F[n] && !OldKeyState.F[n]; }
+inline bool CPad::ArePlayerControlsDisabled(void) { return DisablePlayerControls != 0; }
+inline void CPad::SetDisablePlayerControls(uint16 who) { DisablePlayerControls |= who; }
+inline void CPad::SetEnablePlayerControls(uint16 who) { DisablePlayerControls &= ~who; }
+// not used by the shared files' paths the guest runs; the exe resets each frame itself
+inline void
+intro_text_line::Reset(void)
+{
+	memset((void *)this, 0, sizeof(*this));
+}
+
+// ---- statics
+inline uint8 CClock::GetHours(void) { return ms_nGameClockHours; }
+inline uint8 CClock::GetMinutes(void) { return ms_nGameClockMinutes; }
+inline int16 CClock::GetSeconds(void) { return ms_nGameClockSeconds; }
+inline const uint32 &CTimer::GetFrameCounter(void) { return m_FrameCounter; }
+// plugin-sdk types the global int: a plain return would bind a temporary
+inline const uint32 &
+CTimer::GetTimeInMilliseconds(void)
+{
+	return reinterpret_cast<const uint32 &>(m_snTimeInMilliseconds);
+}
+inline const float &CTimer::GetTimeScale(void) { return ms_fTimeScale; }
+inline const float &CTimer::GetTimeStep(void) { return ms_fTimeStep; }
+inline void CTimer::SetTimeScale(float s) { ms_fTimeScale = s; }
+inline int32 CTimeCycle::GetSkyTopRed(void) { return m_nCurrentSkyTopRed; }
+inline int32 CTimeCycle::GetSkyTopGreen(void) { return m_nCurrentSkyTopGreen; }
+inline int32 CTimeCycle::GetSkyTopBlue(void) { return m_nCurrentSkyTopBlue; }
+inline float CDraw::GetAspectRatio(void) { return ms_fAspectRatio; }
+inline bool CCutsceneMgr::HasLoaded(void) { return ms_loaded; }
+inline bool CCutsceneMgr::IsRunning(void) { return ms_running; }
+inline bool CCutsceneMgr::IsCutsceneProcessing(void) { return ms_cutsceneProcessing; }
+inline void CCutsceneMgr::StartCutsceneProcessing(void) { ms_cutsceneProcessing = true; }
+inline void CCutsceneMgr::StopCutsceneProcessing(void) { ms_cutsceneProcessing = false; }
+inline int32 CCutsceneMgr::GetNumCutsceneObjs(void) { return ms_numCutsceneObjs; }
+inline void CCutsceneMgr::SetCutsceneOffset(const CVector &v) { ms_cutsceneOffset = v; }
+inline char *CCutsceneMgr::GetCutsceneName(void) { return (char *)A3(ADDR_CCutsceneMgr_ms_cutsceneName, 0, 0); }	// ms_cutsceneName
+// ms_pCutsceneObjects
+inline CCutsceneObject *
+CCutsceneMgr::GetCutsceneObject(int i)
+{
+	return (*(CCutsceneObject *(*)[1])A3(0x938288, 0, 0))[i];
+}
+// ms_bigBuildingsList
+inline CPtrList &
+CWorld::GetBigBuildingList(eLevelName level)
+{
+	return (*(CPtrList (*)[1])A3(0x9785FC, 0, 0))[level];
+}
+inline int CWorld::GetSectorIndexX(float x) { return (int)((x - WORLD_MIN_X) / SECTOR_SIZE_X); }
+inline int CWorld::GetSectorIndexY(float y) { return (int)((y - WORLD_MIN_Y) / SECTOR_SIZE_Y); }
+inline const char *CFileMgr::GetDirName(void) { return (const char *)A3(ADDR_CFileMgr_ms_dirName, 0, 0); }	// ms_dirName
+inline char *CFileMgr::GetRootDirName(void) { return (char *)A3(ADDR_CFileMgr_ms_rootDirName, 0, 0); }	// ms_rootDirName
+// ms_apPedType
+inline uint32
+CPedType::GetFlag(int type)
+{
+	return (*(CPedType *(*)[1])A3(0xA0DA64, 0, 0))[type]->m_flag;
+}
+inline uint8 *AsiScriptSpace(void) { return (uint8 *)A3(0x821280, 0, 0); }	// CTheScripts::ScriptSpace
+inline int32 *CTheScripts::GetPointerToScriptVariable(int32 off) { return (int32 *)(AsiScriptSpace() + off); }
+// the script starts with a jump over its variables
+inline int32
+CTheScripts::GetSizeOfVariableSpace(void)
+{
+	return *(int32 *)(AsiScriptSpace() + 3);
+}
+inline int16
+CTheScripts::Read2BytesFromScript(uint32 *ip)
+{
+	int16 v = *(int16 *)(AsiScriptSpace() + *ip);
+	*ip += 2;
+	return v;
+}
+inline int8
+CTheScripts::Read1ByteFromScript(uint32 *ip)
+{
+	int8 v = *(int8 *)(AsiScriptSpace() + *ip);
+	*ip += 1;
+	return v;
+}
+inline CZone *CTheZones::GetPointerForNavigationZoneIndex(int i) { return i == -1 ? nil : &NavigationZoneArray[i]; }
+// ms_aAnimAssocGroups
+inline CAnimBlendAssocGroup *
+CAnimManager::GetAnimAssocGroups(void)
+{
+	return *(CAnimBlendAssocGroup **)A3(0x9B5F0C, 0, 0);
+}
+inline const AnimAssocDefinition *
+CAnimManager::GetAnimAssocDefinition(int g)
+{
+	return (const AnimAssocDefinition *)A3(ADDR_CAnimManager_ms_aAnimAssocDefinitions, 0, 0) + g;
+}
+// ms_aAnimations
+inline CAnimBlendHierarchy *
+CAnimManager::GetAnimation(int n)
+{
+	return (CAnimBlendHierarchy *)A3(ADDR_CAnimManager_ms_aAnimations, 0, 0) + n;
+}
+inline CPedPool *CPools::GetPedPool(void) { return ms_pPedPool; }
+inline CVehiclePool *CPools::GetVehiclePool(void) { return ms_pVehiclePool; }
+inline CObjectPool *CPools::GetObjectPool(void) { return ms_pObjectPool; }
+inline CBuildingPool *CPools::GetBuildingPool(void) { return ms_pBuildingPool; }
+inline CDummyPool *CPools::GetDummyPool(void) { return ms_pDummyPool; }
+inline CTreadablePool *CPools::GetTreadablePool(void) { return ms_pTreadablePool; }
+inline CCPtrNodePool *CPools::GetPtrNodePool(void) { return ms_pPtrNodePool; }
+inline CEntryInfoNodePool *CPools::GetEntryInfoNodePool(void) { return ms_pEntryInfoNodePool; }
+inline CAudioScriptObjectPool *CPools::GetAudioScriptObjectPool(void) { return ms_pAudioScriptObjectPool; }
+inline int CTxdStore::GetNumFreeSlots(void) { return ms_pTxdPool->GetNoOfFreeSpaces(); }
+inline bool CStreaming::HasModelLoaded(int id) { return ms_aInfoForModel[id].m_loadState == STREAMSTATE_LOADED; }
+inline uint16 CGeneral::GetRandomNumber(void) { return rand() & 0xFFFF; }
+inline float
+CGeneral::GetRandomNumberInRange(float low, float high)
+{
+	return low + (high - low) * (rand() / (RAND_MAX + 1.0f));
+}
+inline int32
+CGeneral::GetRandomNumberInRange(int32 low, int32 high)
+{
+	return low + (int32)((high - low) * (rand() / (RAND_MAX + 1.0f)));
+}
+inline bool CGeneral::faststrcmp(const char *a, const char *b) { return strcmp(a, b) != 0; }	// true: they differ
+inline bool CGeneral::faststricmp(const char *a, const char *b) { return _stricmp(a, b) != 0; }
+
+// ---- RenderWare 3.4 objects: the fields its header macros read
+inline uint8 RwObjectGetType(const RwObject *o) { return AsiAt<uint8>(o, 0); }
+inline RwFrame *RpClumpGetFrame(const RpClump *c) { return AsiAt<RwFrame *>(c, 4); }
+inline RwFrame *RpAtomicGetFrame(const RpAtomic *a) { return AsiAt<RwFrame *>(a, 4); }
+inline uint32 RpAtomicGetFlags(const RpAtomic *a) { return AsiAt<uint8>(a, 2); }
+inline RpGeometry *RpAtomicGetGeometry(const RpAtomic *a) { return AsiAt<RpGeometry *>(a, 0x18); }
+inline RwMatrix *RwFrameGetMatrix(RwFrame *f) { return &AsiAt<RwMatrix>(f, 0x10); }
+inline RwRaster *RwCameraGetRaster(const RwCamera *c) { return AsiAt<RwRaster *>(c, 0x60); }
+inline const RwV2d *RwCameraGetViewWindow(const RwCamera *c) { return &AsiAt<RwV2d>(c, 0x68); }
+inline int32 RwRasterGetWidth(const RwRaster *r) { return AsiAt<int32>(r, 0xC); }
+inline int32 RwRasterGetHeight(const RwRaster *r) { return AsiAt<int32>(r, 0x10); }
+inline CBaseModelInfo *CModelInfo::GetModelInfo(int id) { return AsiModelInfo(id); }
+inline void CPhysical::ApplyMoveForce(const CVector &j) { ApplyMoveForce(j.x, j.y, j.z); }
+inline int32
+CDamageManager::GetPanelStatus(uint32 panelstatus, int32 panel)
+{
+	return (panelstatus >> (panel * 4)) & 0xF;
+}
+inline bool CVehicle::IsRealHeli(void) { return !!(pHandling->Flags & HANDLING_IS_HELI); }
+inline bool CWeaponInfo::IsFlagSet(uint32 flag) const { return (m_Flags & flag) != 0; }
+inline uint16 CCarGenerator::GetUsesRemaining(void) { return m_nUsesRemaining; }
+inline float CPathNode::GetX(void) { return x / 8.0f; }
+inline float CPathNode::GetY(void) { return y / 8.0f; }
+inline float CPathNode::GetZ(void) { return z / 8.0f; }
+// virtual, slot 32 (the exe calls [vtbl+0x80]; plugin-sdk's 0x69CA74 is in .rdata: guest_car_blown crashed there)
+inline void
+CVehicle::BlowUpCar(CEntity *ent)
+{
+	((void (__thiscall *)(CVehicle *, CEntity *))(*(void ***)this)[32])(this, ent);
+}
+// : PLAYER1-4. The exe's (0x4F4930) is PLAYER1 only, so the stand-in (PLAYER2) was no player to the shared files (a test took it for a
+// patient)
+inline bool
+CPed::IsPlayer(void) const
+{
+	return m_nPedType <= 3;
+}
+
+// --- a text the co-op code adds is tagged with its audience (CCoop::TextFor, sync.cpp AsiTagText): co-op's CMessages sets m_nCoopFor
+// as it adds; the exe's own adds stay this game's own, a script command's are tagged around the command (GameTextAfter)
+void AsiTagText(const wchar *text, int bigStyle);
+inline void
+CMessages::AddBigMessage(wchar *key, uint32 time, uint16 pos)
+{
+	AsiFn<void (__cdecl *)(wchar *, uint32, uint16)>(A3(FN_CMessages_AddBigMessage, 0, 0))(key, time, pos);
+	AsiTagText(key, pos);
+}
+inline void
+CMessages::AddBigMessageWithNumber(wchar *key, uint32 time, uint16 pos, int32 n1, int32 n2, int32 n3, int32 n4, int32 n5, int32 n6)
+{
+	AsiFn<void (__cdecl *)(wchar *, uint32, uint16, int32, int32, int32, int32, int32,
+		int32)>(A3(FN_CMessages_AddBigMessageWithNumber, 0, 0))(key, time, pos, n1, n2, n3, n4, n5, n6);
+	AsiTagText(key, pos);
+}
+inline void
+CMessages::AddMessageJumpQ(wchar *key, uint32 time, uint16 pos)
+{
+	AsiFn<void (__cdecl *)(wchar *, uint32, uint16)>(A3(FN_CMessages_AddMessageJumpQ, 0, 0))(key, time, pos);
+	AsiTagText(key, -1);
+}
+inline void
+CMessages::AddMessageWithString(wchar *text, uint32 time, uint16 flag, wchar *str)
+{
+	AsiFn<void (__cdecl *)(wchar *, uint32, uint16, wchar *)>(A3(FN_CMessages_AddMessageWithString, 0, 0))(text, time, flag, str);
+	AsiTagText(text, -1);
+}
+inline void
+CMessages::AddMessageWithNumber(wchar *key, uint32 time, uint16 pos, int32 n1, int32 n2, int32 n3, int32 n4, int32 n5, int32 n6)
+{
+	AsiFn<void (__cdecl *)(wchar *, uint32, uint16, int32, int32, int32, int32, int32,
+		int32)>(A3(FN_CMessages_AddMessageWithNumber, 0, 0))(key, time, pos, n1, n2, n3, n4, n5, n6);
+	AsiTagText(key, -1);
+}
+
+// Fields of the 1.0 exe's classes the generated engine.h does not carry: one accessor per field, named for it (offsets: the exe's layout,
+// the field names from plugin-sdk and the comments they replaced).
+inline int32 &MenuCurrScreen(void *menu) { return AsiAt<int32>(menu, 0xF8); }	// CMenuManager::m_nCurrScreen
+inline int32 &MenuCurrOption(void *menu) { return AsiAt<int32>(menu, 0x30); }	// CMenuManager::m_nCurrOption
+inline bool &MenuGameNotLoaded(void *menu) { return AsiAt<bool>(menu, 0x6C); }	// CMenuManager::m_bGameNotLoaded
+inline bool &MenuShutDownFrontEndRequested(void *menu) { return AsiAt<bool>(menu, 0x11); }	// CMenuManager::m_bShutDownFrontEndRequested
+inline bool &MenuActiveFlag(void *menu) { return AsiAt<bool>(menu, 0x38); }	// CMenuManager::m_bMenuActive
+inline bool &MenuMapActive(void *menu) { return AsiAt<bool>(menu, 0x35); }	// CMenuManager::m_bMenuMapActive
+inline uint16_t &PedNumNearPeds(void *ped) { return AsiAt<uint16_t>(ped, 0x594); }	// CPed::m_numNearPeds
+inline CPed *&PedNearPed(void *ped, int i) { return AsiAt<CPed *>(ped, 0x56C + 4*i); }	// CPed::m_nearPeds[i]
+inline int32 &VehicleType(void *veh) { return AsiAt<int32>(veh, 0x29C); }	// CVehicle::m_vehType (1: a boat)
+inline float *BikeLeanLR(void *bike) { return &AsiAt<float>(bike, 0x46C); }	// CBike::m_fLeanLRAngle, m_fLeanLRAngle2

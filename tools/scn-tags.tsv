@@ -1,0 +1,5 @@
+# scenario<TAB>tier<TAB>areas (space-separated): overrides what core/tools/scn-select.py reads from the scenario text; an empty field keeps its own. Rows for the scenarios of core/tools/scenarios.sh here, a game's own in its repo's tools/scn-tags.tsv (read after this one).
+# Tier unit: retired to the unit tests of core/tools/nettest.sh (named in each test title, docs/unit-test-candidates.md); never picked unless --tier unit.
+blips_many	unit	
+special_slots_guest	unit	
+vc_garagewire	unit	

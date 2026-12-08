@@ -1,0 +1,2053 @@
+kind	name	1.0	1.1	steam	vt
+data	AudioManager	0x78d718			
+data	BigMessageInUse	0x938258	0x938260	0x937260	
+data	BigMessageX	0x860c20	0x860c28	0x85fc28	
+data	C3dMarkers::NumActiveMarkers	0x978e10			
+data	C3dMarkers::m_aMarkerArray	0x814018	0x814020	0x813020	
+data	CAnimManager::ms_aAnimAssocDefinitions	0x6857b0			
+data	CAnimManager::ms_aAnimAssocGroups	0x9b5f0c			
+data	CAnimManager::ms_aAnimBlocks	0x7db428			
+data	CAnimManager::ms_aAnimations	0x7f3d28			
+data	CAnimManager::ms_animCache	0xa0d96c			
+data	CAnimManager::ms_numAnimBlocks	0x94ddc4			
+data	CAnimManager::ms_numAnimations	0x978540			
+data	CAutomobile::m_sAllTaxiLights	0xa10abb			
+data	CAutomobile::matW2B	0x77f7d0			
+data	CAutomobile::nGenerateRaindrops	0x77f754			
+data	CAutomobile::nGenerateWaterCircles	0x77f75c			
+data	CBoat::MIN_WAKE_INTERVAL	0x69ae64			
+data	CBoat::WAKE_LIFETIME	0x69ae68			
+data	CBrightLights::NumBrightLights	0x97f2bc			
+data	CBrightLights::aBrightLights	0x818848			
+data	CBulletTraces::aTraces	0x8118d0	0x8118d8	0x8108d8	
+data	CClock::bClockHasBeenStored	0xa10b3c	0xa10b44	0xa0fb45	
+data	CClock::ms_Stored_nGameClockHours	0xa10b33	0xa10b3b	0xa0fb3c	
+data	CClock::ms_Stored_nGameClockMinutes	0xa10b5d	0xa10b66	0xa0fb67	
+data	CClock::ms_Stored_nGameClockSeconds	0xa10a5e	0xa10a66	0xa0fa66	
+data	CClock::ms_nGameClockHours	0xa10b6b	0xa10b74	0xa0fb75	
+data	CClock::ms_nGameClockMinutes	0xa10b92	0xa10b9b	0xa0fb9c	
+data	CClock::ms_nGameClockSeconds	0xa10a3c	0xa10a44	0xa0fa44	
+data	CClock::ms_nLastClockTick	0xa0fdec	0xa0fdf4	0xa0edf4	
+data	CClock::ms_nMillisecondsPerGameMinute	0x97f2b4	0x97f2bc	0x97e2bc	
+data	CCoronas::aCoronas	0x815128			
+data	CCutsceneMgr::ms_cutsceneName	0x7efe08			
+data	CDarkel::PreviousTime	0x974afc			
+data	CDarkel::RegisteredKills	0x7d8e30			
+data	CDarkel::Status	0xa10a72			
+data	CDarkel::bNeedHeadShot	0xa10b94			
+data	CDarkel::bProperKillFrenzy	0xa10b55			
+data	CDarkel::bStandardSoundAndMessages	0xa10b80			
+data	CEscalators::NumEscalators	0x9786a4			
+data	CFileMgr::ms_dirName	0x7f9c18			
+data	CFileMgr::ms_rootDirName	0x68bd50			
+data	CFont::Details	0x97f820			
+data	CFont::RenderState	0x94b8f8			
+data	CGame::aDatFile	0x8614d8	0x8614e0	0x8604e0	
+data	CGame::bDemoMode	0x68dd64	0x68dd64	0x68cd64	
+data	CGame::currArea	0x978810	0x978818	0x977818	
+data	CGame::currLevel	0xa0d9ac	0xa0d9b4	0xa0c9b4	
+data	CGame::frenchGame	0xa10b95	0xa10b9e	0xa0fb9f	
+data	CGame::germanGame	0xa10ab8	0xa10ac0	0xa0fac0	
+data	CGame::nastyGame	0x68dd68	0x68dd68	0x68cd68	
+data	CGame::noProstitutes	0xa10b99	0xa10ba2	0xa0fba3	
+data	CGame::playingIntro	0xa10b8d	0xa10b96	0xa0fb97	
+data	CGangs::Gang	0x7d9250			
+data	CGangs::GangAttackWithCops	0x691dc1			
+data	CHud::SpriteBrightness	0xa10980	0xa10988	0xa0f988	
+data	CHud::Sprites	0xa10744	0xa1074c	0xa0f74c	
+data	CHud::bScriptDontDisplayRadar	0xa10ab6	0xa10abe	0xa0fabe	
+data	CHud::m_BigMessage	0x78cf00	0x78cf08	0x78bf08	
+data	CHud::m_ClockState	0x9b6dec	0x9b6df4	0x9b5df4	
+data	CHud::m_DisplayScoreFadeTimer	0x975094	0x97509c	0x97409c	
+data	CHud::m_DisplayScoreState	0xa10928	0xa10930	0xa0f930	
+data	CHud::m_DisplayScoreTimer	0xa1067c	0xa10684	0xa0f684	
+data	CHud::m_EnergyLostFadeTimer	0x9751b8	0x9751c0	0x9741c0	
+data	CHud::m_EnergyLostState	0x9786d0	0x9786d8	0x9776d8	
+data	CHud::m_EnergyLostTimer	0x978638	0x978640	0x977640	
+data	CHud::m_HelpMessage	0x939028	0x939030	0x938030	
+data	CHud::m_HelpMessageDisplayForever	0xa10b17	0xa10b1f	0xa0fb1f	
+data	CHud::m_HelpMessageDisplayTime	0x975378	0x975380	0x974380	
+data	CHud::m_HelpMessageFadeTimer	0x9b6df0	0x9b6df8	0x9b5df8	
+data	CHud::m_HelpMessageQuick	0xa10ab4	0xa10abc	0xa0fabc	
+data	CHud::m_HelpMessageState	0x94dbcc	0x94dbd4	0x94cbd4	
+data	CHud::m_HelpMessageTimer	0x94dd80	0x94dd88	0x94cd88	
+data	CHud::m_HelpMessageToPrint	0x78c5f8	0x78c600	0x78b600	
+data	CHud::m_ItemToFlash	0xa10a44	0xa10a4c	0xa0fa4c	
+data	CHud::m_LastDisplayScore	0xa102a0	0xa102a8	0xa0f2a8	
+data	CHud::m_LastHelpMessage	0x7d3e40	0x7d3e48	0x7d2e48	
+data	CHud::m_LastTimeEnergyLost	0x974bf8	0x974c00	0x973c00	
+data	CHud::m_LastWanted	0x978d98	0x978da0	0x977da0	
+data	CHud::m_LastWeapon	0x978da8	0x978db0	0x977db0	
+data	CHud::m_Message	0x814f28	0x814f30	0x813f30	
+data	CHud::m_VehicleFadeTimer	0xa0d9a0	0xa0d9a8	0xa0c9a8	
+data	CHud::m_VehicleNameTimer	0x978e4c	0x978e54	0x977e54	
+data	CHud::m_VehicleState	0xa0cfd4	0xa0cfdc	0xa0bfdc	
+data	CHud::m_WantedFadeTimer	0xa0d9b0	0xa0d9b8	0xa0c9b8	
+data	CHud::m_WantedState	0x94db40	0x94db48	0x94cb48	
+data	CHud::m_WantedTimer	0x94dd30	0x94dd38	0x94cd38	
+data	CHud::m_Wants_To_Draw_3dMarkers	0xa10afc	0xa10b04	0xa0fb04	
+data	CHud::m_Wants_To_Draw_Hud	0xa10b45	0xa10b4d	0xa0fb4e	
+data	CHud::m_WeaponFadeTimer	0x974b70	0x974b78	0x973b78	
+data	CHud::m_WeaponState	0x978808	0x978810	0x977810	
+data	CHud::m_WeaponTimer	0x97879c	0x9787a4	0x9777a4	
+data	CHud::m_ZoneFadeTimer	0xa10294	0xa1029c	0xa0f29c	
+data	CHud::m_ZoneNameTimer	0x978590	0x978598	0x977598	
+data	CHud::m_ZoneState	0x978d10	0x978d18	0x977d18	
+data	CHud::m_pLastVehicleName	0x978544	0x97854c	0x97754c	
+data	CHud::m_pLastZoneName	0x983b84	0x983b8c	0x982b8c	
+data	CHud::m_pVehicleName	0xa0fc98	0xa0fca0	0xa0eca0	
+data	CHud::m_pVehicleNameToPrint	0x974c30	0x974c38	0x973c38	
+data	CHud::m_pZoneName	0x97537c	0x975384	0x974384	
+data	CModelInfo::ms_clumpModelStore	0x752988			
+data	CModelInfo::ms_modelInfoPtrs	0x92d4c8			
+data	CModelInfo::ms_pedModelStore	0x75ca70			
+data	CModelInfo::ms_simpleModelStore	0x709eac			
+data	CModelInfo::ms_timeModelStore	0x74a6b0			
+data	CModelInfo::ms_vehicleModelStore	0x752a88			
+data	CModelInfo::ms_weaponModelStore	0x751f10			
+data	CMotionBlurStreaks::aStreaks	0x94d798			
+data	COcclusion::FarAwayList	0x6dc420	0x6dc410	0x6db408	
+data	COcclusion::ListWalkThroughFA	0x6dc428	0x6dc418	0x6db410	
+data	COcclusion::NearbyList	0x6dc424	0x6dc414	0x6db40c	
+data	COcclusion::NumActiveOccluders	0x97f344	0x97f34c	0x97e34c	
+data	COcclusion::NumOccludersOnMap	0x97877c	0x978784	0x977784	
+data	COcclusion::PreviousListWalkThroughFA	0x6dc42c	0x6dc41c	0x6db414	
+data	COcclusion::aActiveOccluders	0x7ee608	0x7ee610	0x7ed610	
+data	COcclusion::aOccluders	0x944148	0x944150	0x943150	
+data	CPad::KeyBoardCheatString	0xa10942	0xa1094a	0xa0f94a	
+data	CPad::NewKeyState	0x7d15a8	0x7d15b0	0x7d05b0	
+data	CPad::NewMouseControllerState	0x94d788	0x94d790	0x94c790	
+data	CPad::OldKeyState	0x7ddb88	0x7ddb90	0x7dcb90	
+data	CPad::OldMouseControllerState	0x936908	0x936910	0x935910	
+data	CPad::PCTempMouseControllerState	0x7dd860	0x7dd868	0x7dc868	
+data	CPad::TempKeyState	0x864a00	0x864a08	0x863a08	
+data	CPad::bDisplayNoControllerMessage	0xa10aec	0xa10af4	0xa0faf4	
+data	CPad::bHasPlayerCheated	0xa10b2e	0xa10b36	0xa0fb37	
+data	CPad::bInvertLook4Pad	0xa10af7	0xa10aff	0xa0faff	
+data	CPad::bObsoleteControllerMessage	0xa10b83	0xa10b8c	0xa0fb8d	
+data	CPad::m_bMapPadOneToPadTwo	0xa10ae4	0xa10aec	0xa0faec	
+data	CParticle::m_CosTable	0x7efe50	0x7efe58	0x7eee58	
+data	CParticle::m_SinTable	0x943088	0x943090	0x942090	
+data	CParticle::m_pUnusedListHead	0x98002c	0x980034	0x97f034	
+data	CParticle::ms_afRandTable	0x7d54a8	0x7d54b0	0x7d44b0	
+data	CPedShelterAttractor::ms_displacements	0x9b5f38	0x9b5f40	0x9b4f40	
+data	CPedStats::ms_apPedStats	0x938828			
+data	CPedType::ms_apPedType	0xa0da64			
+data	CPickups::aMessages	0x7e9b08			
+data	CPickups::aPickUps	0x945d30			
+data	CPickups::aPickUpsCollected	0x94af48			
+data	CPlayerSkin::m_txdSlot	0x978608			
+data	CPointLights::NextCachedValue	0x9b5f20	0x9b5f28	0x9b4f28	
+data	CPointLights::NumLights	0x9751b0	0x9751b8	0x9741b8	
+data	CPointLights::aCachedMapReadResults	0x945850	0x945858	0x944858	
+data	CPointLights::aCachedMapReads	0x78cd80	0x78cd88	0x78bd88	
+data	CPointLights::aLights	0x7e4fe0	0x7e4fe8	0x7e3fe8	
+data	CPools::ms_pAudioScriptObjectPool	0x978778	0x978780	0x977780	
+data	CPools::ms_pBuildingPool	0x97f240	0x97f248	0x97e248	
+data	CPools::ms_pColModelPool	0x9753c0	0x9753c8	0x9743c8	
+data	CPools::ms_pDummyPool	0x97f25c	0x97f264	0x97e264	
+data	CPools::ms_pEntryInfoNodePool	0xa0d8bc	0xa0d8c4	0xa0c8c4	
+data	CPools::ms_pObjectPool	0x94dbe0	0x94dbe8	0x94cbe8	
+data	CPools::ms_pPedPool	0x97f2ac	0x97f2b4	0x97e2b4	
+data	CPools::ms_pPtrNodePool	0xa0fd38	0xa0fd40	0xa0ed40	
+data	CPools::ms_pTreadablePool	0x978834	0x97883c	0x97783c	
+data	CPools::ms_pVehiclePool	0xa0fde4	0xa0fdec	0xa0edec	
+data	CPopulation::MaxNumberOfPedsInUse	0x694dc8			
+data	CPopulation::NumMiamiViceCops	0x9753fc			
+data	CPopulation::PedDensityMultiplier	0x694dc0			
+data	CPopulation::bZoneChangeHasHappened	0xa10b31			
+data	CPopulation::m_AllRandomPedsThisType	0x694dc4			
+data	CPopulation::m_CountDownToPedsAtStart	0xa10ae9			
+data	CPopulation::ms_nNumCivFemale	0x9b5f50			
+data	CPopulation::ms_nNumCivMale	0x978800			
+data	CPopulation::ms_nNumCop	0x94ddcc			
+data	CPopulation::ms_nNumDummy	0x9785f0			
+data	CPopulation::ms_nNumEmergency	0xa0d1d0			
+data	CPopulation::ms_nNumGang1	0x9786dc			
+data	CPopulation::ms_nNumGang2	0x9786d4			
+data	CPopulation::ms_nNumGang3	0x9786d8			
+data	CPopulation::ms_nNumGang4	0x978708			
+data	CPopulation::ms_nNumGang5	0x97870c			
+data	CPopulation::ms_nNumGang6	0x9786e0			
+data	CPopulation::ms_nNumGang7	0x9786e8			
+data	CPopulation::ms_nNumGang8	0x9786c8			
+data	CPopulation::ms_nNumGang9	0x9786cc			
+data	CPopulation::ms_nTotalCarPassengerPeds	0xa0fd3c			
+data	CPopulation::ms_nTotalCivPeds	0x97f284			
+data	CPopulation::ms_nTotalGangPeds	0x94ddb8			
+data	CPopulation::ms_nTotalMissionPeds	0x9b5f70			
+data	CPopulation::ms_nTotalPeds	0xa1069c			
+data	CProjectileInfo::ms_apProjectile	0x7db888			
+data	CRadar::MapLegendList	0xa10994			
+data	CRadar::ms_RadarTrace	0x7d7d38			
+data	CReplay::Mode	0xa10af6			
+data	CRestart::HospitalRestartHeadings	0x7dd740			
+data	CRestart::HospitalRestartPoints	0x94b930			
+data	CRestart::NumberOfHospitalRestarts	0xa10972			
+data	CRestart::NumberOfPoliceRestarts	0xa10970			
+data	CRestart::OverrideHeading	0x978e54			
+data	CRestart::OverrideHospitalLevel	0xa10ae6			
+data	CRestart::OverridePoliceStationLevel	0xa10aea			
+data	CRestart::OverridePosition	0x975344			
+data	CRestart::PoliceRestartHeadings	0x7dd720			
+data	CRestart::PoliceRestartPoints	0x933b00			
+data	CRestart::bFadeInAfterNextArrest	0xa10b18			
+data	CRestart::bFadeInAfterNextDeath	0xa10b61			
+data	CRestart::bOverrideRestart	0xa10af8			
+data	CRubbish::EndEmptyList	0xa0d9d0	0xa0d9d8	0xa0c9d8	
+data	CRubbish::EndMoversList	0xa0d244	0xa0d24c	0xa0c24c	
+data	CRubbish::EndStaticsList	0xa0d8d4	0xa0d8dc	0xa0c8dc	
+data	CRubbish::StartEmptyList	0xa0d334	0xa0d33c	0xa0c33c	
+data	CRubbish::StartMoversList	0xa0d184	0xa0d18c	0xa0c18c	
+data	CRubbish::StartStaticsList	0xa0fcb0	0xa0fcb8	0xa0ecb8	
+data	CRubbish::aSheets	0x7f92f8	0x7f9300	0x7f8300	
+data	CSceneEdit::Movie	0x7f9c98			
+data	CSceneEdit::m_bActor2Selected	0xa10b24			
+data	CSceneEdit::m_bActorSelected	0xa10b9d			
+data	CSceneEdit::m_bCameraFollowActor	0xa0d008			
+data	CSceneEdit::m_bCommandActive	0xa10b39			
+data	CSceneEdit::m_bDrawGotoArrow	0xa10b8b			
+data	CSceneEdit::m_bEditOn	0xa10b2d			
+data	CSceneEdit::m_bRecording	0xa10ab9			
+data	CSceneEdit::m_bVehicleSelected	0xa10b65			
+data	CSceneEdit::m_nActor	0xa10a52			
+data	CSceneEdit::m_nActor2	0xa10986			
+data	CSceneEdit::m_nCurrentActor	0xa10a4e			
+data	CSceneEdit::m_nCurrentCommand	0xa10a50			
+data	CSceneEdit::m_nCurrentMovieCommand	0xa10974			
+data	CSceneEdit::m_nCurrentVehicle	0xa10a6c			
+data	CSceneEdit::m_nNumActors	0xa10a56			
+data	CSceneEdit::m_nNumMovieCommands	0xa1093a			
+data	CSceneEdit::m_nNumVehicles	0xa1097c			
+data	CSceneEdit::m_nPedmodelId	0x9786b8			
+data	CSceneEdit::m_nVehicle	0xa10aae			
+data	CSceneEdit::m_nVehicle2	0xa10aa6			
+data	CSceneEdit::m_nVehiclemodelId	0x9b6ce0			
+data	CSceneEdit::m_nWeaponType	0xa10a6e			
+data	CSceneEdit::m_vecCamHeading	0xa0fc60			
+data	CSceneEdit::m_vecCurrentPosition	0xa0fd60			
+data	CSceneEdit::m_vecGotoPosition	0xa1091c			
+data	CSceneEdit::pActors	0x94dd1c			
+data	CSceneEdit::pVehicles	0x9b6e3c			
+data	CShinyTexts::NumShinyTexts	0x978618			
+data	CShinyTexts::aShinyTexts	0x94a218			
+data	CSprite2d::NearScreenZ	0x97f05c			
+data	CSprite2d::RecipNearClip	0x94db54			
+data	CSprite2d::maVertices	0x7d4040			
+data	CSprite2d::nextBufferIndex	0x97f214			
+data	CSprite2d::nextBufferVertex	0xa0cff0			
+data	CStats::BestPositions	0xa0fd80			
+data	CStats::FastestTimes	0x974b80			
+data	CStats::FavoriteRadioStationList	0x862460			
+data	CStats::HighestScores	0x9b6e20			
+data	CStats::LastMissionPassedName	0x7e9d78			
+data	CStats::PedsKilledOfThisType	0x94db64			
+data	CStats::PropertyOwned	0xa10afd			
+data	CStats::abSonyCDs	0xa10b88			
+data	CStreaming::ms_aInfoForModel	0x94ddd0	0	0	
+data	CStreaming::ms_bIsPedFromPedGroupLoaded	0x861000	0	0	
+data	CStreaming::ms_bLoadingBigModel	0x6f7759	0	0	
+data	CStreaming::ms_channelError	0x94db60	0	0	
+data	CStreaming::ms_currentPedGrp	0x97f1f8	0	0	
+data	CStreaming::ms_disableStreaming	0xa10b1e	0	0	
+data	CStreaming::ms_endLoadedList	0x978640	0	0	
+data	CStreaming::ms_endRequestedList	0xa0d1f4	0	0	
+data	CStreaming::ms_imageOffsets	0x7d1530	0	0	
+data	CStreaming::ms_imageSize	0x978578	0	0	
+data	CStreaming::ms_lastImageRead	0x94dbe4	0	0	
+data	CStreaming::ms_numModelsRequested	0x975354	0	0	
+data	CStreaming::ms_numPedsLoaded	0x97f340	0	0	
+data	CStreaming::ms_numPriorityRequests	0x97f884	0	0	
+data	CStreaming::ms_oldSectorX	0x97f2dc	0	0	
+data	CStreaming::ms_oldSectorY	0x97f2e0	0	0	
+data	CStreaming::ms_pExtraObjectsDir	0xa10730	0	0	
+data	CStreaming::ms_pStreamingBuffer	0x94b840	0	0	
+data	CStreaming::ms_startLoadedList	0xa0dae0	0	0	
+data	CStreaming::ms_startRequestedList	0x97871c	0	0	
+data	CStreaming::ms_streamingBufferSize	0xa0fc90	0	0	
+data	CStreaming::ms_vehiclesLoaded	0x860f38	0	0	
+data	CTheScripts::IntroRectangles	0x813df0	0x813df8	0x812df8	
+data	CTheScripts::IntroTextLines	0x7f0ea0	0x7f0ea8	0x7efea8	
+data	CTheScripts::NumberOfIntroRectanglesThisFrame	0xa10960	0xa10968	0xa0f968	
+data	CTheScripts::NumberOfIntroTextLinesThisFrame	0xa10a48	0xa10a50	0xa0fa50	
+data	CTheScripts::ScriptParams	0x7d7438			
+data	CTheScripts::ScriptSpace	0x821280	0x821288	0x820288	
+data	CTheScripts::ScriptSprites	0x8117e8	0x8117f0	0x8107f0	
+data	CTheScripts::UseTextCommands	0xa10af1	0xa10af9	0xa0faf9	
+data	CTheZones::AudioZoneArray	0x9787b8			
+data	CTheZones::MapZoneArray	0x78bd20			
+data	CTheZones::NavigationZoneArray	0x94b990			
+data	CTheZones::ZoneInfoArray	0x7fa370			
+data	CTimer::m_CodePause	0xa10b76	0xa10b7f	0xa0fb80	
+data	CTimer::m_FrameCounter	0xa0d898	0xa0d8a0	0xa0c8a0	
+data	CTimer::m_UserPause	0xa10b36	0xa10b3e	0xa0fb3f	
+data	CTimer::m_snPreviousTimeInMilliseconds	0x978d8c	0x978d94	0x977d94	
+data	CTimer::m_snTimeInMilliseconds	0x974b2c	0x974b34	0x973b34	
+data	CTimer::m_snTimeInMillisecondsNonClipped	0xa0d894	0xa0d89c	0xa0c89c	
+data	CTimer::m_snTimeInMillisecondsPauseMode	0x691014	0x691014	0x69001c	
+data	CTimer::ms_fTimeScale	0x97f264	0x97f26c	0x97e26c	
+data	CTimer::ms_fTimeStep	0x975424	0x97542c	0x97442c	
+data	CTimer::ms_fTimeStepNonClipped	0x9753a8	0x9753b0	0x9743b0	
+data	CTxdStore::ms_pTxdPool	0x9b6a4c			
+data	CUserDisplay::CurrentVehicle	0x9b6a80			
+data	CUserDisplay::OnscnTimer	0x9b6cf8			
+data	CVehicleModelInfo::ms_colourTextureTable	0x939228			
+data	CVehicleModelInfo::ms_compsToUse	0x699538			
+data	CVehicleModelInfo::ms_compsUsed	0xa10a70			
+data	CVehicleModelInfo::ms_pEnvironmentMaps	0x978570			
+data	CVehicleModelInfo::ms_vehicleDescs	0x699c78			
+data	CWanted::MaximumWantedLevel	0x6910d8			
+data	CWanted::nMaximumWantedLevel	0x6910dc			
+data	CWaterCannons::aCannons	0x97f34c			
+data	CWeather::ForcedWeatherType	0xa10a42			
+data	CWeather::LightningBurst	0xa10b72			
+data	CWeather::LightningFlash	0xa10b67			
+data	CWeather::LightningFlashLastChange	0x975350			
+data	CWeather::LightningStart	0x9b5f84			
+data	CWeather::NewWeatherType	0xa10a2e			
+data	CWeather::OldWeatherType	0xa10aaa			
+data	CWeather::SoundHandle	0x699edc			
+data	CWeather::StreamAfterRainTimer	0x699ee0			
+data	CWeather::WhenToPlayLightningSound	0x9b5eac			
+data	CWindModifiers::Array	0x7ffd38	0x7ffd40	0x7fed40	
+data	CWindModifiers::Number	0xa0d1f0	0xa0d1f8	0xa0c1f8	
+data	CWorld::Players	0x94ad28			
+data	CWorld::ms_aSectors	0x792d30			
+data	CWorld::ms_bigBuildingsList	0x9785fc			
+data	CounterFlashTimer	0xa10930	0xa10938	0xa0f938	
+data	CounterOnLastFrame	0xa10b12	0xa10b1a	0xa0fb1a	
+data	LastBigMessage	0x938a28	0x938a30	0x937a30	
+data	MousePointerStateHelper	0xa10a4c	0xa10a54	0xa0fa54	
+data	OddJob2OffTimer	0xa0fc70	0xa0fc78	0xa0ec78	
+data	OddJob2On	0xa10a36	0xa10a3e	0xa0fa3e	
+data	OddJob2Timer	0xa1097e	0xa10986	0xa0f986	
+data	OddJob2XOffset	0x97873c	0x978744	0x977744	
+data	PARTICLE_WIND_TEST_SCALE	0x698304	0x698304	0x69730c	
+data	Pads	0x7dbcb0	0x7dbcb8	0x7dacb8	
+data	PagerXOffset	0xa0da60	0xa0da68	0xa0ca68	
+data	ParticleFilename	0x698780	0x698780	0x697788	
+data	PcSaveHelper	0x9753c4	0x9753cc	0x9743cc	
+data	PhoneEnableControlsTimer	0x7030e0	0x7030e0	0	
+data	ROTOR_COL_ELASTICITY	0x69c634			
+data	ROTOR_COL_TURNMULT	0x69c638			
+data	ROTOR_DEFAULT_DAMAGE	0x69c63c			
+data	ROTOR_DISGUARD_MULT	0x69c630			
+data	ROTOR_SEMI_THICKNESS	0x69c628			
+data	ROTOR_TURN_SPEED	0x69c62c			
+data	RsGlobal	0x9b48d8			
+data	RwEngineInstance	0x7870c0			
+data	Scene	0x8100b8			
+data	StreakVertices	0x77edd4			
+data	TheCamera	0x7e4688			
+data	ThePaths	0x9b6e5c			
+data	TimerFlashTimer	0xa10a2a	0xa10a32	0xa0fa32	
+data	TimerOnLastFrame	0xa10b6c	0xa10b75	0xa0fb76	
+data	TraceIndexList	0x699078	0x699078	0x698080	
+data	TraceVertices	0x77ec54	0x77ec54	0x77dc54	
+data	WaterCannonIndexList	0x77ef80			
+data	WaterCannonVertices	0x77ef98			
+data	aBulletInfos	0x77fb58			
+data	aScreens	0x6d8b70			
+data	aShotInfos	0x781710			
+data	aWeaponInfo	0x782a14			
+data	bDisplayingPhoneMessage	0x7030e4	0x7030e4	0	
+data	bPickingUpPhone	0x7030ec	0x7030ec	0	
+data	fBurstBikeSpeedMax	0x69c620			
+data	fBurstBikeTyreMod	0x69c61c			
+data	fBurstSpeedMax	0x69c618			
+data	fBurstTyreMod	0x69c614			
+data	fParticleScaleLimit	0x698308	0x698308	0x697310	
+data	fTweakBikeWheelTurnForce	0x69c624			
+data	frameModule	0x66122c			
+data	gCenterOnScreen	0x9b6e10	0x9b6e18	0x9b5e18	
+data	gFireManager	0x97f8a0			
+data	gMaxXInOccluder	0x9b5f10	0x9b5f18	0x9b4f18	
+data	gMaxYInOccluder	0xa0dad0	0xa0dad8	0xa0cad8	
+data	gMinXInOccluder	0x9b5f14	0x9b5f1c	0x9b4f1c	
+data	gMinYInOccluder	0xa0dad4	0xa0dadc	0xa0cadc	
+data	gOccluderCoors	0x933b60	0x933b68	0x932b68	
+data	gOccluderCoorsOnScreen	0x7d1548	0x7d1550	0x7d0550	
+data	gOccluderCoorsValid	0x94c030	0x94c038	0x94b038	
+data	gParticles	0x76e4ec	0x76e4ec	0x76d4ec	
+data	gPluginOffset	0x77f470	0x77f470	0x77e470	
+data	gRadarTxdIds	0x70473c			
+data	g_SlowMode	0xa10b5e	0xa10b67	0xa0fb68	
+data	gaRoutes	0x708018	0x708018	0x707018	
+data	gpCameraSightTex	0x94dd68	0x94dd70	0x94cd70	
+data	gpCoronaTexture	0x695538			
+data	gpLaserDotTex	0x975314	0x97531c	0x97431c	
+data	gpLaserSightTex	0x978830	0x978838	0x977838	
+data	gpRocketSightTex	0x975368	0x975370	0x974370	
+data	gpRubbishTexture	0x7dc0b8	0x7dc0c0	0x7db0c0	
+data	gpSniperSightTex	0x9b5f04	0x9b5f0c	0x9b4f0c	
+data	mod_ParticleSystemManager	0x975428	0x975430	0x974430	
+data	nParticleCreationInterval	0x698300	0x698300	0x697308	
+data	numWaterDropOnScreen	0x9753bc	0x9753c4	0x9743c4	
+data	oldPcTimer	0xa10680	0xa10688	0xa0f688	
+data	pCallBackPed	0x7030f0	0x7030f0	0	
+data	pMatFxIdentityFrame	0x77ef78			
+data	pPhoneDisplayingMessages	0x7030e8	0x7030e8	0	
+data	pedAttrMgr	0x786d80	0x786d88	0x785d88	
+data	splashTxdId	0x68e494	0x68e494	0x68d49c	
+data	suspendDepth	0x705310	0x705310	0x704310	
+data	suspendPcTimer	0x7052f8	0x7052f8	0x7042f8	
+fn	::~CStore	0x560190			
+fn	ActivateDirectional	0x57fb50			
+fn	AddAnExtraDirectionalLight	0x57fd00			
+fn	AppEventHandler	0x4a5ad0	0x4a5af0	0x4a59a0	
+fn	AsciiToUnicode	0x552500			
+fn	AtomicRemoveAnimFromSkinCB	0x489750			
+fn	C3dMarker::AddMarker	0x570e90	0x570eb0	0x570d80	
+fn	C3dMarker::Render	0x570da0	0x570dc0	0x570c90	
+fn	CAutomobile::AddDamagedVehicleParticles	0x5920a0			
+fn	CAutomobile::AddWheelDirtAndWater	0x591b90			
+fn	CAutomobile::BlowUpCarsInPath	0x5863d0			
+fn	CAutomobile::CAutomobile	0x59e620			
+fn	CAutomobile::ClearHeliOrientation	0x59b490			
+fn	CAutomobile::CloseBoot	0x585d80			
+fn	CAutomobile::DoDriveByShootings	0x5c97b0			
+fn	CAutomobile::DoHoverSuspensionRatios	0x585b60			
+fn	CAutomobile::FireTruckControl	0x57ab30			
+fn	CAutomobile::Fix	0x588530			
+fn	CAutomobile::HasCarStoppedBecauseOfLight	0x435570			
+fn	CAutomobile::HydraulicControl	0x59d260			
+fn	CAutomobile::KnockPedOutCar	0x585f20			
+fn	CAutomobile::PlaceOnRoadProperly	0x586110			
+fn	CAutomobile::PlayHornIfNecessary	0x5881f0			
+fn	CAutomobile::PopBoot	0x585e60			
+fn	CAutomobile::PopBootUsingPhysics	0x585e20			
+fn	CAutomobile::ProcessAutoBusDoors	0x586ec0			
+fn	CAutomobile::ProcessBuoyancy	0x599b30			
+fn	CAutomobile::ProcessSwingingDoor	0x592c40			
+fn	CAutomobile::RcbanditCheck1CarWheels	0x5878e0			
+fn	CAutomobile::RcbanditCheckHitWheels	0x587b40			
+fn	CAutomobile::ReduceHornCounter	0x59aa90			
+fn	CAutomobile::RemoveBonnetInPedCollision	0x592ba0			
+fn	CAutomobile::ScanForCrimes	0x588120			
+fn	CAutomobile::SetBumperDamage	0x59b370			
+fn	CAutomobile::SetBusDoorTimer	0x587080			
+fn	CAutomobile::SetDoorDamage	0x59b150			
+fn	CAutomobile::SetHeliOrientation	0x59b4a0			
+fn	CAutomobile::SetPanelDamage	0x59b2a0			
+fn	CAutomobile::SetTaxiLight	0x5882f0			
+fn	CAutomobile::SetupDamageAfterLoad	0x588310			
+fn	CAutomobile::SetupSuspensionLines	0x59e2b0			
+fn	CAutomobile::SpawnFlyingComponent	0x59aaa0			
+fn	CAutomobile::TankControl	0x5864c0			
+fn	CAutomobile::TellHeliToGoToCoors	0x59b4b0			
+fn	CAutomobile::TellPlaneToGoToCoors	0x59b420			
+fn	CAutomobile::VehicleDamage	0x59b550			
+fn	CAutomobile::dmgDrawCarCollidingParticles	0x59c480			
+fn	CBaseModelInfo::Add2dEffect	0x53f220			
+fn	CBaseModelInfo::AddRef	0x53f1b0			
+fn	CBaseModelInfo::AddTexDictionaryRef	0x53f1d0			
+fn	CBaseModelInfo::ClearTexDictionary	0x53f1e0			
+fn	CBaseModelInfo::ConvertAnimFileIndex	0x0			7
+fn	CBaseModelInfo::CreateInstance	0x0			4
+fn	CBaseModelInfo::DeleteRwObject	0x0			2
+fn	CBaseModelInfo::Get2dEffect	0x53f260			
+fn	CBaseModelInfo::GetAnimFileIndex	0x0			8
+fn	CBaseModelInfo::GetRwObject	0x0			5
+fn	CBaseModelInfo::RemoveRef	0x53f1a0			
+fn	CBaseModelInfo::RemoveTexDictionaryRef	0x53f1c0			
+fn	CBaseModelInfo::SetAnimFile	0x0			6
+fn	CBaseModelInfo::SetTexDictionary	0x53f1f0			
+fn	CBaseModelInfo::Shutdown	0x0			1
+fn	CBike::AddDamagedVehicleParticles	0x60dd20			
+fn	CBike::AddWheelDirtAndWater	0x60d7f0			
+fn	CBike::CBike	0x615740			
+fn	CBike::CalculateLeanMatrix	0x609c90			
+fn	CBike::DoDriveByShootings	0x5c91e0			
+fn	CBike::Fix	0x609f00			
+fn	CBike::GetCorrectedWorldDoorPosition	0x609720			
+fn	CBike::KnockOffRider	0x613920			
+fn	CBike::PlayHornIfNecessary	0x609e10			
+fn	CBike::ProcessBuoyancy	0x613540			
+fn	CBike::ReduceHornCounter	0x613910			
+fn	CBike::SetupSuspensionLines	0x615080			
+fn	CBike::VehicleDamage	0x614860			
+fn	CBoat::AddWakePoint	0x59f580			
+fn	CBoat::ApplyWaterResistance	0x59fb30			
+fn	CBoat::CBoat	0x5a6470			
+fn	CBoat::DoDriveByShootings	0x5c9540			
+fn	CBoat::FillBoatList	0x59f360			
+fn	CBoat::PruneWakeTrail	0x59f6f0			
+fn	CBox::Set	0x410910			
+fn	CBrightLight::CBrightLight	0x575140			
+fn	CBrightLights::RegisterOne	0x571820			
+fn	CBrightLights::Render	0x5719b0			
+fn	CBuilding::CBuilding	0x407e40			
+fn	CBuilding::GetIsATreadable	0x0			17
+fn	CBuilding::ReplaceWithNewModel	0x407db0			
+fn	CBulletInfo::AddBullet	0x5c47c0			
+fn	CBulletInfo::CBulletInfo	0x5c4b10			
+fn	CBulletInfo::Initialise	0x5c48c0			
+fn	CBulletInfo::Shutdown	0x5c48a0			
+fn	CBulletInfo::TestForSniperBullet	0x5c3b20			
+fn	CBulletInfo::Update	0x5c3de0			
+fn	CBulletTrace::ctor	0x575190	0x5751b0	0x575080	
+fn	CBulletTraces::AddTrace void (*)(CVector *, CVector *, float, unsigned int, unsigned char)	0x573910	0x573930	0x573800	
+fn	CBulletTraces::AddTrace void (*)(CVector *, CVector *, int, CEntity *)	0x573d40	0x573d60	0x573c30	
+fn	CBulletTraces::Init	0x573e80	0x573ea0	0x573d70	
+fn	CBulletTraces::Render	0x5729f0	0x572a10	0x5728e0	
+fn	CCarAI::AddAmbulanceOccupants	0x419b90	0x419b90	0	
+fn	CCarAI::AddFiretruckOccupants	0x419b70	0x419b70	0	
+fn	CCarAI::AddPoliceCarOccupants	0x419bb0	0x419bb0	0	
+fn	CCarAI::CarHasReasonToStop	0x419e70	0x419e70	0	
+fn	CCarAI::FindPoliceBoatMissionForWantedLevel	0x419880	0x419880	0	
+fn	CCarAI::FindPoliceCarMissionForWantedLevel	0x4198c0	0x4198c0	0	
+fn	CCarAI::FindPoliceCarSpeedForWantedLevel	0x4196e0	0x4196e0	0	
+fn	CCarAI::GetCarToGoToCoors	0x419d20	0x419d20	0	
+fn	CCarAI::GetCarToParkAtCoors	0x419cc0	0x419cc0	0	
+fn	CCarAI::MakeWayForCarWithSiren	0x419040	0x419040	0	
+fn	CCarAI::MellowOutChaseSpeed	0x4193c0	0x4193c0	0	
+fn	CCarAI::MellowOutChaseSpeedBoat	0x419350	0x419350	0	
+fn	CCarAI::TellCarToRamOtherCar	0x419940	0x419940	0	
+fn	CCarAI::TellOccupantsToFleeCar	0x419990	0x419990	0	
+fn	CCarAI::TellOccupantsToLeaveCar	0x419a80	0x419a80	0	
+fn	CCarAI::UpdateCarAI	0x419e80	0x419e80	0	
+fn	CCarCtrl::AddToLoadedVehicleArray	0x4267d0			
+fn	CCarCtrl::AddToVehicleArray	0x426820			
+fn	CCarCtrl::ChooseCarModel	0x426aa0			
+fn	CCarCtrl::ChooseCarModelToLoad	0x426a30			
+fn	CCarCtrl::ChooseCarRating	0x426d40			
+fn	CCarCtrl::ChooseModel	0x426b40			
+fn	CCarCtrl::ChoosePoliceCarModel	0x426850			
+fn	CCarCtrl::ClearInterestingVehicleList	0x41d300			
+fn	CCarCtrl::DragCarToPoint	0x4208b0			
+fn	CCarCtrl::FindAngleToWeaveThroughTraffic	0x423c00			
+fn	CCarCtrl::FindLinksToGoWithTheseNodes	0x41cc20			
+fn	CCarCtrl::FindMaximumSpeedForThisCarInTraffic	0x425880			
+fn	CCarCtrl::FindPathDirection	0x421dc0			
+fn	CCarCtrl::GenerateEmergencyServicesCar	0x41c940			
+fn	CCarCtrl::GenerateOneEmergencyServicesCar	0x41c460			
+fn	CCarCtrl::GenerateOneRandomCar	0x426db0			
+fn	CCarCtrl::GenerateRandomCars	0x4292a0			
+fn	CCarCtrl::Init	0x4293d0			
+fn	CCarCtrl::IsThisVehicleInteresting	0x41d350			
+fn	CCarCtrl::JoinCarWithRoadSystem	0x41d000			
+fn	CCarCtrl::JoinCarWithRoadSystemGotoCoors	0x41ceb0			
+fn	CCarCtrl::MapCouldMoveInThisArea	0x41c2f0			
+fn	CCarCtrl::PickNextNodeAccordingStrategy	0x422a10			
+fn	CCarCtrl::PickNextNodeRandomly	0x421f70			
+fn	CCarCtrl::PickNextNodeToChaseCar	0x4213a0			
+fn	CCarCtrl::PickNextNodeToFollowPath	0x420d50			
+fn	CCarCtrl::PossiblyRemoveVehicle	0x426030			
+fn	CCarCtrl::ReInit	0x429320			
+fn	CCarCtrl::RegisterVehicleOfInterest	0x41d370			
+fn	CCarCtrl::RemoveCarsIfThePoolGetsFull	0x4264c0			
+fn	CCarCtrl::RemoveDistantCars	0x426640			
+fn	CCarCtrl::RemoveFromInterestingVehicleList	0x41d320			
+fn	CCarCtrl::RemoveFromLoadedVehicleArray	0x426740			
+fn	CCarCtrl::ScanForPedDanger	0x4255e0			
+fn	CCarCtrl::SlowCarDownForCarsSectorList	0x424b50			
+fn	CCarCtrl::SlowCarDownForOtherCar	0x424780			
+fn	CCarCtrl::SlowCarDownForPedsSectorList	0x424c70			
+fn	CCarCtrl::SlowCarOnRailsDownForTrafficAndLights	0x4254c0			
+fn	CCarCtrl::SteerAIBoatWithPhysicsAttackingPlayer	0x41dfa0			
+fn	CCarCtrl::SteerAIBoatWithPhysicsHeadingForTarget	0x41e2d0			
+fn	CCarCtrl::SteerAICarBlockingPlayerForwardAndBack	0x41e520			
+fn	CCarCtrl::SteerAICarWithPhysics	0x420580			
+fn	CCarCtrl::SteerAICarWithPhysicsFollowPath	0x41eee0			
+fn	CCarCtrl::SteerAICarWithPhysicsHeadingForTarget	0x41eab0			
+fn	CCarCtrl::SteerAICarWithPhysicsTryingToBlockTarget_Stop	0x41e830			
+fn	CCarCtrl::SteerAICarWithPhysics_OnlyMission	0x41fd10			
+fn	CCarCtrl::SteerAIHeliTowardsTargetCoors	0x41d900			
+fn	CCarCtrl::SteerAIPlaneTowardsTargetCoors	0x41d410			
+fn	CCarCtrl::SwitchVehicleToRealPhysics	0x41d2d0			
+fn	CCarCtrl::TestCollisionBetween2MovingRects	0x424210			
+fn	CCarCtrl::UpdateCarCount	0x41c350			
+fn	CCarCtrl::UpdateCarOnRails	0x425bf0			
+fn	CCarCtrl::WeaveThroughCarsSectorList	0x423490			
+fn	CCarCtrl::WeaveThroughObjectsSectorList	0x422b00			
+fn	CCarCtrl::WeaveThroughPedsSectorList	0x4230f0			
+fn	CCarGenerator::CheckForBlockage	0x5a6fc0			
+fn	CCarGenerator::CheckIfWithinRangeOfAnyPlayers	0x5a6d00			
+fn	CCarGenerator::DoInternalProcessing	0x5a71c0			
+fn	CCarGenerator::Process	0x5a7130			
+fn	CCarGenerator::Setup	0x5a70b0			
+fn	CCarGenerator::SwitchOff	0x5a7670			
+fn	CCarGenerator::SwitchOn	0x5a7650			
+fn	CCivilianPed::CCivilianPed	0x4eae00			
+fn	CCivilianPed::CivilianAI	0x4e8e20			
+fn	CCivilianPed::EnterVacantNearbyCars	0x4e99c0			
+fn	CCivilianPed::UseNearbyAttractors	0x4e9e90			
+fn	CClock::GetGameClockMinutesUntil	0x487130	0x487130	0x487010	
+fn	CClock::GetIsTimeInRange	0x4870f0	0x4870f0	0x486fd0	
+fn	CClock::Initialise	0x4871b0	0x4871b0	0x487090	
+fn	CClock::RestoreClock	0x486fb0	0x486fb0	0x486e90	
+fn	CClock::SetGameClock	0x487160	0x487160	0x487040	
+fn	CClock::StoreClock	0x486fe0	0x486fe0	0x486ec0	
+fn	CClock::Update	0x487010	0x487010	0x486ef0	
+fn	CClouds::Init	0x540fb0			
+fn	CClouds::Render	0x53fc50			
+fn	CClouds::RenderBackground	0x53f650			
+fn	CClouds::RenderHorizon	0x53f380			
+fn	CClouds::Shutdown	0x540f40			
+fn	CClouds::Update	0x540e90			
+fn	CClumpModelInfo::FillFrameArray	0x541100			
+fn	CClumpModelInfo::FindFrameFromIdCB	0x541160			
+fn	CClumpModelInfo::FindFrameFromNameCB	0x5411e0			
+fn	CClumpModelInfo::FindFrameFromNameWithoutIdCB	0x541190			
+fn	CClumpModelInfo::GetFrameFromId	0x541120			
+fn	CClumpModelInfo::SetAtomicRendererCB	0x5412a0			
+fn	CClumpModelInfo::SetClump	0x6980b8			9
+fn	CClumpModelInfo::SetFrameIds	0x541090			
+fn	CColBox::Set	0x4108d0			
+fn	CColLine::CColLine	0x410940			
+fn	CColModel::CColModel	0x417120			
+fn	CColModel::CalculateTrianglePlanes	0x416ae0			
+fn	CColModel::GetLinkPtr	0x416a70			
+fn	CColModel::GetTrianglePoint	0x416b40			
+fn	CColModel::RemoveCollisionVolumes	0x4169b0			
+fn	CColModel::RemoveTrianglePlanes	0x416ab0			
+fn	CColSphere::IntersectRay	0x417260			
+fn	CColSphere::Set	0x4173a0			
+fn	CControllerState::CheckForInput	0x4ae470	0x4ae490	0x4ae340	
+fn	CCopPed::ArrestPlayer	0x4eb470			
+fn	CCopPed::CCopPed	0x4ed720			
+fn	CCopPed::ClearPursuit	0x4eb770			
+fn	CCopPed::CopAI	0x4ebc10			
+fn	CCopPed::ProcessHeliSwat	0x4eb280			
+fn	CCopPed::ProcessStingerCop	0x4eb010			
+fn	CCopPed::ScanForCrimes	0x4ebad0			
+fn	CCopPed::SetArrestPlayer	0x4eb5f0			
+fn	CCopPed::SetPursuit	0x4eb9c0			
+fn	CCoronas::DoSunAndMoon	0x542210			
+fn	CCoronas::Init	0x542830			
+fn	CCoronas::RegisterCorona	0x542490			
+fn	CCoronas::Render	0x543500			
+fn	CCoronas::RenderReflections	0x542ff0			
+fn	CCoronas::RenderSunReflection	0x542970			
+fn	CCoronas::Shutdown	0x542800			
+fn	CCoronas::Update	0x544130			
+fn	CCoronas::UpdateCoronaCoors	0x5423e0			
+fn	CCrane::RotateCarriedCarProperly	0x5a8310	0x5a8330	0x5a8140	
+fn	CCrane::SetHookMatrix	0x5a7b00	0x5a7b20	0x5a7930	
+fn	CCrane::Update	0x5a8460	0x5a8480	0x5a8290	
+fn	CCranes::AddThisOneCrane	0x5a93c0	0x5a93e0	0x5a91f0	
+fn	CCranes::DoesMilitaryCraneHaveThisOneAlready	0x5a7f90	0x5a7fb0	0x5a7dc0	
+fn	CCranes::InitCranes	0x5a94b0	0x5a94d0	0x5a92e0	
+fn	CCranes::IsThisCarBeingCarriedByAnyCrane	0x5a7ab0	0x5a7ad0	0x5a78e0	
+fn	CCranes::IsThisCarBeingTargettedByAnyCrane	0x5a7a80	0x5a7aa0	0x5a78b0	
+fn	CCranes::RegisterCarForMilitaryCrane	0x5a7ef0	0x5a7f10	0x5a7d20	
+fn	CCranes::UpdateCranes	0x5a92e0	0x5a9300	0x5a9110	
+fn	CCutsceneObject::CCutsceneObject	0x4e04d0			
+fn	CCutsceneObject::CreateShadow	0x4e03e0			
+fn	CCutsceneShadow::Create	0x625e60	0x625e40	0x625ab0	
+fn	CCutsceneShadow::DrawBorderAroundTexture	0x625b60	0x625b40	0x6257b0	
+fn	CCutsceneShadow::GetShadowCamera	0x625d50	0x625d30	0x6259a0	
+fn	CCutsceneShadow::GetShadowRwTexture	0x625b80	0x625b60	0x6257d0	
+fn	CCutsceneShadow::IsInitialized	0x625d80	0x625d60	0x6259d0	
+fn	CCutsceneShadow::SetLightProperties	0x625d90	0x625d70	0x6259e0	
+fn	CCutsceneShadow::Update	0x625bc0	0x625ba0	0x625810	
+fn	CCutsceneShadow::UpdateForCutscene	0x625ba0	0x625b80	0x6257f0	
+fn	CCutsceneShadow::ctor	0x626470	0x626450	0x6260c0	
+fn	CCutsceneShadow::dtor	0x6263f0	0x6263d0	0x626040	
+fn	CDamageManager::ApplyDamage	0x5a9650			
+fn	CDamageManager::FuckCarCompletely	0x5a9600			
+fn	CDamageManager::GetComponentGroup	0x5a98d0			
+fn	CDamageManager::GetDoorStatus	0x5a9810			
+fn	CDamageManager::GetEngineStatus	0x5a97e0			
+fn	CDamageManager::GetLightStatus	0x5a9870			
+fn	CDamageManager::GetPanelStatus	0x5a9850			
+fn	CDamageManager::GetWheelStatus	0x5a9830			
+fn	CDamageManager::ProgressPanelDamage	0x5a9790			
+fn	CDamageManager::ResetDamageStatus	0x5a9890			
+fn	CDamageManager::SetDoorStatus	0x5a9820			
+fn	CDamageManager::SetEngineStatus	0x5a97f0			
+fn	CDamageManager::SetWheelStatus	0x5a9840			
+fn	CDarkel::DealWithWeaponChangeAtEndOfFrenzy	0x429910			
+fn	CDarkel::DrawMessages	0x429fe0			
+fn	CDarkel::FrenzyOnGoing	0x429fc0			
+fn	CDarkel::Init	0x42a7a0			
+fn	CDarkel::QueryModelsKilledByPlayer	0x429af0			
+fn	CDarkel::ReadStatus	0x429fd0			
+fn	CDarkel::RegisterCarBlownUpByPlayer	0x429df0			
+fn	CDarkel::RegisterKillByPlayer	0x429e90			
+fn	CDarkel::RegisterKillNotByPlayer	0x429e80			
+fn	CDarkel::ResetModelsKilledByPlayer	0x429b00			
+fn	CDarkel::ResetOnPlayerDeath	0x429f90			
+fn	CDarkel::StartFrenzy	0x429b60			
+fn	CDarkel::Update	0x42a650			
+fn	CDirectory::AddItem	0x4873f0	0	0	
+fn	CDirectory::FindItem	0x487220	0	0	
+fn	CDirectory::ReadDirFile	0x487370	0	0	
+fn	CDirectory::WriteDirFile	0x487320	0	0	
+fn	CDirectory::ctor void(int)	0x487430	0	0	
+fn	CDirectory::dtor	0x487420	0	0	
+fn	CDraw::CalculateAspectRatio	0x54a270			
+fn	CDraw::SetFOV	0x54a2e0			
+fn	CDummy::CDummy	0x4877e0			
+fn	CDummyObject::CDummyObject	0x4e05d0			
+fn	CEmergencyPed::CEmergencyPed	0x4eeb40			
+fn	CEmergencyPed::FiremanAI	0x4eda80			
+fn	CEmergencyPed::MedicAI	0x4edc90			
+fn	CEntity::Add	0x0			0
+fn	CEntity::AttachToRwObject	0x4897c0			
+fn	CEntity::CEntity	0x489910			
+fn	CEntity::CleanUpOldReference	0x4c6a80			
+fn	CEntity::CreateRwObject	0x0			5
+fn	CEntity::DeleteRwObject	0x0			6
+fn	CEntity::DetachFromRwObject	0x489790			
+fn	CEntity::FlagToDestroyWhenNextProcessed	0x0			16
+fn	CEntity::GetBoundCentre	0x489380			
+fn	CEntity::GetBoundRect	0x0			7
+fn	CEntity::GetDistanceFromCentreOfMassToBaseOfModel	0x487d10			
+fn	CEntity::GetIsOnScreen	0x4885d0			
+fn	CEntity::GetIsOnScreenComplex	0x488250			
+fn	CEntity::GetIsTouching	0x488740			
+fn	CEntity::HasPreRenderEffects	0x489170			
+fn	CEntity::IsEntityOccluded	0x634ae0			
+fn	CEntity::IsVisible	0x488720			
+fn	CEntity::ModifyMatrixForTreeInWind	0x487a20			
+fn	CEntity::PreRender	0x0			12
+fn	CEntity::ProcessCollision	0x0			9
+fn	CEntity::ProcessControl	0x0			8
+fn	CEntity::ProcessLightsForEntity	0x541590			
+fn	CEntity::ProcessShift	0x0			10
+fn	CEntity::PruneReferences	0x4c69f0			
+fn	CEntity::RegisterReference	0x4c6ac0			
+fn	CEntity::Remove	0x0			1
+fn	CEntity::RemoveLighting	0x0			15
+fn	CEntity::Render	0x0			13
+fn	CEntity::ResolveReferences	0x4c6a30			
+fn	CEntity::SetModelIndex	0x0			3
+fn	CEntity::SetModelIndexNoCreate	0x0			4
+fn	CEntity::SetRwObjectAlpha	0x487990			
+fn	CEntity::SetupBigBuilding	0x487c70			
+fn	CEntity::SetupLighting	0x0			14
+fn	CEntity::Teleport	0x0			11
+fn	CEntity::UpdateRpHAnim	0x489330			
+fn	CEntity::UpdateRwFrame	0x489360			
+fn	CEntryInfoList::Flush	0x489b60			
+fn	CEscalators::AddOne	0x54b0a0			
+fn	CEscalators::Init	0x54b460			
+fn	CEscalators::Shutdown	0x54b3a0			
+fn	CEscalators::Update	0x54a9b0			
+fn	CFileMgr::ChangeDir	0x48e090			
+fn	CFileMgr::CloseFile	0x48dea0			
+fn	CFileMgr::GetErrorReadWrite	0x48de90			
+fn	CFileMgr::Initialise	0x48e100			
+fn	CFileMgr::LoadFile	0x48dfb0			
+fn	CFileMgr::OpenFile	0x48df90			
+fn	CFileMgr::OpenFileForWriting	0x48df70			
+fn	CFileMgr::Read	0x48df50			
+fn	CFileMgr::ReadLine	0x48deb0			
+fn	CFileMgr::Seek	0x48dee0			
+fn	CFileMgr::SetDir	0x48e030			
+fn	CFileMgr::SetDirMyDocuments	0x48e020			
+fn	CFileMgr::Write	0x48df30			
+fn	CFont::DrawFonts	0x550250			
+fn	CFont::FilterOutTokensFromString	0x550260			
+fn	CFont::FindNewCharacter	0x54fe70			
+fn	CFont::GetNumberLines	0x550c70			
+fn	CFont::GetStringWidth	0x550650			
+fn	CFont::GetTextRect	0x550720			
+fn	CFont::InitPerFrame	0x5522b0			
+fn	CFont::Initialise	0x552310			
+fn	CFont::ParseToken	0x5502d0			
+fn	CFont::PrintChar	0x551e70			
+fn	CFont::PrintString	0x551040			
+fn	CFont::PrintStringFromBottom	0x551620			
+fn	CFont::RenderFontBuffer	0x551a30			
+fn	CFont::SetAlphaFade	0x54ffc0			
+fn	CFont::SetBackGroundOnlyTextOff	0x550080			
+fn	CFont::SetBackGroundOnlyTextOn	0x550090			
+fn	CFont::SetBackgroundColor	0x5500a0			
+fn	CFont::SetBackgroundOff	0x5500d0			
+fn	CFont::SetBackgroundOn	0x5500e0			
+fn	CFont::SetCentreOff	0x550110			
+fn	CFont::SetCentreOn	0x550120			
+fn	CFont::SetCentreSize	0x5500f0			
+fn	CFont::SetColor	0x550170			
+fn	CFont::SetDropColor	0x54ff30			
+fn	CFont::SetDropShadowPosition	0x54ff20			
+fn	CFont::SetFontStyle	0x54ffe0			
+fn	CFont::SetJustifyOff	0x550140			
+fn	CFont::SetJustifyOn	0x550150			
+fn	CFont::SetPropOff	0x550030			
+fn	CFont::SetPropOn	0x550020			
+fn	CFont::SetRightJustifyOff	0x550040			
+fn	CFont::SetRightJustifyOn	0x550060			
+fn	CFont::SetRightJustifyWrap	0x54ffd0			
+fn	CFont::SetScale	0x550230			
+fn	CFont::SetSlant	0x550200			
+fn	CFont::SetSlantRefPoint	0x550210			
+fn	CFont::SetWrapx	0x550100			
+fn	CFont::Shutdown	0x5522e0			
+fn	CFont::character_code	0x54fe50			
+fn	CGame::CanSeeOutSideFromCurrArea	0x4a4390	0x4a43b0	0x4a4250	
+fn	CGame::CanSeeWaterFromCurrArea	0x4a4360	0x4a4380	0x4a4220	
+fn	CGame::DrasticTidyUpMemory	0x4a43f0	0x4a4410	0x4a42b0	
+fn	CGame::FinalShutdown	0x4a5010	0x4a5030	0x4a4ee0	
+fn	CGame::InitAfterLostFocus	0x4a4fd0	0x4a4ff0	0x4a4ea0	
+fn	CGame::Initialise	0x4a4b10	0x4a4b30	0x4a49d0	
+fn	CGame::InitialiseOnceAfterRW	0x4a5020	0x4a5040	0x4a4ef0	
+fn	CGame::InitialiseOnceBeforeRW	0x4a52c0	0x4a52e0	0x4a5190	
+fn	CGame::InitialiseRenderWare	0x4a51a0	0x4a51c0	0x4a5070	
+fn	CGame::InitialiseWhenRestarting	0x4a4670	0x4a4690	0x4a44f0	
+fn	CGame::Process	0x4a4410	0x4a4430	0x4a42d0	
+fn	CGame::ReInitGameObjectVariables	0x4a4850	0x4a4870	0x4a4710	
+fn	CGame::ShutDownForRestart	0x4a47b0	0x4a47d0	0x4a4670	
+fn	CGame::Shutdown	0x4a49e0	0x4a4a00	0x4a48a0	
+fn	CGame::ShutdownRenderWare	0x4a5110	0x4a5130	0x4a4fe0	
+fn	CGame::TidyUpMemory	0x4a43d0	0x4a43f0	0x4a4290	
+fn	CGeneral::GetATanOfXY	0x4a55e0	0x4a5600	0x4a54b0	
+fn	CGeneral::GetAngleBetweenPoints	0x4a59d0	0x4a59f0	0x4a58a0	
+fn	CGeneral::GetNodeHeadingFromVector	0x4a5450	0x4a5470	0x4a5320	
+fn	CGeneral::GetRadianAngleBetweenPoints	0x4a58e0	0x4a5900	0x4a57b0	
+fn	CGeneral::LimitAngle	0x4a5890	0x4a58b0	0x4a5760	
+fn	CGeneral::LimitRadianAngle	0x4a57f0	0x4a5810	0x4a56c0	
+fn	CGeneral::SolveQuadratic	0x4a53d0	0x4a53f0	0x4a52a0	
+fn	CHeli::CHeli	0x5af7f0			
+fn	CHeli::InitHelis	0x5ad4a0			
+fn	CHeli::PreRenderAlways	0x5af2e0			
+fn	CHeli::SendDownSwat	0x5abe20			
+fn	CHeli::SpawnFlyingComponent	0x5ac1e0			
+fn	CHeli::SpecialHeliPreRender	0x5ac500			
+fn	CHeli::TestBulletCollision	0x5ac6c0			
+fn	CHeli::TestRocketCollision	0x5ac9a0			
+fn	CHeli::TestSniperCollision	0x5ac520			
+fn	CHeli::UpdateHelis	0x5acda0			
+fn	CHud::Draw	0x557320	0x557340	0x557210	
+fn	CHud::DrawAfterFade	0x5566e0	0x556700	0x5565d0	
+fn	CHud::DrawFadeState	0x55bd20	0x55bd40	0x55bc10	
+fn	CHud::GetRidOfAllHudMessages	0x55c200	0x55c220	0x55c0f0	
+fn	CHud::Initialise	0x55c8a0	0x55c8c0	0x55c790	
+fn	CHud::IsHelpMessageBeingDisplayed	0x55bfb0	0x55bfd0	0x55bea0	
+fn	CHud::ReInitialise	0x55c440	0x55c460	0x55c330	
+fn	CHud::ResetWastedText	0x556570	0x556590	0x556460	
+fn	CHud::SetBigMessage void (*)(wchar_t const *, unsigned short)	0x5565b0	0x5565d0	0x5564a0	
+fn	CHud::SetHelpMessage void (*)(wchar_t const *, bool, bool)	0x55bfc0	0x55bfe0	0x55beb0	
+fn	CHud::SetMessage void (*)(wchar_t const *)	0x5566a0	0x5566c0	0x556590	
+fn	CHud::SetPagerMessage void (*)(wchar_t const *)	0x5565a0	0x5565c0	0x556490	
+fn	CHud::SetVehicleName void (*)(wchar_t const *)	0x55bfa0	0x55bfc0	0x55be90	
+fn	CHud::SetZoneName void (*)(wchar_t const *)	0x55c1f0	0x55c210	0x55c0e0	
+fn	CHud::Shutdown	0x55c7f0	0x55c810	0x55c6e0	
+fn	CIniFile::LoadIniFile	0x56d070			
+fn	CKeyboardState::Clear	0x4ae1c0	0x4ae1e0	0x4ae090	
+fn	CMatrix::Attach	0x4dfa40			
+fn	CMatrix::AttachRW	0x4dfa00			
+fn	CMatrix::CMatrix	0x4dfb00			
+fn	CMatrix::CopyOnlyMatrix	0x4df8a0			
+fn	CMatrix::CopyToRwMatrix	0x4de960			
+fn	CMatrix::Detach	0x4df9e0			
+fn	CMatrix::Reorthogonalise	0x4dea30			
+fn	CMatrix::ResetOrientation	0x4df780			
+fn	CMatrix::Rotate	0x4deba0			
+fn	CMatrix::RotateX	0x4df110			
+fn	CMatrix::RotateY	0x4defe0			
+fn	CMatrix::RotateZ	0x4deeb0			
+fn	CMatrix::SetRotate	0x4df240			
+fn	CMatrix::SetRotateX	0x4df4f0			
+fn	CMatrix::SetRotateXOnly	0x4df620			
+fn	CMatrix::SetRotateY	0x4df450			
+fn	CMatrix::SetRotateZ	0x4df3b0			
+fn	CMatrix::SetRotateZOnly	0x4df590			
+fn	CMatrix::SetScale	0x4df730			
+fn	CMatrix::SetTranslate	0x4df6d0			
+fn	CMatrix::SetTranslateOnly	0x4df6b0			
+fn	CMatrix::SetUnity	0x4df7c0			
+fn	CMatrix::Update	0x4df970			
+fn	CMatrix::UpdateRW	0x4df8f0			
+fn	CMatrix::~CMatrix	0x4dfae0			
+fn	CModelInfo::AddClumpModel	0x55f640			
+fn	CModelInfo::AddPedModel	0x55f580			
+fn	CModelInfo::AddSimpleModel	0x55f730			
+fn	CModelInfo::AddTimeModel	0x55f6e0			
+fn	CModelInfo::AddVehicleModel	0x55f5d0			
+fn	CModelInfo::AddWeaponModel	0x55f690			
+fn	CModelInfo::Get2dEffectStore	0x55f570			
+fn	CModelInfo::GetModelInfo	0x55f7d0			
+fn	CModelInfo::Initialise	0x55fa40			
+fn	CModelInfo::IsBikeModel	0x55f4e0			
+fn	CModelInfo::IsBoatModel	0x55f540			
+fn	CModelInfo::IsCarModel	0x55f510			
+fn	CModelInfo::ShutDown	0x55f820			
+fn	CMotionBlurStreaks::RegisterStreak	0x572800			
+fn	CMotionBlurStreaks::Render	0x572920			
+fn	CMousePointerStateHelper::GetMouseSetUp	0x4ada20	0x4ada40	0x4ad8f0	
+fn	CMovie::CMovie	0x606720			
+fn	CObject::CObject	0x4e40f0			
+fn	CObject::CanBeDeleted	0x4e3e20			
+fn	CObject::DeleteAllMissionObjects	0x4e0820			
+fn	CObject::DeleteAllTempObjects	0x4e08a0			
+fn	CObject::DeleteAllTempObjectsInArea	0x4e0720			
+fn	CObject::Init	0x4e3e50			
+fn	CObject::ObjectDamage	0x4e0990			
+fn	CObject::RefModelInfo	0x4e0970			
+fn	COccluder::ProcessLineSegment	0x635270	0x6352c0	0x634f30	
+fn	COccluder::ProcessOneOccluder	0x6358d0	0x635920	0x635590	
+fn	COcclusion::AddOne	0x636960	0x6369b0	0x636620	
+fn	COcclusion::Init	0x636b30	0x636b80	0x6367f0	
+fn	COcclusion::IsAABoxOccluded	0x634150	0x6341a0	0x633e10	
+fn	COcclusion::IsPositionOccluded	0x634930	0x634980	0x6345f0	
+fn	COcclusion::ProcessBeforeRendering	0x6363e0	0x636430	0x6360a0	
+fn	COnscreenTimer::AddClock	0x434b30			
+fn	COnscreenTimer::AddCounter	0x434ae0			
+fn	COnscreenTimer::ClearClock	0x434aa0			
+fn	COnscreenTimer::ClearCounter	0x434a60			
+fn	COnscreenTimer::Init	0x434ce0			
+fn	COnscreenTimer::Process	0x434b90			
+fn	COnscreenTimer::ProcessForDisplay	0x434bd0			
+fn	COnscreenTimerEntry::Process	0x434de0			
+fn	CPad::AddToPCCheatString	0x4abd20	0x4abd40	0x4abbf0	
+fn	CPad::CarGunJustDown	0x4aa9f0	0x4aaa10	0x4aa8c0	
+fn	CPad::ChangeStationJustDown	0x4aa590	0x4aa5b0	0x4aa460	
+fn	CPad::Clear	0x4adbe0	0x4adc00	0x4adab0	
+fn	CPad::ClearMouseHistory	0x4adb30	0x4adb50	0x4ada00	
+fn	CPad::CollectPickupJustDown	0x4a9f80	0x4a9fa0	0x4a9e50	
+fn	CPad::CycleCameraModeDownJustDown	0x4aa6c0	0x4aa6e0	0x4aa590	
+fn	CPad::CycleCameraModeJustDown	0x4aa630	0x4aa650	0x4aa500	
+fn	CPad::CycleCameraModeUpJustDown	0x4aa700	0x4aa720	0x4aa5d0	
+fn	CPad::CycleWeaponLeftJustDown	0x4aa560	0x4aa580	0x4aa430	
+fn	CPad::CycleWeaponRightJustDown	0x4aa530	0x4aa550	0x4aa400	
+fn	CPad::DoCheats	0x4ab090	0x4ab0b0	0x4aaf60	
+fn	CPad::DuckJustDown	0x4aa430	0x4aa450	0x4aa300	
+fn	CPad::EditCodesForControls	0x4a90b0	0x4a90d0	0x4a8f80	
+fn	CPad::ExitVehicleJustDown	0x4aa870	0x4aa890	0x4aa740	
+fn	CPad::FixPadsAfterSave	0x4ab0a0	0x4ab0c0	0x4aaf70	
+fn	CPad::ForceCameraBehindPlayer	0x4a9f00	0x4a9f20	0x4a9dd0	
+fn	CPad::GetAccelerate	0x4aa760	0x4aa780	0x4aa630	
+fn	CPad::GetAnalogueLeftRight	0x4aadc0	0x4aade0	0x4aac90	
+fn	CPad::GetAnaloguePadDown	0x4aa260	0x4aa280	0x4aa130	
+fn	CPad::GetAnaloguePadLeft	0x4aa200	0x4aa220	0x4aa0d0	
+fn	CPad::GetAnaloguePadLeftJustUp	0x4aa0d0	0x4aa0f0	0x4a9fa0	
+fn	CPad::GetAnaloguePadRight	0x4aa1a0	0x4aa1c0	0x4aa070	
+fn	CPad::GetAnaloguePadRightJustUp	0x4aa000	0x4aa020	0x4a9ed0	
+fn	CPad::GetAnaloguePadUp	0x4aa2b0	0x4aa2d0	0x4aa180	
+fn	CPad::GetAnalogueUpDown	0x4aacc0	0x4aace0	0x4aab90	
+fn	CPad::GetBrake	0x4aa960	0x4aa980	0x4aa830	
+fn	CPad::GetCarGunFired	0x4aaa60	0x4aaa80	0x4aa930	
+fn	CPad::GetCarGunLeftRight	0x4aaeb0	0x4aaed0	0x4aad80	
+fn	CPad::GetCarGunUpDown	0x4aaf00	0x4aaf20	0x4aadd0	
+fn	CPad::GetExitVehicle	0x4aa8f0	0x4aa910	0x4aa7c0	
+fn	CPad::GetHandBrake	0x4aa9b0	0x4aa9d0	0x4aa880	
+fn	CPad::GetHorn	0x4aab60	0x4aab80	0x4aaa30	
+fn	CPad::GetLookBehindForCar	0x4aac30	0x4aac50	0x4aab00	
+fn	CPad::GetLookBehindForPed	0x4aac00	0x4aac20	0x4aaad0	
+fn	CPad::GetLookLeft	0x4aac90	0x4aacb0	0x4aab60	
+fn	CPad::GetLookRight	0x4aac60	0x4aac80	0x4aab30	
+fn	CPad::GetPad	0x4ab060	0x4ab080	0x4aaf30	
+fn	CPad::GetPedWalkLeftRight	0x4aae30	0x4aae50	0x4aad00	
+fn	CPad::GetPedWalkUpDown	0x4aad40	0x4aad60	0x4aac10	
+fn	CPad::GetSprint	0x4aa390	0x4aa3b0	0x4aa260	
+fn	CPad::GetSteeringLeftRight	0x4aafd0	0x4aaff0	0x4aaea0	
+fn	CPad::GetSteeringUpDown	0x4aaf50	0x4aaf70	0x4aae20	
+fn	CPad::GetTarget	0x4aa4d0	0x4aa4f0	0x4aa3a0	
+fn	CPad::GetWeapon	0x4aa830	0x4aa850	0x4aa700	
+fn	CPad::HornJustDown	0x4aaac0	0x4aaae0	0x4aa990	
+fn	CPad::InputHowLongAgo	0x4adbd0	0x4adbf0	0x4adaa0	
+fn	CPad::JumpJustDown	0x4aa400	0x4aa420	0x4aa2d0	
+fn	CPad::LookAroundLeftRight	0x4a9a80	0x4a9aa0	0x4a9950	
+fn	CPad::LookAroundUpDown	0x4a98f0	0x4a9910	0x4a97c0	
+fn	CPad::PrintErrorMessage	0x4a9660	0x4a9680	0x4a9530	
+fn	CPad::ReconcileTwoControllersInput	0x4ad350	0x4ad370	0x4ad220	
+fn	CPad::ResetAverageWeapon	0x4a98a0	0x4a98c0	0x4a9770	
+fn	CPad::ResetCheats	0x4a9590	0x4a95b0	0x4a9460	
+fn	CPad::SetDrunkInputDelay	0x4ad340	0x4ad360	0x4ad210	
+fn	CPad::ShiftTargetLeftJustDown	0x4aa360	0x4aa380	0x4aa230	
+fn	CPad::ShiftTargetRightJustDown	0x4aa300	0x4aa320	0x4aa1d0	
+fn	CPad::SniperModeLookLeftRight	0x4a9d40	0x4a9d60	0x4a9c10	
+fn	CPad::SniperModeLookUpDown	0x4a9c40	0x4a9c60	0x4a9b10	
+fn	CPad::SniperZoomIn	0x4a9e90	0x4a9eb0	0x4a9d60	
+fn	CPad::SniperZoomOut	0x4a9e20	0x4a9e40	0x4a9cf0	
+fn	CPad::StartShake	0x4ad2e0	0x4ad300	0x4ad1b0	
+fn	CPad::StopPadsShaking	0x4ab080	0x4ab0a0	0x4aaf50	
+fn	CPad::StopShaking	0x4ab070	0x4ab090	0x4aaf40	
+fn	CPad::TargetJustDown	0x4aa460	0x4aa480	0x4aa330	
+fn	CPad::Update	0x4ab0c0	0x4ab0e0	0x4aaf90	
+fn	CPad::UpdateMouse	0x4ad820	0x4ad840	0x4ad6f0	
+fn	CPad::UpdatePads	0x4ab6c0	0x4ab6e0	0x4ab590	
+fn	CPad::WeaponJustDown	0x4aa7b0	0x4aa7d0	0x4aa680	
+fn	CPad::ctor	0x4af0f0	0x4af110	0x4aefc0	
+fn	CPad::dtor	0x4af0e0	0x4af100	0x4aefb0	
+fn	CPager::ClearMessages	0x584b40	0x584b60	0x584970	
+fn	CPager::Display	0x584b90	0x584bb0	0x5849c0	
+fn	CPager::Init	0x584db0	0x584dd0	0x584be0	
+fn	CPager::Process	0x584c40	0x584c60	0x584a70	
+fn	CParticle::AddJetExplosion	0x5604f0	0x560510	0x5603e0	
+fn	CParticle::AddParticle CParticle *(*)(tParticleType, CVector const &, CVector const &, CEntity *, float, RwRGBA const *, int, int, int, int)	0x563cc0	0x563ce0	0x563bb0	
+fn	CParticle::AddParticle CParticle *(*)(tParticleType, CVector const &, CVector const &, CEntity *, float, int, int, int, int)	0x5648f0	0x564910	0x5647e0	
+fn	CParticle::AddParticlesAlongLine	0x564940	0x564960	0x564830	
+fn	CParticle::HandleShipsAtHorizonStuff	0x5bc440	0x5bc460	0x5bc270	
+fn	CParticle::HandleShootableBirdsStuff	0x5d0180	0x5d01a0	0x5cff50	
+fn	CParticle::Initialise	0x564ec0	0x564ee0	0x564db0	
+fn	CParticle::ReloadConfig	0x565940	0x565960	0x565830	
+fn	CParticle::RemovePSystem	0x560870	0x560890	0x560760	
+fn	CParticle::RemoveParticle	0x560830	0x560850	0x560720	
+fn	CParticle::Render	0x5608c0	0x5608e0	0x5607b0	
+fn	CParticle::Shutdown	0x564ae0	0x564b00	0x5649d0	
+fn	CParticle::Update	0x561e10	0x561e30	0x561d00	
+fn	CParticle::ctor	0x565a90	0x565ab0	0x565980	
+fn	CParticle::dtor	0x565a80	0x565aa0	0x565970	
+fn	CPed::AddInCarAnims	0x512520			
+fn	CPed::AddWeaponModel	0x4ffe40			
+fn	CPed::AimGun	0x50b2c0			
+fn	CPed::AnswerMobile	0x4f5710			
+fn	CPed::AttachPedToEntity	0x4ef490			
+fn	CPed::Attack	0x52b070			
+fn	CPed::Avoid	0x4fa2e0			
+fn	CPed::BeingDraggedFromCar	0x518250			
+fn	CPed::BuildPedLists	0x50d4b0			
+fn	CPed::BuyIceCream	0x4f10d0			
+fn	CPed::CPed	0x50dc20			
+fn	CPed::CalculateNewOrientation	0x509f80			
+fn	CPed::CalculateNewVelocity	0x50a640			
+fn	CPed::CanBeDamagedByThisGangMember	0x50f130			
+fn	CPed::CanBeDeleted	0x4ffef0			
+fn	CPed::CanBeDeletedEvenInVehicle	0x4ffec0			
+fn	CPed::CanPedDriveOff	0x4efc90			
+fn	CPed::CanPedJumpThis	0x4f0590			
+fn	CPed::CanSeeEntity	0x51c870			
+fn	CPed::CanSetPedState	0x5018d0			
+fn	CPed::CanStrafeOrMouseControl	0x501890			
+fn	CPed::CanWeRunAndFireWithWeapon	0x50b220			
+fn	CPed::Chat	0x4f6050			
+fn	CPed::CheckForExplosions	0x4f4950			
+fn	CPed::CheckForPointBlankPeds	0x52c670			
+fn	CPed::CheckIfInTheAir	0x4fd680			
+fn	CPed::CheckThreatValidity	0x50bd00			
+fn	CPed::ChooseAttackAI	0x529460			
+fn	CPed::ChooseAttackPlayer	0x528aa0			
+fn	CPed::ClearAimFlag	0x50b4a0			
+fn	CPed::ClearAll	0x509df0			
+fn	CPed::ClearAnswerMobile	0x4f58c0			
+fn	CPed::ClearAttack	0x52d120			
+fn	CPed::ClearAttackByRemovingAnim	0x52cf70			
+fn	CPed::ClearChat	0x4f5fa0			
+fn	CPed::ClearDuck	0x512a20			
+fn	CPed::ClearFollowPath	0x4f7920			
+fn	CPed::ClearInvestigateEvent	0x526ba0			
+fn	CPed::ClearLeader	0x521670			
+fn	CPed::ClearLookFlag	0x50b9c0			
+fn	CPed::ClearObjective	0x521720			
+fn	CPed::ClearPointGunAt	0x52dbe0			
+fn	CPed::ClearSeek	0x4fc450			
+fn	CPed::ClearWaitState	0x4f3130			
+fn	CPed::ClearWeapons	0x4ff740			
+fn	CPed::CollideWithPed	0x524920			
+fn	CPed::CreateDeadPedMoney	0x43e2c0			
+fn	CPed::CreateDeadPedPickupCoors	0x43dac0			
+fn	CPed::CreateDeadPedWeaponPickups	0x43df30			
+fn	CPed::DeadPedMakesTyresBloody	0x587700			
+fn	CPed::DettachPedFromEntity	0x4ef370			
+fn	CPed::Dress	0x4eefd0			
+fn	CPed::DriveVehicle	0x522aa0			
+fn	CPed::Duck	0x512a90			
+fn	CPed::DuckAndCover	0x513340			
+fn	CPed::EndFight	0x5289a0			
+fn	CPed::EnterCar	0x517ba0			
+fn	CPed::ExitCar	0x516960			
+fn	CPed::FacePhone	0x4f5ca0			
+fn	CPed::Fall	0x4fd740			
+fn	CPed::Fight	0x529a00			
+fn	CPed::FightHitPed	0x527800			
+fn	CPed::FightStrike	0x5282e0			
+fn	CPed::FindBestCoordsFromNodes	0x513df0			
+fn	CPed::Flee	0x4fb130			
+fn	CPed::FollowPath	0x4f76c0			
+fn	CPed::GetFormationPosition	0x519e30			
+fn	CPed::GetLocalDirection	0x5035f0			
+fn	CPed::GetLocalPositionToOpenCarDoor	0x512d10			
+fn	CPed::GetNearestDoor	0x5160e0			
+fn	CPed::GetNearestPassengerDoor	0x515ce0			
+fn	CPed::GetNearestTrainDoor	0x514a70			
+fn	CPed::GetNearestTrainPedPosition	0x514650			
+fn	CPed::GetNextPointOnRoute	0x51c9e0			
+fn	CPed::GetPositionToOpenCarDoor	0x5164d0			
+fn	CPed::GetWeaponSlot	0x4ffa10			
+fn	CPed::GiveDelayedWeapon	0x4ffc30			
+fn	CPed::GiveWeapon	0x4ffa30			
+fn	CPed::GrantAmmo	0x4ff840			
+fn	CPed::HasAttractor	0x4ef8a0			
+fn	CPed::HaveReachedNextPointOnRoute	0x51c970			
+fn	CPed::Idle	0x4fdeb0			
+fn	CPed::InTheAir	0x4fd4d0			
+fn	CPed::InflictDamage	0x525b20			
+fn	CPed::InformMyGangOfAttack	0x512950			
+fn	CPed::Initialise	0x50d9f0			
+fn	CPed::InvestigateEvent	0x526c60			
+fn	CPed::IsGangMember	0x4f4910			
+fn	CPed::IsPedDoingDriveByShooting	0x5c84d0			
+fn	CPed::IsPedHeadAbovePos	0x525960			
+fn	CPed::IsPedInControl	0x501950			
+fn	CPed::IsPedShootable	0x501930			
+fn	CPed::IsPlayer	0x4f4930			
+fn	CPed::IsPointerValid	0x4f4860			
+fn	CPed::IsRoomToBeCarJacked	0x512670			
+fn	CPed::KillCharOnFootArmed	0x50ffc0			
+fn	CPed::KillCharOnFootMelee	0x50f170			
+fn	CPed::KillPedWithCar	0x523cd0			
+fn	CPed::LineUpPedWithCar	0x518ad0			
+fn	CPed::LoadFightData	0x527570			
+fn	CPed::LookForInterestingNodes	0x4f3540			
+fn	CPed::LookForSexyCars	0x4f3eb0			
+fn	CPed::LookForSexyPeds	0x4f4090			
+fn	CPed::MakePhonecall	0x4f5b40			
+fn	CPed::MakeTyresMuddySectorList	0x5870d0			
+fn	CPed::MoveHeadToLook	0x50b700			
+fn	CPed::Mug	0x4fcd30			
+fn	CPed::OurPedCanSeeThisOne	0x50d360			
+fn	CPed::Pause	0x4fde80			
+fn	CPed::PedShuffle	0x51a2f0			
+fn	CPed::PlacePedOnDryLand	0x5256a0			
+fn	CPed::PlayFootSteps	0x503680			
+fn	CPed::PlayHitSound	0x528850			
+fn	CPed::PointGunAt	0x52dcd0			
+fn	CPed::PositionAnyPedOutOfCollision	0x511840			
+fn	CPed::PositionAttachedPed	0x4ef0a0			
+fn	CPed::PositionPedOutOfCollision	0x511b10			
+fn	CPed::PossiblyFindBetterPosToSeekCar	0x4f0810			
+fn	CPed::ProcessBuoyancy	0x509460			
+fn	CPed::ProcessObjective	0x51ca70			
+fn	CPed::QuitEnteringCar	0x5179d0			
+fn	CPed::ReactToAttack	0x51bda0			
+fn	CPed::ReactToPointGun	0x51c1e0			
+fn	CPed::RegisterThreatWithGangPeds	0x514360			
+fn	CPed::RemoveDrivebyAnims	0x512480			
+fn	CPed::RemoveInCarAnims	0x512440			
+fn	CPed::RemoveWeaponAnims	0x5229b0			
+fn	CPed::RemoveWeaponModel	0x4ffd80			
+fn	CPed::RemoveWeaponWhenEnteringVehicle	0x4ff6a0			
+fn	CPed::ReplaceWeaponWhenExitingVehicle	0x4ff5a0			
+fn	CPed::RequestDelayedWeapon	0x4ffce0			
+fn	CPed::RestartNonPartialAnims	0x50ccf0			
+fn	CPed::RestoreGunPosition	0x50b250			
+fn	CPed::RestoreHeadPosition	0x50b650			
+fn	CPed::RestoreHeadingRate	0x4f17d0			
+fn	CPed::RestorePreviousObjective	0x520fe0			
+fn	CPed::RestorePreviousState	0x50c600			
+fn	CPed::Say	0x5226b0			
+fn	CPed::ScanForDelayedResponseThreats	0x50bd80			
+fn	CPed::ScanForInterestingStuff	0x50ad50			
+fn	CPed::ScanForThreats	0x50be00			
+fn	CPed::Seek	0x4fbd00			
+fn	CPed::SeekBoatPosition	0x512740			
+fn	CPed::SeekCar	0x4f4ad0			
+fn	CPed::SeekFollowingPath	0x4fa1c0			
+fn	CPed::SelectGunIfArmed	0x51c800			
+fn	CPed::ServiceTalking	0x522850			
+fn	CPed::ServiceTalkingWhenDead	0x522990			
+fn	CPed::SetAimFlag	0x50b510			
+fn	CPed::SetAmmo	0x4ff780			
+fn	CPed::SetAnimOffsetForEnterOrExitVehicle	0x5155e0			
+fn	CPed::SetAnswerMobile	0x4f59c0			
+fn	CPed::SetAttack	0x52d1c0			
+fn	CPed::SetAttackTimer	0x4fcab0			
+fn	CPed::SetBeingDraggedFromCar	0x518430			
+fn	CPed::SetCarJack	0x5188a0			
+fn	CPed::SetCarJack_AllClear	0x518690			
+fn	CPed::SetChat	0x4f6220			
+fn	CPed::SetCurrentWeapon	0x4ff8e0			
+fn	CPed::SetDead	0x4f6430			
+fn	CPed::SetDie	0x4f65c0			
+fn	CPed::SetDirectionToWalkAroundObject	0x5019a0			
+fn	CPed::SetDirectionToWalkAroundVehicle	0x5035b0			
+fn	CPed::SetDuck	0x512c10			
+fn	CPed::SetEnterCar	0x518080			
+fn	CPed::SetEnterCar_AllClear	0x517de0			
+fn	CPed::SetEvasiveDive	0x4f6a20			
+fn	CPed::SetEvasiveStep	0x4f7170			
+fn	CPed::SetExitBoat	0x517670			
+fn	CPed::SetExitCar	0x516c60			
+fn	CPed::SetFall	0x4fd9f0			
+fn	CPed::SetFlee	0x4fb820			
+fn	CPed::SetFollowPath	0x4f9f60			
+fn	CPed::SetFollowPathDynamic	0x4f7990			
+fn	CPed::SetFollowPathStatic	0x4f99f0			
+fn	CPed::SetFormation	0x51a020			
+fn	CPed::SetGetUp	0x4fcf60			
+fn	CPed::SetIdle	0x4fdfd0			
+fn	CPed::SetInTheAir	0x4fd610			
+fn	CPed::SetInvestigateEvent	0x527490			
+fn	CPed::SetJump	0x4f03c0			
+fn	CPed::SetLanding	0x4fd3a0			
+fn	CPed::SetLeader	0x4f07d0			
+fn	CPed::SetLook	0x4fcb10			
+fn	CPed::SetLookFlag	0x50bb70			
+fn	CPed::SetLookTimer	0x4fcaf0			
+fn	CPed::SetMoveAnim	0x50cd50			18
+fn	CPed::SetMoveState	0x50d110			
+fn	CPed::SetNewAttraction	0x4ef7c0			
+fn	CPed::SetObjective	0x5224b0			
+fn	CPed::SetObjectiveTimer	0x522660			
+fn	CPed::SetPedPositionInCar	0x4f42f0			
+fn	CPed::SetPedStats	0x50d8e0			
+fn	CPed::SetPointGunAt	0x52ddf0			
+fn	CPed::SetRadioStation	0x4efbd0			
+fn	CPed::SetSeek	0x4fc570			
+fn	CPed::SetSeekBoatPosition	0x512850			
+fn	CPed::SetSeekCar	0x4f54d0			
+fn	CPed::SetShootTimer	0x4fca90			
+fn	CPed::SetSolicit	0x4f1400			
+fn	CPed::SetStoredObjective	0x522620			
+fn	CPed::SetStoredState	0x50cc40			
+fn	CPed::SetWaitState	0x4f28a0			
+fn	CPed::SetWanderPath	0x4facc0			
+fn	CPed::Solicit	0x4f11d0			
+fn	CPed::SortPeds	0x50d120			
+fn	CPed::SpawnFlyingComponent	0x5259f0			
+fn	CPed::StartFightAttack	0x52ad70			
+fn	CPed::StartFightDefend	0x52a340			
+fn	CPed::StopNonPartialAnims	0x50cd20			
+fn	CPed::TurnBody	0x4fc970			
+fn	CPed::Undress	0x4ef030			
+fn	CPed::UpdateFromLeader	0x521070			
+fn	CPed::UpdatePosition	0x50a040			
+fn	CPed::UseGroundColModel	0x501900			
+fn	CPed::Wait	0x4f18a0			
+fn	CPed::WanderPath	0x4fa680			
+fn	CPed::WarpPedIntoCar	0x4ef8b0			
+fn	CPed::WarpPedToNearEntityOffScreen	0x5110c0			
+fn	CPed::WarpPedToNearLeaderOffScreen	0x511480			
+fn	CPed::WillChat	0x50ac70			
+fn	CPed::WorkOutHeadingForMovingFirstPerson	0x50a530			
+fn	CPedAtmAttractor::GetType	0x62dd50	0x62dda0	0x62da10	2
+fn	CPedAtmAttractor::UpdatePedStateOnDeparture	0x62adb0	0x62ae00	0x62aa70	3
+fn	CPedAtmAttractor::del_del	0x62dca0	0x62dcf0	0x62d960	
+fn	CPedAtmAttractor::dtor	0x62dd10	0x62dd60	0x62d9d0	
+fn	CPedAttractor::BroadcastArrival	0x62c940	0x62c990	0x62c600	
+fn	CPedAttractor::BroadcastDeparture	0x62c690	0x62c6e0	0x62c350	7
+fn	CPedAttractor::ComputeAttractHeading	0x62cc70	0x62ccc0	0x62c930	6
+fn	CPedAttractor::ComputeAttractPos	0x62cf20	0x62cf70	0x62cbe0	5
+fn	CPedAttractor::DeRegisterPed	0x62ca40	0x62ca90	0x62c700	
+fn	CPedAttractor::GetHeadOfQueueWaitTime	0x520ef0	0x520f10	0x520de0	0
+fn	CPedAttractor::GetNoOfRegisteredPeds	0x62dd60	0x62ddb0	0x62da20	
+fn	CPedAttractor::IsAtHeadOfQueue	0x62d120	0x62d170	0x62cde0	4
+fn	CPedAttractor::RegisterPed	0x62cb80	0x62cbd0	0x62c840	
+fn	CPedAttractor::ctor void(C2dEffect *, CMatrix const &, int, float, float, float, float, float, float, float)	0x62d140	0x62d190	0x62ce00	
+fn	CPedAttractor::del_del	0x62b2e0	0x62b330	0x62afa0	
+fn	CPedAttractor::dtor	0x62b340	0x62b390	0x62b000	
+fn	CPedAttractorManager::BroadcastArrival bool (*)(CPed *, CPedAttractor *, std::vector<CPedAttractor *> &)	0x62b370	0x62b3c0	0x62b030	
+fn	CPedAttractorManager::BroadcastArrival bool (CPedAttractorManager::*)(CPed *, CPedAttractor *)	0x62c1e0	0x62c230	0x62bea0	
+fn	CPedAttractorManager::BroadcastDeparture bool (*)(CPed *, CPedAttractor *, std::vector<CPedAttractor *> &)	0x62b240	0x62b290	0x62af00	
+fn	CPedAttractorManager::BroadcastDeparture bool (CPedAttractorManager::*)(CPed *, CPedAttractor *)	0x62c100	0x62c150	0x62bdc0	
+fn	CPedAttractorManager::ComputeEffectPos	0x62ae20	0x62ae70	0x62aae0	
+fn	CPedAttractorManager::DeRegisterPed bool (*)(CPed *, CPedAttractor *, std::vector<CPedAttractor *> &)	0x62b3d0	0x62b420	0x62b090	
+fn	CPedAttractorManager::DeRegisterPed bool (CPedAttractorManager::*)(CPed *, CPedAttractor *)	0x62c2c0	0x62c310	0x62bf80	
+fn	CPedAttractorManager::HasEmptySlot	0x62b0f0	0x62b140	0x62adb0	
+fn	CPedAttractorManager::IsApproachable	0x62ae80	0x62aed0	0x62ab40	
+fn	CPedAttractorManager::IsAtHeadOfQueue	0x62bef0	0x62bf40	0x62bbb0	
+fn	CPedAttractorManager::IsInQueue	0x62bc40	0x62bc90	0x62b900	
+fn	CPedAttractorManager::IsPedRegisteredWithEffect	0x62b860	0x62b8b0	0x62b520	
+fn	CPedAttractorManager::RegisterPed	0x62b470	0x62b4c0	0x62b130	
+fn	CPedAttractorManager::RegisterPedWithAttractor	0x62c3a0	0x62c3f0	0x62c060	
+fn	CPedIceCreamVanAttractor::del_del	0x62d930	0x62d980	0x62d5f0	
+fn	CPedIceCreamVanAttractor::dtor	0x62d2f0	0x62d340	0x62cfb0	
+fn	CPedModelInfo::AnimatePedColModelSkinned	0x566150			
+fn	CPedModelInfo::AnimatePedColModelSkinnedWorld	0x566060			
+fn	CPedModelInfo::CPedModelInfo	0x560120			
+fn	CPedModelInfo::CreateHitColModelSkinned	0x566300			
+fn	CPedModelInfo::~CPedModelInfo	0x5600e0			
+fn	CPedPizzaAttractor::GetHeadOfQueueWaitTime	0x62db00	0x62db50	0x62d7c0	0
+fn	CPedPizzaAttractor::del_del	0x62da40	0x62da90	0x62d700	
+fn	CPedPizzaAttractor::dtor	0x62dab0	0x62db00	0x62d770	
+fn	CPedPlacement::FindZCoorForPed	0x52fa60			
+fn	CPedPlacement::IsPositionClearForPed	0x52fbd0			
+fn	CPedPlacement::IsPositionClearOfCars	0x52fba0			
+fn	CPedSeatAttractor::del_del	0x62dbe0	0x62dc30	0x62d8a0	
+fn	CPedSeatAttractor::dtor	0x62dc50	0x62dca0	0x62d910	
+fn	CPedShelterAttractor::BroadcastDeparture	0x62c480	0x62c4d0	0x62c140	7
+fn	CPedShelterAttractor::ComputeAttractHeading	0x62cc30	0x62cc80	0x62c8f0	6
+fn	CPedShelterAttractor::ComputeAttractPos	0x62ced0	0x62cf20	0x62cb90	5
+fn	CPedShelterAttractor::GetDisplacement	0x62cd20	0x62cd70	0x62c9e0	
+fn	CPedShelterAttractor::IsAtHeadOfQueue	0x62d110	0x62d160	0x62cdd0	4
+fn	CPedShelterAttractor::del_del	0x62d980	0x62d9d0	0x62d640	
+fn	CPedShelterAttractor::dtor	0x62d9f0	0x62da40	0x62d6b0	
+fn	CPedStats::GetPedStatType	0x52ffc0			
+fn	CPedStats::Initialise	0x530260			
+fn	CPedStats::LoadPedStats	0x530020			
+fn	CPedStats::Shutdown	0x530220			
+fn	CPedStopAttractor::del_del	0x62db20	0x62db70	0x62d7e0	
+fn	CPedStopAttractor::dtor	0x62db90	0x62dbe0	0x62d850	
+fn	CPedType::FindPedFlag	0x530480			
+fn	CPedType::FindPedType	0x530860			
+fn	CPedType::Initialise	0x530f00			
+fn	CPedType::Load	0x530340			
+fn	CPedType::LoadPedData	0x530b90			
+fn	CPedType::Save	0x5303d0			
+fn	CPedType::Shutdown	0x530ec0			
+fn	CPhone::ctor	0x43cd40	0x43cd40	0	
+fn	CPhone::dtor	0x43cd30	0x43cd30	0	
+fn	CPhoneInfo::FindNearestFreePhone	0x43cbd0	0x43cbd0	0	
+fn	CPhoneInfo::GrabPhone	0x43c490	0x43c490	0	
+fn	CPhoneInfo::Initialise	0x43cc60	0x43cc60	0	
+fn	CPhoneInfo::Load	0x43c2b0	0x43c2b0	0	
+fn	CPhoneInfo::Save	0x43c370	0x43c370	0	
+fn	CPhoneInfo::SetPhoneMessage_JustOnce	0x43c430	0x43c430	0	
+fn	CPhoneInfo::Shutdown	0x43cc50	0x43cc50	0	
+fn	CPhoneInfo::Update	0x43c600	0x43c600	0	
+fn	CPhoneInfo::dtor	0x43cd50	0x43cd50	0	
+fn	CPhysical::AddCollisionRecord	0x4b9050			
+fn	CPhysical::AddToMovingList	0x4bae90			
+fn	CPhysical::ApplyAirResistance	0x4bab00			
+fn	CPhysical::ApplyCollision	0x4b6600			
+fn	CPhysical::ApplyCollisionAlt	0x4b5db0			
+fn	CPhysical::ApplyFriction	0x4b39f0			
+fn	CPhysical::ApplyFrictionTurnForce	0x4baa00			
+fn	CPhysical::ApplyMoveForce	0x4badc0			
+fn	CPhysical::ApplyMoveSpeed	0x4bac70			
+fn	CPhysical::ApplySpringCollision	0x4b5c60			
+fn	CPhysical::ApplySpringCollisionAlt	0x4b5ab0			
+fn	CPhysical::ApplySpringDampening	0x4b5810			
+fn	CPhysical::ApplyTurnForce	0x4bacc0			
+fn	CPhysical::ApplyTurnSpeed	0x4b8ec0			
+fn	CPhysical::CheckCollision	0x4b9450			
+fn	CPhysical::GetHasCollidedWith	0x4b9010			
+fn	CPhysical::PlacePhysicalRelativeToOtherPhysical	0x4af100			
+fn	CPhysical::ProcessCollisionSectorList	0x4b1070			
+fn	CPhysical::ProcessCollisionSectorList_SimpleCar	0x4af2e0			
+fn	CPhysical::ProcessEntityCollision	0x0			0
+fn	CPhysical::ProcessShiftSectorList	0x4b02b0			
+fn	CPhysical::RemoveAndAdd	0x4baee0			
+fn	CPhysical::RemoveFromMovingList	0x4bae30			
+fn	CPhysical::RemoveRefsToEntity	0x4af1d0			
+fn	CPickup::CPickup	0x441f30			
+fn	CPickup::GiveUsAPickUpObject	0x43d3b0			
+fn	CPickup::Update	0x440030			
+fn	CPickups::CreateSomeMoney	0x43e180			
+fn	CPickups::DoCollectableEffects	0x43ed40			
+fn	CPickups::DoMineEffects	0x43e840			
+fn	CPickups::DoMoneyEffects	0x43eac0			
+fn	CPickups::DoPickUpEffects	0x43f050			
+fn	CPickups::GenerateNewOne	0x4418c0			
+fn	CPickups::GetActualPickupIndex	0x43d360			
+fn	CPickups::GivePlayerGoodiesWithPickUpMI	0x43d910			
+fn	CPickups::Init	0x441d30			
+fn	CPickups::IsPickUpPickedUp	0x441880			
+fn	CPickups::Load	0x43cf40			
+fn	CPickups::ModelForWeapon	0x4418b0			
+fn	CPickups::PassTime	0x43d8c0			
+fn	CPickups::RemoveAllPickupsOfACertainWeaponGroupWithNoAmmo	0x43d240			
+fn	CPickups::RemovePickUp	0x4417d0			
+fn	CPickups::RemoveUnnecessaryPickups	0x43e4c0			
+fn	CPickups::RenderPickUpText	0x43e5e0			
+fn	CPickups::Save	0x43d0d0			
+fn	CPickups::Update	0x441bb0			
+fn	CPlaceable::CPlaceable	0x4bbad0			
+fn	CPlaceable::IsWithinArea	0x4bb900			
+fn	CPlaceable::SetHeading	0x4bba80			
+fn	CPlane::CPlane	0x5b2b50			
+fn	CPlane::InitPlanes	0x5b21e0			
+fn	CPlane::Load	0x5afad0			
+fn	CPlane::LoadPath	0x5b1ff0			
+fn	CPlane::Save	0x5afb80			
+fn	CPlane::Shutdown	0x5b2160			
+fn	CPlane::TestRocketCollision	0x5afc90			
+fn	CPlane::UpdatePlanes	0x5b19d0			
+fn	CPlayerInfo::ArrestPlayer	0x4bbe90			
+fn	CPlayerInfo::BlowUpRCBuggy	0x4bbbc0			
+fn	CPlayerInfo::CancelPlayerEnteringCars	0x4bbe40			
+fn	CPlayerInfo::Clear	0x4be870			
+fn	CPlayerInfo::DeletePlayerSkin	0x4bbb10			
+fn	CPlayerInfo::FindClosestCarSectorList	0x4bc2f0			
+fn	CPlayerInfo::GetPos	0x4bc2a0			
+fn	CPlayerInfo::IsPlayerInRemoteMode	0x4bca60			
+fn	CPlayerInfo::IsRestartingAfterArrest	0x4bbf30			
+fn	CPlayerInfo::IsRestartingAfterDeath	0x4bbf50			
+fn	CPlayerInfo::KillPlayer	0x4bbee0			
+fn	CPlayerInfo::LoadPlayerInfo	0x4bc5b0			
+fn	CPlayerInfo::LoadPlayerSkin	0x4bbb30			
+fn	CPlayerInfo::MakePlayerSafe	0x4bbc10			
+fn	CPlayerInfo::Process	0x4bca90			
+fn	CPlayerInfo::SavePlayerInfo	0x4bc800			
+fn	CPlayerInfo::SetPlayerSkin	0x4bbb70			
+fn	CPlayerPed::AnnoyPlayerPed	0x531cf0			
+fn	CPlayerPed::CPlayerPed	0x5384b0			
+fn	CPlayerPed::ClearAdrenaline	0x531cc0			
+fn	CPlayerPed::ClearWeaponTarget	0x533b30			
+fn	CPlayerPed::DeactivatePlayerPed	0x5383c0			
+fn	CPlayerPed::DoStuffToGoOnFire	0x531d20			
+fn	CPlayerPed::DoWeaponSmoothSpray	0x536410			
+fn	CPlayerPed::DoesPlayerWantNewWeapon	0x535240			
+fn	CPlayerPed::EvaluateNeighbouringTarget	0x5320b0			
+fn	CPlayerPed::EvaluateTarget	0x532360			
+fn	CPlayerPed::FindMeleeAttackPoint	0x531390			
+fn	CPlayerPed::FindNewAttackPoints	0x531810			
+fn	CPlayerPed::FindNextWeaponLockOnTarget	0x532590			
+fn	CPlayerPed::FindWeaponLockOnTarget	0x533030			
+fn	CPlayerPed::GetPlayerInfoForThisPlayerPed	0x531d40			
+fn	CPlayerPed::GetWantedLevel	0x599b20			
+fn	CPlayerPed::KeepAreaAroundPlayerClear	0x531d60			
+fn	CPlayerPed::MakeChangesForNewWeapon	0x534450			
+fn	CPlayerPed::MakeObjectTargettable	0x531fd0			
+fn	CPlayerPed::PlayIdleAnimations	0x535d10			
+fn	CPlayerPed::PlayerControl1stPersonRunAround	0x5357d0			
+fn	CPlayerPed::PlayerControlFighter	0x535bb0			
+fn	CPlayerPed::PlayerControlM16	0x5352b0			
+fn	CPlayerPed::PlayerControlSniper	0x535550			
+fn	CPlayerPed::PlayerControlZelda	0x535f40			
+fn	CPlayerPed::ProcessAnimGroups	0x533b80			
+fn	CPlayerPed::ProcessPlayerWeapon	0x534890			
+fn	CPlayerPed::ProcessWeaponSwitch	0x5345a0			
+fn	CPlayerPed::ReApplyMoveAnims	0x5371b0			
+fn	CPlayerPed::ReactivatePlayerPed	0x5383a0			
+fn	CPlayerPed::RemovePedFromMeleeList	0x5312a0			
+fn	CPlayerPed::SetInitialState	0x5381f0			
+fn	CPlayerPed::SetNearbyPedsToInteractWithPlayer	0x530fb0			
+fn	CPlayerPed::SetRealMoveAnim	0x536620			
+fn	CPlayerPed::SetWantedLevel	0x532090			
+fn	CPlayerPed::SetWantedLevelNoDrop	0x532070			
+fn	CPlayerPed::SetupPlayerPed	0x5383e0			
+fn	CPlayerPed::UpdateMeleeAttackers	0x531600			
+fn	CPlayerSkin::BeginFrontendSkinEdit	0x627d10			
+fn	CPlayerSkin::EndFrontendSkinEdit	0x627ce0			
+fn	CPlayerSkin::GetSkinTexture	0x627e60			
+fn	CPlayerSkin::Initialise	0x627fb0			
+fn	CPlayerSkin::RenderFrontendSkinEdit	0x627bc0			
+fn	CPlayerSkin::Shutdown	0x627fa0			
+fn	CPointLight::ctor	0x567ae0	0x567b00	0x5679d0	
+fn	CPointLights::AddLight	0x567700	0x567720	0x5675f0	
+fn	CPointLights::GenerateLightsAffectingObject	0x567440	0x567460	0x567330	
+fn	CPointLights::Init	0x5678d0	0x5678f0	0x5677c0	
+fn	CPointLights::RenderFogEffect	0x566640	0x566660	0x566530	
+fn	CPools::CheckPoolsEmpty	0x4c0040	0x4c0060	0x4bff10	
+fn	CPools::GetObject	0x4bff80	0x4bffa0	0x4bfe50	
+fn	CPools::GetObjectRef	0x4bffa0	0x4bffc0	0x4bfe70	
+fn	CPools::GetPed	0x4c0000	0x4c0020	0x4bfed0	
+fn	CPools::GetPedRef	0x4c0020	0x4c0040	0x4bfef0	
+fn	CPools::GetVehicle	0x4bffc0	0x4bffe0	0x4bfe90	
+fn	CPools::GetVehicleRef	0x4bffe0	0x4c0000	0x4bfeb0	
+fn	CPools::Initialise	0x4c0270	0x4c0290	0x4c0140	
+fn	CPools::LoadObjectPool	0x4bef70	0x4bef90	0x4bee40	
+fn	CPools::LoadPedPool	0x4beb50	0x4beb70	0x4bea20	
+fn	CPools::LoadVehiclePool	0x4bf9a0	0x4bf9c0	0x4bf870	
+fn	CPools::MakeSureSlotInObjectPoolIsEmpty	0x4bea80	0x4beaa0	0x4be950	
+fn	CPools::SaveObjectPool	0x4bf420	0x4bf440	0x4bf2f0	
+fn	CPools::SavePedPool	0x4bedc0	0x4bede0	0x4bec90	
+fn	CPools::SaveVehiclePool	0x4bf6d0	0x4bf6f0	0x4bf5a0	
+fn	CPools::ShutDown	0x4c0070	0x4c0090	0x4bff40	
+fn	CPopulation::AddDeadPedInFrontOfCar	0x53b180			
+fn	CPopulation::AddPed	0x53b600			
+fn	CPopulation::AddPedInCar	0x53a8a0			
+fn	CPopulation::AddToPopulation	0x53ba80			
+fn	CPopulation::CanJeerAtStripper	0x53a670			
+fn	CPopulation::CanSolicitPlayerInCar	0x53a6a0			
+fn	CPopulation::CanSolicitPlayerOnFoot	0x53a6c0			
+fn	CPopulation::ChooseCivilianCoupleOccupations	0x53ae90			
+fn	CPopulation::ChooseCivilianOccupation	0x53b070			
+fn	CPopulation::ChooseNextCivilianOccupation	0x53afd0			
+fn	CPopulation::ConvertAllObjectsToDummyObjects	0x53d430			
+fn	CPopulation::ConvertToDummyObject	0x53d290			
+fn	CPopulation::ConvertToRealObject	0x53d340			
+fn	CPopulation::GeneratePedsAtStartOfGame	0x53e3e0			
+fn	CPopulation::Initialise	0x53eaf0			
+fn	CPopulation::IsFemale	0x53ad50			
+fn	CPopulation::IsMale	0x53adf0			
+fn	CPopulation::IsSkateable	0x53aca0			
+fn	CPopulation::IsSunbather	0x53a6f0			
+fn	CPopulation::LoadPedGroups	0x53e9c0			
+fn	CPopulation::ManagePopulation	0x53d690			
+fn	CPopulation::PlaceCouple	0x5388f0			
+fn	CPopulation::PlaceGangMembersInCircle	0x5397f0			
+fn	CPopulation::PlaceGangMembersInFormation	0x539fc0			
+fn	CPopulation::PlaceMallPedsAsStationaryGroup	0x538e90			
+fn	CPopulation::RemovePed	0x53b160			
+fn	CPopulation::RemovePedsIfThePoolGetsFull	0x53d560			
+fn	CPopulation::TestSafeForRealObject	0x53cf80			
+fn	CPopulation::Update	0x53e5f0			
+fn	CPopulation::UpdatePedCount	0x53a720			
+fn	CProjectile::CProjectile	0x4e8d30			
+fn	CPtrList::Flush	0x4c14b0			
+fn	CQuaternion::Get	0x4dfd30			
+fn	CQuaternion::Set	0x4dfe20			
+fn	CQuaternion::Slerp	0x4dfbe0			
+fn	CRegisteredMotionBlurStreak::CRegisteredMotionBlurStreak	0x575150			
+fn	CRegisteredMotionBlurStreak::Render	0x572660			
+fn	CRegisteredShinyText::CRegisteredShinyText	0x575130			
+fn	CRestart::AddHospitalRestartPoint	0x443010			
+fn	CRestart::AddPoliceRestartPoint	0x442fc0			
+fn	CRestart::CancelOverrideRestart	0x4429d0			
+fn	CRestart::FindClosestHospitalRestartPoint	0x442cd0			
+fn	CRestart::FindClosestPoliceRestartPoint	0x442a10			
+fn	CRestart::Initialise	0x443060			
+fn	CRestart::LoadAllRestartPoints	0x4421d0			
+fn	CRestart::OverrideNextRestart	0x4429e0			
+fn	CRestart::SaveAllRestartPoints	0x4425b0			
+fn	CRouteNode::AddRoutePoint	0x52fca0	0x52fcc0	0x52fb90	
+fn	CRouteNode::GetPointPosition	0x52fc60	0x52fc80	0x52fb50	
+fn	CRouteNode::GetRouteStart	0x52fc80	0x52fca0	0x52fb70	
+fn	CRouteNode::GetRouteThisPointIsOn	0x52fc50	0x52fc70	0x52fb40	
+fn	CRouteNode::Initialise	0x52fe40	0x52fe60	0x52fd30	
+fn	CRouteNode::RemoveRoute	0x52fcf0	0x52fd10	0x52fbe0	
+fn	CRouteNode::ctor	0x52ffb0	0x52ffd0	0x52fea0	
+fn	CRubbish::Render	0x567f20	0x567f40	0x567e10	
+fn	CRubbish::SetVisibility	0x567af0	0x567b10	0x5679e0	
+fn	CRubbish::Shutdown	0x568c00	0x568c20	0x568af0	
+fn	CRubbish::StirUp	0x567b00	0x567b20	0x5679f0	
+fn	CRubbish::Update	0x568550	0x568570	0x568440	
+fn	CRunningScript::CollectParameters	0x451010			
+fn	CRunningScript::Init	0x450cf0			
+fn	CRunningScript::ProcessOneCommand	0x44fbe0			
+fn	CRunningScript::UpdateCompareFlag	0x463f00			
+fn	CSceneEdit::Draw	0x605db0			
+fn	CSceneEdit::InitPlayBack	0x606470			
+fn	CSceneEdit::Initialise	0x6065b0			
+fn	CSceneEdit::PlayBack	0x603c10			
+fn	CSceneEdit::ProcessCommand	0x604500			
+fn	CSceneEdit::ReInitialise	0x6062f0			
+fn	CSceneEdit::SelectActor	0x603980			
+fn	CSceneEdit::SelectActor2	0x603700			
+fn	CSceneEdit::SelectVehicle	0x603520			
+fn	CSceneEdit::SelectWeapon	0x6032e0			
+fn	CSceneEdit::Update	0x606270			
+fn	CShadowCamera::Create	0x626e70	0x626e50	0x626ac0	
+fn	CShadowCamera::Destroy	0x626de0	0x626dc0	0x626a30	
+fn	CShadowCamera::DrawOutlineBorder	0x6264d0	0x6264b0	0x626120	
+fn	CShadowCamera::InvertRaster	0x626bd0	0x626bb0	0x626820	
+fn	CShadowCamera::MakeGradientRaster	0x6269f0	0x6269d0	0x626640	
+fn	CShadowCamera::RasterBlur	0x626780	0x626760	0x6263d0	
+fn	CShadowCamera::RasterGradient	0x6266a0	0x626680	0x6262f0	
+fn	CShadowCamera::RasterResample	0x626900	0x6268e0	0x626550	
+fn	CShadowCamera::Update	0x626d00	0x626ce0	0x626950	
+fn	CShinyTexts::Render	0x571240			
+fn	CSimpleModelInfo::GetAtomicFromDistance	0x56f690			
+fn	CSimpleModelInfo::GetLargestLodDistance	0x56f660			
+fn	CSimpleModelInfo::GetLastAtomic	0x56f620			
+fn	CSimpleModelInfo::GetLodDistance	0x56f6f0			
+fn	CSimpleModelInfo::Init	0x56f770			
+fn	CSimpleModelInfo::SetAtomic	0x56f790			9
+fn	CSimpleModelInfo::SetLodDistances	0x56f600			
+fn	CSimpleModelInfo::SetupBigBuilding	0x56f420			
+fn	CSprite2d::AddToBuffer	0x578830			
+fn	CSprite2d::CSprite2d	0x578a60			
+fn	CSprite2d::Delete	0x578a20			
+fn	CSprite2d::Draw	0x5785d0			
+fn	CSprite2d::Draw2DPolygon	0x578520			
+fn	CSprite2d::DrawAnyRect	0x5779b0			
+fn	CSprite2d::DrawRect	0x577a80			
+fn	CSprite2d::InitPerFrame	0x578930			
+fn	CSprite2d::RenderVertexBuffer	0x5787e0			
+fn	CSprite2d::SetAddressing	0x578970			
+fn	CSprite2d::SetMaskVertices	0x577d10			
+fn	CSprite2d::SetRecipNearClip	0x578a10			
+fn	CSprite2d::SetRenderState	0x577b90			
+fn	CSprite2d::SetTexture	0x5789b0			
+fn	CSprite2d::SetVertices	0x577bb0			
+fn	CSprite2d::~CSprite2d	0x578a40			
+fn	CStats::AddNumBloodRingKills	0x4cdaf6			
+fn	CStats::AddPropertyAsOwned	0x4cdb01			
+fn	CStats::AnotherCriminalCaught	0x4ce37d			
+fn	CStats::AnotherFireExtinguished	0x4ce376			
+fn	CStats::AnotherKillFrenzyPassed	0x4cdba7			
+fn	CStats::AnotherLifeSavedWithAmbulance	0x4ce384			
+fn	CStats::BuildStatLine	0x4cae8f			
+fn	CStats::CheckPointReachedSuccessfully	0x4cdad1			
+fn	CStats::CheckPointReachedUnsuccessfully	0x4cdac9			
+fn	CStats::ConstructStatLine	0x4cb085			
+fn	CStats::FindChaseString	0x4cdbae			
+fn	CStats::FindCriminalRatingNumber	0x4cd97b			
+fn	CStats::FindCriminalRatingString	0x4cddc5			
+fn	CStats::GetFavoriteRadioStationList	0x4ce38b			
+fn	CStats::GetPercentageProgress	0x4cd907			
+fn	CStats::Init	0x4ce3fb			
+fn	CStats::LoadStats	0x4ca5bb			
+fn	CStats::LongestTimeInBloodRing	0x4cdae4			
+fn	CStats::MoneySpentOnFashion	0x4cdb60			
+fn	CStats::MoneySpentOnProperty	0x4cdb71			
+fn	CStats::MoneySpentOnWeapons	0x4cdb82			
+fn	CStats::NumOfAssassinations	0x4cdb3e			
+fn	CStats::NumOfIceCreamSold	0x4cdb1c			
+fn	CStats::NumOfPizzasDelivered	0x4cdb2d			
+fn	CStats::NumOfStoresKnockedOff	0x4cdb4f			
+fn	CStats::RegisterBestPosition	0x4ce397			
+fn	CStats::RegisterFastestTime	0x4ce3d1			
+fn	CStats::RegisterHighestScore	0x4ce3b4			
+fn	CStats::RegisterLevelAmbulanceMission	0x4ce348			
+fn	CStats::RegisterLevelFireMission	0x4ce331			
+fn	CStats::RegisterLevelVigilanteMission	0x4ce35f			
+fn	CStats::SaveStats	0x4ca9f7			
+fn	CStats::SetTotalNumberKillFrenzies	0x4cdb9d			
+fn	CStats::SetTotalNumberMissions	0x4cdb93			
+fn	CStreaming::AddModelsToRequestList	0x40ea10	0	0	
+fn	CStreaming::AddToLoadedVehiclesList	0x408b40	0	0	
+fn	CStreaming::AreAnimsUsedByRequestedModels	0x40c9c0	0	0	
+fn	CStreaming::ConvertBufferToObject	0x40c1e0	0	0	
+fn	CStreaming::DeleteAllRwObjects	0x40f470	0	0	
+fn	CStreaming::DeleteFarAwayRwObjects	0x40f5e0	0	0	
+fn	CStreaming::DeleteRwObjectsAfterDeath	0x40f200	0	0	
+fn	CStreaming::DeleteRwObjectsBehindCamera	0x40cc70	0	0	
+fn	CStreaming::DeleteRwObjectsBehindCameraInSectorList	0x40cbe0	0	0	
+fn	CStreaming::DeleteRwObjectsInOverlapSectorList	0x40f0f0	0	0	
+fn	CStreaming::DeleteRwObjectsNotInFrustumInSectorList	0x40cb50	0	0	
+fn	CStreaming::FinishLoadingLargeFile	0x40c770	0	0	
+fn	CStreaming::FlushChannels	0x40b580	0	0	
+fn	CStreaming::FlushRequestList	0x40b4d0	0	0	
+fn	CStreaming::GetCdImageOffset	0x40bc30	0	0	
+fn	CStreaming::GetNextFileOnCd	0x40bca0	0	0	
+fn	CStreaming::HasSpecialCharLoaded	0x409a10	0	0	
+fn	CStreaming::IHaveUsedStreamingMemory	0x40c170	0	0	
+fn	CStreaming::ImGonnaUseStreamingMemory	0x40c180	0	0	
+fn	CStreaming::Init	0x410800	0	0	
+fn	CStreaming::InitChannels	0x4100a0	0	0	
+fn	CStreaming::InstanceLoadedModels	0x40e4e0	0	0	
+fn	CStreaming::IsObjectInCdImage	0x40e4c0	0	0	
+fn	CStreaming::IsTxdUsedByRequestedModels	0x40ca90	0	0	
+fn	CStreaming::LoadAllRequestedModels	0x40b5f0	0	0	
+fn	CStreaming::LoadBigBuildingsWhenNeeded	0x40dfb0	0	0	
+fn	CStreaming::LoadCdDirectory void (*)()	0x40fe00	0	0	
+fn	CStreaming::LoadCdDirectory void (*)(char const *, int)	0x40fbc0	0	0	
+fn	CStreaming::LoadInitialPeds	0x40aa30	0	0	
+fn	CStreaming::LoadInitialVehicles	0x409940	0	0	
+fn	CStreaming::LoadInitialWeapons	0x40aa10	0	0	
+fn	CStreaming::LoadScene	0x40af60	0	0	
+fn	CStreaming::LoadSceneCollision	0x40af30	0	0	
+fn	CStreaming::MakeSpaceFor	0x40c190	0	0	
+fn	CStreaming::MemoryCardLoad	0x408a20	0	0	
+fn	CStreaming::MemoryCardSave	0x408a60	0	0	
+fn	CStreaming::ProcessEntitiesInSectorList void (*)(CPtrList *, float, float, float, float, float, float, unsigned int)	0x40e870	0	0	
+fn	CStreaming::ProcessEntitiesInSectorList void (*)(CPtrList *, unsigned int)	0x40e7b0	0	0	
+fn	CStreaming::ProcessLoadingChannel	0x40beb0	0	0	
+fn	CStreaming::ReInit	0x40fec0	0	0	
+fn	CStreaming::RemoveBuildings	0x40dd00	0	0	
+fn	CStreaming::RemoveBuildingsNotInArea	0x40daa0	0	0	
+fn	CStreaming::RemoveCurrentZonesModels	0x409ae0	0	0	
+fn	CStreaming::RemoveIslandsNotUsed	0x40d890	0	0	
+fn	CStreaming::RemoveLeastUsedModel	0x40d5a0	0	0	
+fn	CStreaming::RemoveLoadedVehicle	0x408aa0	0	0	
+fn	CStreaming::RemoveLoadedZoneModel	0x409a50	0	0	
+fn	CStreaming::RemoveModel	0x40d6e0	0	0	
+fn	CStreaming::RemoveUnusedBigBuildings	0x40d9b0	0	0	
+fn	CStreaming::RemoveUnusedBuildings	0x40df80	0	0	
+fn	CStreaming::RemoveUnusedModelsInLoadedList	0x40d6d0	0	0	
+fn	CStreaming::RequestBigBuildings	0x40e260	0	0	
+fn	CStreaming::RequestModel	0x40e310	0	0	
+fn	CStreaming::RequestModelStream	0x40b8a0	0	0	
+fn	CStreaming::RequestSpecialChar	0x409a30	0	0	
+fn	CStreaming::RequestSpecialModel	0x40aa60	0	0	
+fn	CStreaming::RetryLoadFile	0x40ed80	0	0	
+fn	CStreaming::SetMissionDoesntRequireModel	0x40ad60	0	0	
+fn	CStreaming::SetMissionDoesntRequireSpecialChar	0x409970	0	0	
+fn	CStreaming::SetModelIsDeletable	0x40aea0	0	0	
+fn	CStreaming::SetModelTxdIsDeletable	0x40adf0	0	0	
+fn	CStreaming::Shutdown	0x410060	0	0	
+fn	CStreaming::StreamVehiclesAndPeds	0x408c90	0	0	
+fn	CStreaming::StreamZoneModels	0x40a050	0	0	
+fn	CStreaming::Update	0x40ee80	0	0	
+fn	CTheScripts::CleanUpThisObject	0x45ea80	0x45ea80	0x45e960	
+fn	CTheScripts::CleanUpThisPed	0x45eb10	0x45eb10	0x45e9f0	
+fn	CTheScripts::CleanUpThisVehicle	0x45ead0	0x45ead0	0x45e9b0	
+fn	CTheScripts::DrawScriptSpheres	0x458e50	0x458e50	0x458d30	
+fn	CTheScripts::Init	0x450330	0x450330	0x450240	
+fn	CTheScripts::IsPlayerOnAMission	0x44fe30	0x44fe30	0x44fd40	
+fn	CTheScripts::IsPlayerStopped	0x45ed50	0x45ed50	0x45ec30	
+fn	CTheScripts::IsVehicleStopped	0x45ed20	0x45ed20	0x45ec00	
+fn	CTheScripts::Process	0x44fed0	0x44fed0	0x44fde0	
+fn	CTheScripts::ReadMultiScriptFileOffsetsFromScript	0x45e530	0x45e530	0x45e410	
+fn	CTheScripts::ReadObjectNamesFromScript	0x45e910	0x45e910	0x45e7f0	
+fn	CTheScripts::RemoveScriptTextureDictionary	0x450c80	0x450c80	0x450b90	
+fn	CTheScripts::RemoveThisPed	0x45ec70	0x45ec70	0x45eb50	
+fn	CTheScripts::StartNewScript	0x450270	0x450270	0x450180	
+fn	CTheScripts::StartTestScript	0x44fe60	0x44fe60	0x44fd70	
+fn	CTheScripts::UndoBuildingSwaps	0x458cc0	0x458cc0	0x458ba0	
+fn	CTheScripts::UndoEntityInvisibilitySettings	0x458c90	0x458c90	0x458b70	
+fn	CTheScripts::UpdateObjectIndices	0x45e820	0x45e820	0x45e700	
+fn	CTheZones::CreateZone	0x4ddb80			
+fn	CTheZones::FindAudioZone	0x4dc370			
+fn	CTheZones::FindInformationZoneForPosition	0x4dd160			
+fn	CTheZones::FindNextZoneByLabelAndReturnIndex	0x4dd4a0			
+fn	CTheZones::FindSmallestNavigationZoneForPosition	0x4dd060			
+fn	CTheZones::FindZoneByLabelAndReturnIndex	0x4dd5f0			
+fn	CTheZones::GetLevelFromPosition	0x4dd300			
+fn	CTheZones::GetNavigationZone	0x4dcc20			
+fn	CTheZones::GetZoneInfo	0x4dcea0			
+fn	CTheZones::GetZoneInfoForTimeOfDay	0x4dc500			
+fn	CTheZones::Init	0x4ddfa0			
+fn	CTheZones::InitialiseAudioZoneArray	0x4dc430			
+fn	CTheZones::InsertZoneIntoZoneHierRecursive	0x4dd9d0			
+fn	CTheZones::LoadAllZones	0x4dbcb0			
+fn	CTheZones::LoadOneZone	0x4dbb80			
+fn	CTheZones::PointLiesWithinZone	0x4dd750			
+fn	CTheZones::PostZoneCreation	0x4dda90			
+fn	CTheZones::SaveAllZones	0x4dc090			
+fn	CTheZones::SaveOneZone	0x4dbf30			
+fn	CTheZones::SetPedGroup	0x4dcc30			
+fn	CTheZones::SetZoneCarInfo	0x4dcdf0			
+fn	CTheZones::SetZoneCivilianCarInfo	0x4dcd40			
+fn	CTheZones::SetZonePedInfo	0x4dcc70			
+fn	CTheZones::Update	0x4dddf0			
+fn	CTheZones::ZoneIsEntirelyContainedWithinOtherZone	0x4dd7d0			
+fn	CTimeCycle::Initialise	0x4d05e0	0x4d0600	0x4d04a0	
+fn	CTimeCycle::StopExtraColour	0x4ce9e0	0x4cea00	0x4ce8a0	
+fn	CTimeCycle::Update	0x4cea40	0x4cea60	0x4ce900	
+fn	CTimeModelInfo::FindOtherTimeModel	0x56f330			
+fn	CTimer::EndUserPause	0x4d0d90	0x4d0db0	0x4d0c50	
+fn	CTimer::GetCurrentTimeInCycles	0x4d0df0	0x4d0e10	0x4d0cb0	
+fn	CTimer::GetCyclesPerMillisecond	0x4d0e30	0x4d0e50	0x4d0cf0	
+fn	CTimer::GetIsSlowMotionActive	0x4d0dc0	0x4d0de0	0x4d0c80	
+fn	CTimer::Initialise	0x4d1300	0x4d1320	0x4d11c0	
+fn	CTimer::Resume	0x4d0e50	0x4d0e70	0x4d0d10	
+fn	CTimer::Shutdown	0x4d12f0	0x4d1310	0x4d11b0	
+fn	CTimer::StartUserPause	0x4d0da0	0x4d0dc0	0x4d0c60	
+fn	CTimer::Stop	0x4d0db0	0x4d0dd0	0x4d0c70	
+fn	CTimer::Suspend	0x4d0ed0	0x4d0ef0	0x4d0d90	
+fn	CTimer::Update	0x4d0f30	0x4d0f50	0x4d0df0	
+fn	CTrafficLights::DisplayActualLight	0x463f90	0x463f90	0x463e70	
+fn	CTrafficLights::LightForPeds	0x465be0	0x465be0	0x465ac0	
+fn	CTrafficLights::ScanForLightsOnMap	0x4661c0	0x4661c0	0x4660a0	
+fn	CTrafficLights::ShouldCarStopForBridge	0x463f80	0x463f80	0x463e60	
+fn	CTrafficLights::ShouldCarStopForLight	0x465c10	0x465c10	0x465af0	
+fn	CTrain::AddPassenger	0x5b2c60			
+fn	CTrain::CTrain	0x5b2d00			
+fn	CTrain::InitTrains	0x5b2ca0			
+fn	CTrain::Shutdown	0x5b2c90			
+fn	CTrain::UpdateTrains	0x5b2c80			
+fn	CTreadable::CTreadable	0x408020			
+fn	CTxdStore::AddRef	0x580a60			
+fn	CTxdStore::AddTxdSlot	0x580f00			
+fn	CTxdStore::Create	0x580b60			
+fn	CTxdStore::FindTxdSlot	0x580d70			
+fn	CTxdStore::FinishLoadTxd	0x580ba0			
+fn	CTxdStore::GameShutdown	0x580f40			
+fn	CTxdStore::GetNumRefs	0x580990			
+fn	CTxdStore::GetTxdName	0x580e50			
+fn	CTxdStore::Initialise	0x581010			
+fn	CTxdStore::LoadTxd	0x580c60			
+fn	CTxdStore::PopCurrentTxd	0x580aa0			
+fn	CTxdStore::PushCurrentTxd	0x580ac0			
+fn	CTxdStore::RemoveRef	0x580a10			
+fn	CTxdStore::RemoveRefWithoutDelete	0x5809d0			
+fn	CTxdStore::RemoveTxd	0x580b10			
+fn	CTxdStore::RemoveTxdSlot	0x580e90			
+fn	CTxdStore::SetCurrentTxd	0x580ad0			
+fn	CTxdStore::Shutdown	0x580ff0			
+fn	CTxdStore::StartLoadTxd	0x580bf0			
+fn	CUserDisplay::Init	0x4d1490			
+fn	CUserDisplay::Process	0x4d1400			
+fn	CVehicle::ActivateBomb	0x5b79e0			
+fn	CVehicle::ActivateBombWhenEntered	0x5b7950			
+fn	CVehicle::AddPassenger	0x5b8e60			
+fn	CVehicle::BladeColSectorList	0x5b4610			
+fn	CVehicle::BlowUpCar	0x69ca74			32
+fn	CVehicle::BurstTyre	0x69ca7c			34
+fn	CVehicle::CanBeDeleted	0x5ba960			
+fn	CVehicle::CanDoorsBeDamaged	0x5b8440			
+fn	CVehicle::CanPedEnterCar	0x5b8370			
+fn	CVehicle::CanPedExitCar	0x5b8180			
+fn	CVehicle::CanPedJumpOffBike	0x5b8130			
+fn	CVehicle::CanPedJumpOutCar	0x5b80c0			
+fn	CVehicle::CanPedOpenLocks	0x5b8460			
+fn	CVehicle::CarHasRoof	0x5b7910			
+fn	CVehicle::ChangeLawEnforcerState	0x5b7d90			
+fn	CVehicle::DoBladeCollision	0x5b5030			
+fn	CVehicle::DoFixedMachineGuns	0x5c9170			
+fn	CVehicle::DoSunGlare	0x5b3cd0			
+fn	CVehicle::ExtinguishCarFire	0x5b7a80			
+fn	CVehicle::FindTyreNearestPoint	0x5b96a0			
+fn	CVehicle::FireFixedMachineGuns	0x5c8e40			
+fn	CVehicle::FlyingControl	0x5b54c0			
+fn	CVehicle::GetComponentWorldPosition	0x69ca40			19
+fn	CVehicle::GetHeightAboveRoad	0x69ca88			37
+fn	CVehicle::GetVehicleAppearance	0x5baa80			
+fn	CVehicle::HeliDustGenerate	0x5b3250			
+fn	CVehicle::InflictDamage	0x5b9020			
+fn	CVehicle::IsClearToDriveAway	0x69ca84			36
+fn	CVehicle::IsComponentPresent	0x69ca44			20
+fn	CVehicle::IsDoorClosed	0x69ca5c			26
+fn	CVehicle::IsDoorFullyOpen	0x69ca58			25
+fn	CVehicle::IsDoorMissing	0x69ca60			27
+fn	CVehicle::IsDoorReady	0x69ca54			24
+fn	CVehicle::IsDriver	0x5b8670			
+fn	CVehicle::IsLawEnforcementVehicle	0x5b7d60			
+fn	CVehicle::IsOnItsSide	0x5b84b0			
+fn	CVehicle::IsOpenTopCar	0x69ca6c			30
+fn	CVehicle::IsPassenger	0x5b86d0			
+fn	CVehicle::IsRoomForPedToLeaveCar	0x69ca80			35
+fn	CVehicle::IsSphereTouchingVehicle	0x5b7f00			
+fn	CVehicle::IsUpsideDown	0x5b84f0			
+fn	CVehicle::IsVehicleNormal	0x5b7df0			
+fn	CVehicle::KillPedsInVehicle	0x5b8560			
+fn	CVehicle::MakeNonDraggedPedsLeaveVehicle	0x5b3a30			
+fn	CVehicle::OpenDoor	0x69ca4c			22
+fn	CVehicle::PlayCarHorn	0x69ca8c			38
+fn	CVehicle::ProcessBikeWheel	0x5b9770			
+fn	CVehicle::ProcessCarAlarm	0x5b8040			
+fn	CVehicle::ProcessControlInputs	0x69ca3c			18
+fn	CVehicle::ProcessDelayedExplosion	0x5b8f50			
+fn	CVehicle::ProcessOpenDoor	0x69ca50			23
+fn	CVehicle::ProcessWheel	0x5ba070			
+fn	CVehicle::ProcessWheelRotation	0x5ba900			
+fn	CVehicle::RemoveDriver	0x5b8920			
+fn	CVehicle::RemovePassenger	0x5b8ce0			
+fn	CVehicle::RemoveRefsToVehicle	0x69ca70			31
+fn	CVehicle::SetComponentAtomicAlpha	0x5b45d0			
+fn	CVehicle::SetComponentRotation	0x69ca48			21
+fn	CVehicle::SetDriver	0x5b89f0			
+fn	CVehicle::SetUpDriver	0x5b8870			
+fn	CVehicle::SetUpWheelColModel	0x69ca78			33
+fn	CVehicle::SetupPassenger	0x5b8700			
+fn	CVehicle::ShufflePassengersToMakeSpace	0x5b7b10			
+fn	CVehicle::UpdateClumpAlpha	0x5b4580			
+fn	CVehicle::UpdatePassengerList	0x5b39f0			
+fn	CVehicle::UsesSiren	0x5b8520			
+fn	CVehicleModelInfo::AvoidSameVehicleColour	0x579090			
+fn	CVehicleModelInfo::ChooseComponent	0x579670			
+fn	CVehicleModelInfo::ChooseSecondComponent	0x5794f0			
+fn	CVehicleModelInfo::ChooseVehicleColour	0x579190			
+fn	CVehicleModelInfo::ClearAtomicFlagCB	0x579fd0			
+fn	CVehicleModelInfo::CollapseFramesCB	0x57a660			
+fn	CVehicleModelInfo::DeleteVehicleColourTextures	0x578c90			
+fn	CVehicleModelInfo::FindEditableMaterialList	0x579390			
+fn	CVehicleModelInfo::GetEditableMaterialListCB	0x579440			
+fn	CVehicleModelInfo::GetMatFXEffectMaterialCB	0x578ba0			
+fn	CVehicleModelInfo::GetMaximumNumberOfPassengersFromNumberOfDoors	0x578a70			
+fn	CVehicleModelInfo::GetWheelPosn	0x579ad0			
+fn	CVehicleModelInfo::HasAlphaMaterialCB	0x57a600			
+fn	CVehicleModelInfo::HideAllComponentsAtomicCB	0x57a620			
+fn	CVehicleModelInfo::LoadEnvironmentMaps	0x578c30			
+fn	CVehicleModelInfo::LoadVehicleColours	0x578cc0			
+fn	CVehicleModelInfo::MoveObjectsCB	0x57a640			
+fn	CVehicleModelInfo::PreprocessHierarchy	0x579b10			
+fn	CVehicleModelInfo::SetAtomicFlagCB	0x579ff0			
+fn	CVehicleModelInfo::SetAtomicRendererCB	0x57a4a0			
+fn	CVehicleModelInfo::SetAtomicRendererCB_BigVehicle	0x57a1e0			
+fn	CVehicleModelInfo::SetAtomicRendererCB_Boat	0x57a070			
+fn	CVehicleModelInfo::SetAtomicRendererCB_Heli	0x57a010			
+fn	CVehicleModelInfo::SetAtomicRendererCB_RealHeli	0x57a300			
+fn	CVehicleModelInfo::SetDefaultEnvironmentMapCB	0x578b40			
+fn	CVehicleModelInfo::SetEnvironmentMapCB	0x578af0			
+fn	CVehicleModelInfo::SetVehicleColour	0x579290			
+fn	CVehicleModelInfo::SetVehicleComponentFlags	0x579e80			
+fn	CVehicleModelInfo::ShutdownEnvironmentMaps	0x578bd0			
+fn	CWanted::AddCrimeToQ	0x4d1990			
+fn	CWanted::AreArmyRequired	0x4d1e20			
+fn	CWanted::AreFbiRequired	0x4d1e40			
+fn	CWanted::AreMiamiViceRequired	0x4d1e80			
+fn	CWanted::AreSwatRequired	0x4d1e60			
+fn	CWanted::CheatWantedLevel	0x4d1f80			
+fn	CWanted::ClearQdCrimes	0x4d1a50			
+fn	CWanted::Initialise	0x4d2440			
+fn	CWanted::NumOfHelisRequired	0x4d1de0			
+fn	CWanted::RegisterCrime	0x4d20f0			
+fn	CWanted::RegisterCrime_Immediately	0x4d20b0			
+fn	CWanted::ReportCrimeNow	0x4d1610			
+fn	CWanted::Reset	0x4d2420			
+fn	CWanted::ResetPolicePursuit	0x4d1d20			
+fn	CWanted::SetMaximumWantedLevel	0x4d1e90			
+fn	CWanted::SetWantedLevel	0x4d1fa0			
+fn	CWanted::SetWantedLevelNoDrop	0x4d1f50			
+fn	CWanted::Update	0x4d2260			
+fn	CWanted::UpdateWantedLevel	0x4d2110			
+fn	CWanted::WorkOutPolicePresence	0x4d1b00			
+fn	CWaterCannon::CWaterCannon	0x57be40			
+fn	CWaterCannon::Init	0x57bcd0			
+fn	CWaterCannon::PushPeds	0x57b2f0			
+fn	CWaterCannon::Render	0x57b810			
+fn	CWaterCannon::Update_OncePerFrame	0x57bb90			
+fn	CWaterCannons::Init	0x57b2c0			
+fn	CWaterCannons::Render	0x57b0e0			
+fn	CWaterCannons::Update	0x57b120			
+fn	CWaterCannons::UpdateOne	0x57b160			
+fn	CWeapon::AddGunFlashBigGuns	0x5d0740			
+fn	CWeapon::AddGunshell	0x5d0560			
+fn	CWeapon::BlowUpExplosiveThings	0x5c8ae0			
+fn	CWeapon::CWeapon	0x5d4e20			
+fn	CWeapon::CheckForShootingVehicleOccupant	0x5c8520			
+fn	CWeapon::DoBulletImpact	0x5cee60			
+fn	CWeapon::DoDoomAiming	0x5cad20			
+fn	CWeapon::DoDriveByAutoAiming	0x5ca400			
+fn	CWeapon::DoTankDoomAiming	0x5ca8b0			
+fn	CWeapon::Fire	0x5d45e0			
+fn	CWeapon::FireAreaEffect	0x5ccbb0			
+fn	CWeapon::FireFromCar	0x5d44e0			
+fn	CWeapon::FireInstantHit	0x5d1140			
+fn	CWeapon::FireInstantHitFromCar	0x5cb0a0			
+fn	CWeapon::FireM16_1stPerson	0x5cbff0			
+fn	CWeapon::FireMelee	0x5d2ce0			
+fn	CWeapon::FireProjectile	0x5ccf90			
+fn	CWeapon::FireShotgun	0x5cd340			
+fn	CWeapon::FireSniper	0x5cc730			
+fn	CWeapon::HasWeaponAmmoToBeUsed	0x5c8ab0			
+fn	CWeapon::Initialise	0x5d4d00			
+fn	CWeapon::InitialiseWeapons	0x5d4df0			
+fn	CWeapon::IsType2Handed	0x5c9b50			
+fn	CWeapon::IsTypeMelee	0x5c9b90			
+fn	CWeapon::LaserScopeDot	0x5cc9e0			
+fn	CWeapon::MakePedsJumpAtShot	0x5c8c30			
+fn	CWeapon::Reload	0x5ca3c0			
+fn	CWeapon::Shutdown	0x5d4c90			
+fn	CWeapon::ShutdownWeapons	0x5d4dd0			
+fn	CWeapon::TakePhotograph	0x5cc450			
+fn	CWeapon::Update	0x5ca0b0			
+fn	CWeapon::UpdateWeapons	0x5d4db0			
+fn	CWeaponEffects::CWeaponEffects	0x5d5140			
+fn	CWeaponEffects::ClearCrossHair	0x5d5050			
+fn	CWeaponEffects::Init	0x5d50b0			
+fn	CWeaponEffects::MarkTarget	0x5d5060			
+fn	CWeaponEffects::Render	0x5d4e90			
+fn	CWeaponEffects::Shutdown	0x5d5090			
+fn	CWeaponInfo::CWeaponInfo	0x5d58d0			
+fn	CWeaponInfo::FindWeaponFireType	0x5d5170			
+fn	CWeaponInfo::GetWeaponInfo	0x5d5710			
+fn	CWeaponInfo::Initialise	0x5d5750			
+fn	CWeaponInfo::LoadWeaponData	0x5d5250			
+fn	CWeaponInfo::Shutdown	0x5d5730			
+fn	CWeaponInfo::~CWeaponInfo	0x5d58c0			
+fn	CWeaponModelInfo::GetWeaponInfo	0x629c20			
+fn	CWeaponModelInfo::Init	0x629c70			
+fn	CWeaponModelInfo::SetWeaponInfo	0x629c30			
+fn	CWeather::AddRain	0x57c900			
+fn	CWeather::AddSplashesDuringHurricane	0x57d160			
+fn	CWeather::AddStreamAfterRain	0x57d340			
+fn	CWeather::ForceWeather	0x57d570			
+fn	CWeather::ForceWeatherNow	0x57d550			
+fn	CWeather::Init	0x57e040			
+fn	CWeather::ReleaseWeather	0x57d540			
+fn	CWeather::RenderRainStreaks	0x57bf40			
+fn	CWeather::Update	0x57d580			
+fn	CWindModifier::ctor	0x629f70	0x629fc0	0x629c30	
+fn	CWindModifiers::FindWindModifier bool (*)(CVector, float *, float *)	0x629c90	0x629ce0	0x629950	
+fn	CWindModifiers::RegisterOne void (*)(CVector, int)	0x629e90	0x629ee0	0x629b50	
+fn	CWorld::Add	0x4db3f0			
+fn	CWorld::AddParticles	0x4d4bb0			
+fn	CWorld::CallOffChaseForArea	0x4d3200			
+fn	CWorld::CallOffChaseForAreaSectorListPeds	0x4d2df0			
+fn	CWorld::CallOffChaseForAreaSectorListVehicles	0x4d2f50			
+fn	CWorld::ClearCarsFromArea	0x4d3700			
+fn	CWorld::ClearExcitingStuffFromArea	0x4d38f0			
+fn	CWorld::ClearForRestart	0x4db4a0			
+fn	CWorld::ClearPedsFromArea	0x4d35c0			
+fn	CWorld::ClearScanCodes	0x4d7460			
+fn	CWorld::ExtinguishAllCarFiresInArea	0x4d3480			
+fn	CWorld::FindGroundZFor3DCoord	0x4d53a0			
+fn	CWorld::FindGroundZForCoord	0x4d5540			
+fn	CWorld::FindMissionEntitiesIntersectingCube	0x4d5800			
+fn	CWorld::FindMissionEntitiesIntersectingCubeSectorList	0x4d56b0			
+fn	CWorld::FindObjectsInRange	0x4d6b90			
+fn	CWorld::FindObjectsInRangeSectorList	0x4d6ad0			
+fn	CWorld::FindObjectsIntersectingAngledCollisionBox	0x4d5b90			
+fn	CWorld::FindObjectsIntersectingAngledCollisionBoxSectorList	0x4d5a90			
+fn	CWorld::FindObjectsIntersectingCube	0x4d5fb0			
+fn	CWorld::FindObjectsIntersectingCubeSectorList	0x4d5ea0			
+fn	CWorld::FindObjectsKindaColliding	0x4d6370			
+fn	CWorld::FindObjectsKindaCollidingSectorList	0x4d6280			
+fn	CWorld::FindObjectsOfTypeInRange	0x4d6770			
+fn	CWorld::FindObjectsOfTypeInRangeSectorList	0x4d66a0			
+fn	CWorld::FindRoofZFor3DCoord	0x4d51d0			
+fn	CWorld::GetIsLineOfSightClear	0x4da560			
+fn	CWorld::GetIsLineOfSightSectorClear	0x4d6ec0			
+fn	CWorld::Initialise	0x4db9a0			
+fn	CWorld::IsWanderPathClear	0x4d2620			
+fn	CWorld::Process	0x4d7500			
+fn	CWorld::ProcessLineOfSight	0x4d92d0			
+fn	CWorld::ProcessLineOfSightSector	0x4d9060			
+fn	CWorld::ProcessLineOfSightSectorList	0x4d8c60			
+fn	CWorld::ProcessVerticalLine	0x4d8b00			
+fn	CWorld::ProcessVerticalLineSector	0x4d84d0			
+fn	CWorld::Remove	0x4db310			
+fn	CWorld::RemoveFallenCars	0x4d48a0			
+fn	CWorld::RemoveFallenPeds	0x4d4a40			
+fn	CWorld::RemoveReferencesToDeletedObject	0x4d5090			
+fn	CWorld::RepositionCertainDynamicObjects	0x4d4850			
+fn	CWorld::RepositionOneObject	0x4d43a0			
+fn	CWorld::SetAllCarsCanBeDamaged	0x4d3550			
+fn	CWorld::SetCarsOnFire	0x4d4c30			
+fn	CWorld::SetPedsChoking	0x4d4d90			
+fn	CWorld::SetPedsOnFire	0x4d4f30			
+fn	CWorld::ShutDown	0x4db590			
+fn	CWorld::StopAllLawEnforcersInTheirTracks	0x4d25b0			
+fn	CWorld::TestSphereAgainstSectorList	0x4d3c40			
+fn	CWorld::TestSphereAgainstWorld	0x4d3f40			
+fn	CWorld::TriggerExplosion	0x4d82d0			
+fn	CWorld::TriggerExplosionSectorList	0x4d7b90			
+fn	CWorld::UseDetonator	0x4d42f0			
+fn	C_PcSave::DeleteSlot	0x61d430	0x61d410	0x61d070	
+fn	C_PcSave::PcClassSaveRoutine	0x61d7a0	0x61d780	0x61d3e0	
+fn	C_PcSave::PopulateSlotInfo	0x61d4a0	0x61d480	0x61d0e0	
+fn	C_PcSave::SaveSlot	0x61d8b0	0x61d890	0x61d4f0	
+fn	C_PcSave::SetSaveDirectory	0x61d930	0x61d910	0x61d570	
+fn	ChooseComponent	0x5797c0			
+fn	DeActivateDirectional	0x57fb60			
+fn	DestroySplashScreen	0x4a6e50	0x4a6e70	0x4a6d20	
+fn	DoFade	0x4a7060	0x4a7080	0x4a6f30	
+fn	DoRWStuffEndOfFrame	0x4a7030	0x4a7050	0x4a6f00	
+fn	DoRWStuffStartOfFrame	0x4a72c0	0x4a72e0	0x4a7190	
+fn	DoesInfiniteLineTouchScreen	0x636b60	0x636bb0	0x636820	
+fn	FindPlayerCentreOfWorld	0x4bc0a0			
+fn	FindPlayerCentreOfWorld_NoSniperShift	0x4bc020			
+fn	FindPlayerCoors	0x4bc240			
+fn	FindPlayerEntity	0x4bc1b0			
+fn	FindPlayerHeading	0x4bbf70			
+fn	FindPlayerPed	0x4bc120			
+fn	FindPlayerSpeed	0x4bc210			
+fn	FindPlayerTrain	0x4bc140			
+fn	FindPlayerVehicle	0x4bc1e0			
+fn	FireOneInstantHitRound	0x5c9bb0			
+fn	FrontendIdle	0x4a5c60	0x4a5c80	0x4a5b30	
+fn	GenerateHeli	0x5acb30			
+fn	GetCurrentAtomicObjectCB	0x59f1e0			
+fn	GetFirstAtomic	0x57f980			
+fn	GetFirstObject	0x57f940			
+fn	GetFirstTexture	0x57f900			
+fn	GetFrameNodeName	0x580600	0x580620	0x580430	
+fn	GetHeliAtomicObjectCB	0x5ac4e0			
+fn	GetLevelSplashScreen	0x4a6d90	0x4a6db0	0x4a6c60	
+fn	GetListOfComponentsNotUsedByRules	0x5799b0			
+fn	GetPedAttractorManager	0x62d030	0x62d080	0x62ccf0	
+fn	GetRandomSplashScreen	0x4a6da0	0x4a6dc0	0x4a6c70	
+fn	Idle	0x4a5d80	0x4a5da0	0x4a5c50	
+fn	InitModelIndices	0x4a8c64	0x4a8c84	0x4a8b34	
+fn	InitialiseGame	0x4a5c40	0x4a5c60	0x4a5b10	
+fn	Invert	0x4de870			
+fn	IsBuildingPointerValid	0x407d30			
+fn	IsDummyPointerValid	0x487460			
+fn	LightsCreate	0x57ff50			
+fn	LightsDestroy	0x57fe80			
+fn	LittleTest	0x4a9630	0x4a9650	0x4a9500	
+fn	LoadSplash	0x4a6e80	0x4a6ea0	0x4a6d50	
+fn	LoadingScreen	0x4a69d0	0x4a69f0	0x4a68a0	
+fn	MatchModelString	0x4a75dd	0x4a75fd	0x4a74ad	
+fn	Multiply3x3	0x4dffb0			
+fn	NodeNameConstructor	0x580740	0x580760	0x580570	
+fn	NodeNameCopy	0x580700	0x580720	0x580530	
+fn	NodeNameDestructor	0x580730	0x580750	0x580560	
+fn	NodeNamePluginAttach	0x580620	0x580640	0x580450	
+fn	NodeNameStreamGetSize	0x580670	0x580690	0x5804a0	
+fn	NodeNameStreamRead	0x5806a0	0x5806c0	0x5804d0	
+fn	NodeNameStreamWrite	0x5806d0	0x5806f0	0x580500	
+fn	PhonePickUpCB	0x43cde0	0x43cde0	0	
+fn	PhonePutDownCB	0x43cd70	0x43cd70	0	
+fn	PluginAttach	0x4a6fa0	0x4a6fc0	0x4a6e70	
+fn	ProcessSlowMode	0x4a65d0	0x4a65f0	0x4a64a0	
+fn	ReSetAmbientAndDirectionalColours	0x57fb70			
+fn	RemoveExtraDirectionalLights	0x57fcd0			
+fn	Render2dStuff	0x4a6190	0x4a61b0	0x4a6060	
+fn	RenderEffects	0x4a6510	0x4a6530	0x4a63e0	
+fn	RenderScene	0x4a6570	0x4a6590	0x4a6440	
+fn	ResetLoadingScreenBar	0x4a6d80	0x4a6da0	0x4a6c50	
+fn	SetAmbientAndDirectionalColours	0x57fc50			
+fn	SetAmbientColours	0x57fad0			
+fn	SetAmbientColoursForPedsCarsAndObjects	0x57faf0			
+fn	SetBrightMarkerColours	0x57fba0			
+fn	SetFullAmbient	0x57fb30			
+fn	SetLightsWithTimeOfDayColour	0x5800f0			
+fn	ShadowRenderCallBack	0x626da0	0x626d80	0x6269f0	
+fn	StartCatalinaFlyBy	0x5acaf0			
+fn	TestModelIndices	0x4a75dc	0x4a75fc	0x4a74ac	
+fn	UnicodeMakeUpperCase	0x552470			
+fn	UnicodeStrlen	0x5524b0			
+fn	ValidateVersion	0x4a5320	0x4a5340	0x4a51f0	
+fn	WorldReplaceNormalLightsWithScorched	0x57fe40			
+fn	cAudioScriptObject	0x5f9470	0x5f9490	0x5f90d0	
+fn	cAudioScriptObject::LoadAllAudioScriptObjects	0x5f9290	0x5f92b0	0x5f8ef0	
+fn	cAudioScriptObject::SaveAllAudioScriptObjects	0x5f9350	0x5f9370	0x5f8fb0	
+fn	cAudioScriptObject::ctor	0x5f94b0	0x5f94d0	0x5f9110	
+fn	cAudioScriptObject::dtor	0x5f9480	0x5f94a0	0x5f90e0	
+fn	cHandlingDataMgr::ConvertDataToGameUnits	0x5abaa0			
+fn	cHandlingDataMgr::FindExactWord	0x5abd30			
+fn	cHandlingDataMgr::GetBoatPointer	0x5aba40			
+fn	cHandlingDataMgr::GetFlyingPointer	0x5aba70			
+fn	cHandlingDataMgr::GetHandlingId	0x5abcc0			
+fn	cHandlingDataMgr::Initialise	0x5aba10			
+fn	cHandlingDataMgr::LoadHandlingData	0x5aae20			
+fn	cHandlingDataMgr::cHandlingDataMgr	0x5abdc0			
+fn	cParticleSystemMgr::Initialise	0x565f60	0x565f80	0x565e50	
+fn	cParticleSystemMgr::LoadParticleData	0x565b00	0x565b20	0x5659f0	
+fn	cTransmission::CalculateDriveAcceleration	0x5b2e20			
+fn	cTransmission::CalculateGearForSimpleCar	0x5b2dc0			
+fn	cTransmission::InitGearRatios	0x5b3120			
+fn	cTransmission::cTransmission	0x5b3240			
+fn	delete	0x4170e0			
+fn	new	0x407e10			

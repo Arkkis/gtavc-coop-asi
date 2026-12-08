@@ -1,0 +1,34 @@
+// Vice City's part of coop_anim.cpp, included at its end (it sees that file's statics; prototypes in its prototype block)
+
+static int
+GameWeaponAnimGroup(int weapon)
+{
+	return weapon > WEAPONTYPE_UNARMED && weapon < WEAPONTYPE_TOTALWEAPONS ? CWeaponInfo::GetWeaponInfo((eWeaponType)weapon)->m_AnimToPlay
+		: -1;
+}
+static int GameAssocGroup(CAnimBlendAssociation *a){ return a->groupId; }
+// the scene groups: anims of their own ids a ped plays from a wait state (CPed::SetWaitState), no weapon's (lance shares sunbathe's ids: left out)
+static int
+GameSceneAnimGroup(int id)
+{
+	static const int groups[] = { ASSOCGRP_MEDIC, ASSOCGRP_SUNBATHE, ASSOCGRP_RIOT, ASSOCGRP_STRIP };
+	for(int g : groups){
+		const AnimAssocDefinition &d = *CAnimManager::GetAnimAssocDefinition(g);
+		for(int i = 0; i < d.numAnims; i++) if(d.animDescs[i].animId == id) return g;
+	}
+	return -1;
+}
+static bool
+GameGroupHasAnim(int group, int id)
+{
+	CAnimBlendAssocGroup *g = group >= 0 && group < NUM_ANIM_ASSOC_GROUPS ? &CAnimManager::GetAnimAssocGroups()[group] : nil;
+	if(!g) return false;
+	CAnimBlock *b = CAnimManager::GetAnimationBlock(CAnimManager::GetAnimAssocDefinition(group)->blockName);
+	// streamed with its block (as SetAttack asks for it): next packet. An unloaded group has no assocList yet: asked before it (a dancer's
+	// STRIP block was never asked for)
+	if(b && !b->isLoaded){
+		CStreaming::RequestAnim(CAnimManager::GetAnimationBlockIndex(b->name), STREAMFLAGS_DEPENDENCY);
+		return false;
+	}
+	return g->assocList && id >= g->firstAnimId && id < g->firstAnimId + g->numAssociations;
+}

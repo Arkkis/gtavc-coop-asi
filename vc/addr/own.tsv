@@ -1,0 +1,132 @@
+kind	name	1.0	1.1	steam	vt	source
+fn	C3dMarkers::PlaceMarkerSet	0x570270				sdk plugin_vc/game_vc/C3dMarkers.cpp:24
+fn	CAnimBlendAssocGroup::GetAnimation	0x401180				exe: thiscall ret 4 (id): [this+4] + (id - [this+0xC]) * 0x3C; CAnimManager::GetAnimAssociation (plugin-sdk 0x405960) calls it at 0x405979
+fn	CAnimBlendAssociation::SetCurrentTime	0x401770				exe: thiscall (float time): stores it at +0x20 and steps the nodes; called by CPed::Chat and CPed::SetDie (plugin-sdk)
+fn	CAnimManager::GetAnimAssociation	0x405960				sdk plugin_vc/game_vc/CAnimManager.cpp:39
+fn	CAnimManager::GetAnimationBlock	0x405a50				sdk plugin_vc/game_vc/CAnimManager.cpp:23
+fn	CAnimManager::GetAnimationBlockIndex	0x4059e0				sdk plugin_vc/game_vc/CAnimManager.cpp:19
+fn	CCam::Using3rdPersonMouseCam	0x4758b0				exe: thiscall, no arguments: byte [0xA10B4C] set and this+0xC (the mode) == 4; called by CPad::LookAroundUpDown and CPad::LookAroundLeftRight (plugin-sdk)
+fn	CCamera::Fade	0x46fbcb				sdk plugin_vc/game_vc/CCamera.cpp:59
+fn	CCamera::GetScreenFadeStatus	0x46f737				sdk plugin_vc/game_vc/CCamera.cpp:119
+fn	CCamera::Restore	0x46bc7d				sdk plugin_vc/game_vc/CCamera.cpp:184
+fn	CCamera::RestoreWithJumpCut	0x46bb24				sdk plugin_vc/game_vc/CCamera.cpp:189
+fn	CCamera::SetFadeColour	0x46ba35				sdk plugin_vc/game_vc/CCamera.cpp:214
+fn	CCamera::SetMotionBlur	0x46ba00				sdk plugin_vc/game_vc/CCamera.cpp:219
+fn	CCamera::SetWideScreenOff	0x46b863				sdk plugin_vc/game_vc/CCamera.cpp:249
+fn	CCamera::SetWideScreenOn	0x46b875				sdk plugin_vc/game_vc/CCamera.cpp:254
+fn	CCamera::TakeControl	0x46a4f8				sdk plugin_vc/game_vc/CCamera.cpp:284
+data	CCarCtrl::NumLawEnforcerCars	0x978718				exe: CCarCtrl::UpdateCarCount (plugin-sdk 0x41C350) counts here the RANDOM_VEHICLE cars (m_nCreatedBy, plugin-sdk eVehicleCreatedBy) with bit 0 of +0x1F9; CCarCtrl::ReInit clears it
+data	CCarCtrl::NumParkedCars	0x978d88				exe: CCarCtrl::UpdateCarCount (plugin-sdk 0x41C350) counts here the PARKED_VEHICLE cars (jump table 0x687258, case 3); CCarCtrl::ReInit clears it
+data	CCarCtrl::NumRandomCars	0xa1029c				exe: CCarCtrl::UpdateCarCount (plugin-sdk 0x41C350) counts here the RANDOM_VEHICLE cars (jump table 0x687258, case 1); CCarCtrl::GenerateOneRandomCar (plugin-sdk) compares it with the car limit
+fn	CCollision::SortOutCollisionAfterLoad	0x4167f0				exe: called by CGame::InitialiseWhenRestarting (plugin-sdk) at 0x4A4787 and by the load path; asks collision at the camera position (0x62A380 on 0x7E46B8) then CStreaming::LoadAllRequestedModels(false) (plugin-sdk)
+data	CCranes::NumCranes	0x974c34				exe: CCranes::IsThisCarBeingTargettedByAnyCrane and IsThisCarBeingCarriedByAnyCrane (plugin-sdk) loop up to it; CCranes::AddThisOneCrane (plugin-sdk) increments it
+fn	CCutsceneMgr::AttachObjectToBone	0x406610				exe: cdecl (object, object, bone): GetAnimHierarchyFromSkinClump (0x57F250) of the second object's clump, RpHAnimIDGetIndex (plugin-sdk 0x646390) of the bone; the ATTACH_CUTSCENE_OBJECT_TO_BONE case (0x62EE08) calls it at 0x62EE48
+fn	CCutsceneMgr::DeleteCutsceneData	0x4069d0				exe: the CLEAR_CUTSCENE case (0x456409) calls it; CWorld::ClearForRestart (plugin-sdk) calls it when [0xA10B51] is set; returns at once when that byte is clear, decrements ms_numCutsceneObjs (plugin-sdk 0xA0FC74)
+fn	CCutsceneMgr::GetCutsceneTimeInMilleseconds	0x405f60				sdk plugin_vc/game_vc/CCutsceneMgr.cpp:16
+data	CCutsceneMgr::ms_cutsceneLoadStatus	0xa1068c				exe: the START_CUTSCENE case (0x4563A0) writes 1 here (0x4563AB); the cutscene update 0x405FA0 branches on it
+data	CCutsceneMgr::ms_cutsceneOffset	0x97f24c				exe: the SET_CUTSCENE_OFFSET case (0x45895C) stores its vector here (0x45897D); the cutscene object placing (0x4063B0) adds it
+data	CCutsceneMgr::ms_cutsceneProcessing	0xa10b63				exe: set to 1 by 0x406D30 (the cutscene load the LOAD_CUTSCENE case calls); CStreaming::Update, GetNextFileOnCd and LoadBigBuildingsWhenNeeded (plugin-sdk) test it
+data	CCutsceneMgr::ms_loaded	0xa10b51				exe: CWorld::ClearForRestart (plugin-sdk) tests it before calling DeleteCutsceneData (0x4069D0), which returns at once when it is clear
+data	CCutsceneMgr::ms_numCutsceneObjs	0xa0fc74				sdk plugin_vc/game_vc/CCutsceneMgr.cpp:13
+data	CCutsceneMgr::ms_pCutsceneObjects	0x938288				sdk plugin_vc/game_vc/CCutsceneMgr.cpp:12
+data	CCutsceneMgr::ms_running	0xa10ab2				sdk plugin_vc/game_vc/CCutsceneMgr.cpp:10
+data	CDarkel::KillsNeeded	0x978628				sdk plugin_vc/game_vc/CDarkel.cpp:18
+data	CDarkel::ModelToKill	0x97f2c8				sdk plugin_vc/game_vc/CDarkel.cpp:12
+data	CDarkel::ModelToKill2	0x974b24				sdk plugin_vc/game_vc/CDarkel.cpp:13
+data	CDarkel::ModelToKill3	0x974b20				sdk plugin_vc/game_vc/CDarkel.cpp:14
+data	CDarkel::ModelToKill4	0x974b14				sdk plugin_vc/game_vc/CDarkel.cpp:15
+data	CDarkel::TimeLimit	0x974be0				sdk plugin_vc/game_vc/CDarkel.cpp:16
+data	CDarkel::TimeOfFrenzyStart	0xa0fde0				sdk plugin_vc/game_vc/CDarkel.cpp:22
+data	CDarkel::WeaponType	0xa10244				sdk plugin_vc/game_vc/CDarkel.cpp:23
+fn	CDoor::GetAngleOpenRatio	0x5a9af0				exe: thiscall on a CDoor, no arguments: fAngle (+0xC) over the larger of |fAngleInPosOne| (+0) and |fAngleInPosTwo| (+4) (plugin-sdk CDoor layout)
+data	CDraw::FadeBlue	0xa10aed				sdk plugin_vc/game_vc/CDraw.cpp:26
+data	CDraw::FadeGreen	0xa10b21				sdk plugin_vc/game_vc/CDraw.cpp:24
+data	CDraw::FadeRed	0xa10b4b				sdk plugin_vc/game_vc/CDraw.cpp:22
+fn	CEventList::RegisterEvent	0x48a0d0				exe: cdecl (type, entity type 1/2/3 -> CPools::GetPedRef/GetVehicleRef/GetObjectRef of the entity, criminal, timeout): 5 arguments, CEntity::RegisterReference (plugin-sdk); called by CPed::SetDead (plugin-sdk)
+fn	CEventList::ReportCrimeForEvent	0x489c80				exe: its only call is RegisterEvent's (0x48A253), made when the criminal is FindPlayerPed() (plugin-sdk); switches over 18 event types
+fn	CExplosion::AddExplosion	0x5c5720				exe: the ADD_EXPLOSION case (0x457959) calls it at 0x4579A7; CPickup::Update and CAutomobile::TankControl (plugin-sdk) call it too
+fn	CFire::Extinguish	0x48e5d0				sdk plugin_vc/game_vc/CFire.cpp:10
+fn	CGameLogic::RestorePlayerStuffDuringResurrection	0x42b900				sdk plugin_vc/game_vc/CGameLogic.cpp:21
+fn	CGarage::IsEntityEntirelyInside3D	0x430630				exe: thiscall ret 8 (entity, margin): the entity's position (+0x34) against the garage box (+0x44 on); called only from the garage code (0x430A60, 0x42D400)
+fn	CGarages::TriggerMessage	0x42ede0				exe: cdecl (key, n, time, n2): strcmp (0x642620) of the key with the shown garage message 0x944090; CCrane::Update (plugin-sdk 0x5A8460) calls it at 0x5A8CFF
+data	CGarages::aGarages	0x812668				exe: the garage table indexed by 0x4340F0, which the CHANGE_GARAGE_TYPE case (0x4567B3) calls
+fn	CGlass::WasGlassHitByBullet	0x553af0				exe: cdecl (entity, CVector): tests the entity's model type (CModelInfo::ms_modelInfoPtrs, plugin-sdk); called by CBulletInfo::Update, CWeapon::DoBulletImpact, CWeapon::FireInstantHitFromCar (plugin-sdk)
+fn	CGlass::WindowRespondsToCollision	0x553c10				exe: cdecl (entity, float, CVector, CVector, bool): called by CPhysical::ApplyCollision (plugin-sdk) at 0x4B68A5 and 0x4B6EF1
+data	CHeli::pHelis	0x813d10				sdk plugin_vc/game_vc/CHeli.cpp:12
+data	CMessages::BriefMessages	0x9458d0				exe: the message queue 0x584300 writes, which the PRINT_NOW case (0x44AFD7) calls at 0x44B00E; CMessages::ClearSmallMessagesOnly (plugin-sdk 0x584130) clears it
+fn	CMessages::ClearSmallMessagesOnly	0x584130				sdk plugin_vc/game_vc/CMessages.cpp:68
+fn	CMessages::ClearThisBigPrint	0x582cf0				sdk plugin_vc/game_vc/CMessages.cpp:73
+fn	CMessages::WideStringCopy	0x584940				sdk plugin_vc/game_vc/CMessages.cpp:123
+fn	CPathFind::FindNodeClosestToCoors	0x437150				sdk plugin_vc/game_vc/CPathFind.cpp:24
+fn	CPedIK::GetComponentPosition	0x52f9b0				sdk plugin_vc/game_vc/CPedIK.cpp:20
+fn	CProjectileInfo::AddProjectile	0x5c7250				sdk plugin_vc/game_vc/CProjectileInfo.cpp:53
+fn	CProjectileInfo::GetProjectileInfo	0x5c7bf0				sdk plugin_vc/game_vc/CProjectileInfo.cpp:48
+data	CReferences::pEmptyList	0x9786b0				exe: the free list CEntity::RegisterReference, CEntity::CleanUpOldReference, CEntity::ResolveReferences and CEntity::PruneReferences (plugin-sdk) take from and give back to
+fn	CRemote::TakeRemoteControlledCarFromPlayer	0x441fa0				exe: cdecl: the focused player's (CWorld::PlayerInFocus, plugin-sdk) remote car from MISSION_VEHICLE back to RANDOM_VEHICLE (+0x1F8) and the car counts moved; called by CPlayerInfo::BlowUpRCBuggy (plugin-sdk)
+fn	CShotInfo::AddShot	0x5c8110				sdk plugin_vc/game_vc/CShotInfo.cpp:24
+data	CStats::Assassinations	0xa10918				sdk plugin_vc/game_vc/CStats.cpp:79
+data	CStats::BloodRingKills	0x9b6e54				sdk plugin_vc/game_vc/CStats.cpp:65
+data	CStats::BloodRingTime	0xa0d2e0				sdk plugin_vc/game_vc/CStats.cpp:63
+data	CStats::CommercialPassed	0x9b489c				sdk plugin_vc/game_vc/CStats.cpp:23
+data	CStats::CriminalsCaught	0x9787b4				sdk plugin_vc/game_vc/CStats.cpp:113
+data	CStats::DaysPassed	0x97f1f4				sdk plugin_vc/game_vc/CStats.cpp:157
+data	CStats::FashionBudget	0xa0d068				sdk plugin_vc/game_vc/CStats.cpp:87
+data	CStats::FiresExtinguished	0x9b6a84				sdk plugin_vc/game_vc/CStats.cpp:111
+data	CStats::HeadsPopped	0x9b6e38				sdk plugin_vc/game_vc/CStats.cpp:167
+data	CStats::HighestLevelFireMission	0x975310				sdk plugin_vc/game_vc/CStats.cpp:105
+data	CStats::HighestLevelVigilanteMission	0x94dd60				sdk plugin_vc/game_vc/CStats.cpp:109
+data	CStats::IceCreamSold	0x975390				sdk plugin_vc/game_vc/CStats.cpp:73
+data	CStats::IndustrialPassed	0x9751f4				sdk plugin_vc/game_vc/CStats.cpp:25
+data	CStats::LivesSavedWithAmbulance	0x9b5ea8				sdk plugin_vc/game_vc/CStats.cpp:115
+data	CStats::MoneyMadeWithTaxi	0xa0d9c8				sdk plugin_vc/game_vc/CStats.cpp:131
+data	CStats::NumPropertyOwned	0x978e08				sdk plugin_vc/game_vc/CStats.cpp:67
+data	CStats::NumberKillFrenziesPassed	0x974c08				sdk plugin_vc/game_vc/CStats.cpp:101
+data	CStats::PamphletMissionPassed	0x97f348				sdk plugin_vc/game_vc/CStats.cpp:19
+data	CStats::PassengersDroppedOffWithTaxi	0xa0d1dc				sdk plugin_vc/game_vc/CStats.cpp:133
+data	CStats::PeopleKilledByPlayer	0x978794				sdk plugin_vc/game_vc/CStats.cpp:191
+data	CStats::PizzasDelivered	0x978780				sdk plugin_vc/game_vc/CStats.cpp:77
+data	CStats::PropertyBudget	0x9b48b0				sdk plugin_vc/game_vc/CStats.cpp:47
+data	CStats::StoresKnockedOff	0x97f898				sdk plugin_vc/game_vc/CStats.cpp:83
+data	CStats::SuburbanPassed	0x978a0c				sdk plugin_vc/game_vc/CStats.cpp:21
+data	CStats::TotalNumberKillFrenzies	0x974c0c				sdk plugin_vc/game_vc/CStats.cpp:99
+data	CStats::TotalNumberMissions	0x974bf0				sdk plugin_vc/game_vc/CStats.cpp:97
+data	CStats::WeaponBudget	0xa0fdcc				sdk plugin_vc/game_vc/CStats.cpp:89
+data	CStreaming::ms_memoryUsed	0xa0cfdc				exe: CStreaming::FinishLoadingLargeFile adds the loaded size (0x40C8B8); CStreaming::DeleteRwObjectsNotInFrustumInSectorList and DeleteRwObjectsBehindCameraInSectorList compare it with the limit (plugin-sdk)
+fn	CTheScripts::ClearSpaceForMissionEntity	0x45f180				sdk plugin_vc/game_vc/CTheScripts.cpp:13
+fn	CTheScripts::HighlightImportantArea	0x45f080				exe: cdecl (id, x1, y1, x2, y2, z): the IS_CHAR_IN_AREA_2D (0x449FAB) and IS_PLAYER_IN_AREA_2D (0x44EDD3) cases call it
+data	CTheScripts::InvisibilitySettingArray	0x938208				exe: CTheScripts::UndoEntityInvisibilitySettings (plugin-sdk) walks and clears it; CTheScripts::Init (plugin-sdk) clears it
+data	CTheScripts::OnAMissionFlag	0x978748				exe: CTheScripts::IsPlayerOnAMission (plugin-sdk 0x44FE30) reads it
+data	CTheScripts::pActiveScripts	0x975338				sdk plugin_vc/game_vc/CTheScripts.cpp:10
+data	CTheScripts::pIdleScripts	0xa0fddc				exe: CTheScripts::StartNewScript and StartTestScript (plugin-sdk) take a script from it; CTheScripts::Init (plugin-sdk) builds it
+data	CUserDisplay::Pager	0x978aa8				exe: the this of the calls CUserDisplay::Process and CUserDisplay::Init (plugin-sdk) make at 0x4D1415 and 0x4D14B8
+fn	CVehicleModelInfo::SetComponentsToUse	0x42e150				exe: cdecl (a, b): stores both bytes into CVehicleModelInfo::ms_compsToUse (plugin-sdk 0x699538); the III exe's twin is plugin-sdk's CStoredCar::SetExtras
+fn	CVisibilityPlugins::GetClumpAlpha	0x5814f0				exe: cdecl (clump): the int at the clump plugin offset [0x69A1D0] + 4; called by CPopulation::ManagePopulation and CCarCtrl::PossiblyRemoveVehicle (plugin-sdk)
+fn	CVisibilityPlugins::SetClumpAlpha	0x581500				exe: cdecl (clump, alpha): writes the int GetClumpAlpha (0x5814F0) reads; called by CCarCtrl::GenerateOneRandomCar and CPopulation::PlaceCouple (plugin-sdk)
+fn	CWaterLevel::GetWaterLevel	0x5c2c80				exe: cdecl (x, y, z, float *, bool): the water grid lookup of GetWaterLevelNoWaves (0x5C2BE0) plus the wave height; called by CPickup::Update and CCarCtrl::GenerateOneRandomCar (plugin-sdk)
+fn	CWaterLevel::GetWaterLevelNoWaves	0x5c2be0				exe: cdecl (x, y, z, float *): the water grid lookup (offset [0x69CC54], scale [0x69CC5C]) with no wave term
+data	CWeather::InterpolationValue	0x9787d8				exe: stored by CWeather::Update (plugin-sdk 0x57D580) at 0x57D636 and read by CTimeCycle::Update (plugin-sdk) to blend the old and new weather
+data	CWeather::LightningDuration	0xa0cfe8				exe: set by CWeather::Update (plugin-sdk 0x57D580) at 0x57D69B and counted down in its lightning branch
+data	CWeather::WetRoads	0x9b6a9c				exe: set to 1.0 by CWeather::Update (plugin-sdk, 0x57D815); scales CCoronas::RenderReflections and CEntity::ProcessLightsForEntity (plugin-sdk)
+data	CWorld::PlayerInFocus	0xa10afb				sdk plugin_vc/game_vc/CWorld.cpp:11
+fn	CamShakeNoPos	0x470062				exe: cdecl (CCamera *, float): the SHAKE_CAM case (0x44B49C) calls it at 0x44B4BE; CWeapon::FireSniper (plugin-sdk) too
+fn	CheckSlotDataValid	0x61a6c0				sdk plugin_vc/game_vc/GenericGameStorage.cpp:12
+fn	GetAnimHierarchyFromSkinClump	0x57f250				exe: cdecl (clump): RpClumpForAllAtomics (plugin-sdk 0x640D00) with the callback 0x57F280, returns what it found; called by CEntity::UpdateRpHAnim (plugin-sdk)
+fn	MakeValidSaveName	0x61a630				exe: cdecl (slot): sprintf into 0x978428 of the save directory and slot + 1; called by C_PcSave::SaveSlot (plugin-sdk) at 0x61D8BA
+data	MusicManager	0x980038				exe: the this of 25 calls, among them Render2dStuff's (plugin-sdk, 0x4A64B5) and the audio service's (0x5F8835); 0x39CC bytes (our cMusicManager) end before the sample manager 0x983B90. (The old row, 0x6DB8E8, is a lone flag byte with 5 byte reads and writes)
+fn	RpAnimBlendClumpGetAssociation	0x407780				sdk plugin_vc/game_vc/common.cpp:161
+fn	RpAnimBlendClumpGetFirstAssociation	0x402e20				sdk plugin_vc/game_vc/common.cpp:165
+fn	RpClumpForAllAtomics	0x640d00				sdk plugin_vc/game_vc/RenderWare.cpp:1232
+fn	RpHAnimHierarchyGetMatrixArray	0x646370				sdk plugin_vc/game_vc/RenderWare.cpp:1438
+fn	RpHAnimIDGetIndex	0x646390				sdk plugin_vc/game_vc/RenderWare.cpp:1446
+fn	RwFrameGetLTM	0x644d80				sdk plugin_vc/game_vc/RenderWare.cpp:858
+data	TheText	0x94b220				sdk plugin_vc/game_vc/CText.cpp:9
+data	ValidSaveName	0x978428				exe: the buffer MakeValidSaveName (0x61A630) clears, fills and returns
+fn	cDMAudio::CreateLoopingScriptObject	0x5f9a80				exe: thiscall (object) onto AudioManager (plugin-sdk 0x78D718); the ADD_CONTINUOUS_SOUND case (0x454E5E) calls it at 0x454EBA, cAudioScriptObject::LoadAllAudioScriptObjects (plugin-sdk) too
+fn	cDMAudio::DestroyLoopingScriptObject	0x5f9a60				exe: thiscall ret 4 onto AudioManager (plugin-sdk 0x78D718); the REMOVE_SOUND case (0x454EF7) calls it at 0x454F2D
+fn	cDMAudio::IsAudioInitialised	0x5f9af0				exe: mov ecx, AudioManager (plugin-sdk 0x78D718); call 0x5F7E90 (mov al, [ecx]: the initialised byte every AudioManager method tests); the III exe's plugin-sdk cDMAudio::IsAudioInitialised (0x57CAB0) has the same shape; the ADD_CONTINUOUS_SOUND case calls it at 0x454DFD. (The old row, 0x5F9470, is cAudioScriptObject's operator new: plugin-sdk cAudioScriptObject.cpp:17)
+fn	cDMAudio::PlayFrontEndSound	0x5f9960				sdk plugin_vc/game_vc/cDMAudio.cpp:12
+fn	cDMAudio::PlayOneShot	0x5f9da0				sdk plugin_vc/game_vc/cDMAudio.cpp:28
+fn	cDMAudio::ReportCrime	0x5f9ac0				exe: thiscall (crime, position) onto AudioManager (plugin-sdk 0x78D718) method 0x5FD3C0; called by CWanted::ReportCrimeNow (plugin-sdk)
+fn	cDMAudio::SetEffectsFadeVol	0x5f9cc0				sdk plugin_vc/game_vc/cDMAudio.cpp:48
+fn	cDMAudio::SetMusicFadeVol	0x5f9c90				sdk plugin_vc/game_vc/cDMAudio.cpp:52
+fn	mysrand	0x649a30				exe: cdecl (seed): stores it at +8 of the C runtime's per-thread data (0x66A2C0), the rand seed; called by CCarCtrl::PickNextNodeRandomly and PickNextNodeToFollowPath (plugin-sdk)

@@ -1,0 +1,2128 @@
+// Vice City's side of the co-op code (see coop_game.h)
+#include "coop_internal.h"
+#include "Garages.h"
+#include "PathFind.h"
+#include "CarGen.h"
+#include "Ropes.h"
+
+void GameRocketAt(CVector pos) {}	// host: the guest's rocket, as the stand-in (GuestRocketAt): no plane takes rockets here
+
+// host: the guest's camera photographed it (HAS_CHAR_BEEN_PHOTOGRAPHED)
+void
+GameMarkPhotographed(CPed *ped)
+{
+	ped->bHasBeenPhotographed = true;
+}
+// a target breaks at once where the guest saw it hit
+bool
+GameBulletSmashes(CObject *o)
+{
+	return o->m_nCollisionDamageEffect >= DAMAGE_EFFECT_SMASH_COMPLETELY;
+}
+// host: what its own bullet does to a smashable object
+void
+GameBulletOnObject(CObject *o, const CVector &from)
+{
+	o->ObjectDamage(50.0f);
+}
+
+// audit: a bike's riders against its lean
+// a bike's riders sit in its lean matrix, which the engine works out during the world step: placing the bike from the other side's state
+// after the step (PlaceGuestCar, PlaceHostCar: matrix and lean) would leave them seated in the pose from before it, drawn upright while
+// the bike leans. Worked out again and both riders re-seated after every placing
+static void
+ReseatBikeRiders(CVehicle *v)
+{
+	if(!v || !v->IsBike()) return;
+	((CBike*)v)->bLeanMatrixClean = false;
+	CPed *rs[2] = { v->pDriver, v->pPassengers[0] };
+	// not a rider getting off: it is bInVehicle until its anim ends, and re-seated it would be put back on the bike every frame while the anim
+	// moves it beside it
+	for(int i = 0; i < 2; i++)
+		if(rs[i] && rs[i]->bInVehicle && rs[i]->m_pMyVehicle == v && rs[i]->m_nPedState != PED_EXIT_CAR
+			&& rs[i]->m_nPedState != PED_DRAG_FROM_CAR){
+			rs[i]->SetPedPositionInCar();
+			rs[i]->GetMatrix().UpdateRW();
+			rs[i]->UpdateRwFrame();
+		}
+}
+
+static void
+BikeRiderAudit(void)
+{
+	static uint32 last;
+	if(!coopAudit || NowMs() - last < 500) return;
+	CPed *me = FindPlayerPed();
+	if(!me || !me->bInVehicle || !me->m_pMyVehicle || !me->m_pMyVehicle->IsBike()) return;
+	last = NowMs();
+	CBike *b = (CBike*)me->m_pMyVehicle;
+	CPed *rs[2] = { b->pDriver, b->pPassengers[0] };
+	static int32 saidRider[2] = { -1, -1 };	// the rider of the last sample: the frame a rider sits down it is not yet placed in the lean
+	for(int i = 0; i < 2; i++){
+		CPed *r = rs[i];
+		int32 ref = r ? CPools::GetPedRef(r) : -1;
+		bool wasSeen = r && ref == saidRider[i];
+		saidRider[i] = ref;
+		if(!r) continue;
+		printf("[COOP] bike rider %s %s: lean %.2f bike right.z %.2f leanmat right.z %.2f clean %d rider right.z %.2f want %.2f ride %d ridep %d state %d at wall %u\n",
+			i ? "pillion" : "driver", r == me ? "me" : r == proxy ? "avatar" : "other", b->m_fLeanLRAngle, b->GetRight().z,
+			b->m_leanMatrix.GetRight().z, (int)b->bLeanMatrixClean, r->GetRight().z, b->GetRight().z - Sin(b->m_fLeanLRAngle),
+			RpAnimBlendClumpGetAssociation(r->GetClump(), ANIM_BIKE_RIDE) != nil,
+			RpAnimBlendClumpGetAssociation(r->GetClump(), ANIM_BIKE_RIDE_P) != nil, (int)r->m_nPedState, (unsigned)NowMs());
+		if(wasSeen && Abs(b->GetRight().z) < 0.15f && Abs(r->GetRight().z - (b->GetRight().z - Sin(b->m_fLeanLRAngle))) > 0.08f)
+			printf("[COOP] bike rider %s drawn off the bike's lean\n", i ? "pillion" : "driver");
+		char buf[2048];	// one printf: another thread's line cannot land inside it
+		int n = CoopAppended(0, snprintf(buf, sizeof(buf), "[COOP] bike rider %s anims:", i ? "pillion" : "driver"), sizeof(buf));
+		for(CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation(r->GetClump()); a; a = RpAnimBlendGetNextAssociation(a))
+			if(a->blendAmount > 0.02f) n = CoopAppended(n, snprintf(buf + n, sizeof(buf) - n, " %d@%.2f", a->animId, a->blendAmount), sizeof(buf));
+		snprintf(buf + n, sizeof(buf) - n, " (pedlean %.2f)", b->m_fPedLeanAmountLR);
+		printf("%s\n", buf);
+	}
+}
+
+// ---------------------------------------------------------------- Tommy's cellphone (main.scm's "cell" thread)
+// The call rings ("MOBRING", help "ANSWER") while "the player" ($3) is on foot; IS_BUTTON_PRESSED 0 4 with CAN_PLAYER_START_MISSION
+// answers it ($1179 = 1), SET_CHAR_ANSWERING_MOBILE $3 puts the phone to the ear, the voice lines play as mission audio with PRINT_NOW
+// subtitles, and the end ($1180 = 0, $1179 = 0) puts it away. Linked, either player on foot gets the call and either may answer: the
+// guest's key counts, the checks on "the player" ask the answerer, the guest's own player holds the phone, the subtitles are the
+// answerer's screen alone and the voice is heard by the other player where the answerer stands (positional, as a car radio).
+static bool
+CellScript(void *s)
+{
+	return s && CCoop::IsHostLinked() && !strcmp(((CRunningScript*)s)->m_abScriptName, "cell");
+}
+static int32 CellVar(int n) { return *CTheScripts::GetPointerToScriptVariable(n*4); }
+static bool CellAnswered(void) { return CellVar(1179) == 1; }
+static bool GuestCellReady(void) { return host.guestCurVeh < 0 && !GuestOutOfPlay(); }
+static void CellFrame(void);
+
+bool
+GameCellKey(void *s, bool hostPressed)
+{
+	if(!CellScript(s)) return hostPressed;
+	bool guestPressed = (remote.act & COOP_ACT_ANSWER) != 0;
+	if(CellAnswered()) return host.game.cellBy == 2 ? guestPressed : hostPressed;	// the wait for the key's release: the answerer's key
+	CPlayerPed *hp = CCoop::RealHostPed();
+	uint8 by = hostPressed && hp && !hp->bInVehicle ? 1 : guestPressed && GuestCellReady() ? 2 : 0;
+	if(by && by != host.game.cellBy) printf("[COOP] cellphone: the %s presses answer\n", by == 2 ? "guest" : "host");	// always on
+	host.game.cellBy = by;
+	return by != 0;
+}
+
+bool
+CCoop::CellCheck(void *s, int what, CPed *ped, bool def)
+{
+	if(!CellScript(s) || (what <= 1 && ped != RealHostPed())) return def;
+	if(what == 3) return host.game.cellBy == 2 ? GuestCellReady() : def;	// pressed by the guest: whether the guest can take it
+	bool byGuest = CellAnswered() && host.game.cellBy == 2;
+	if(CellAnswered() && !byGuest) return def;	// the host's call: the host's checks
+	switch(what){
+	// ringing: either player on foot keeps it ringing
+	case 0:
+		return byGuest ? host.guestCurVeh < 0 : def || GuestCellReady();
+	case 1: return byGuest ? false : def && !GuestCellReady();
+	case 2: return byGuest ? !GuestOutOfPlay() : def;
+	}
+	return def;
+}
+
+bool
+CCoop::CellAnswering(void *s, CPed *ped, bool on)
+{
+	if(!CellScript(s) || ped != RealHostPed()) return false;
+	if(on){
+		host.game.cellTalk = host.game.cellBy == 2 ? 2 : 1;
+		printf("[COOP] cellphone: the %s answers\n", host.game.cellTalk == 2 ? "guest" : "host");	// always on
+		CutEvent(CUT_CELLPHONE, 1, host.game.cellTalk);
+		return host.game.cellTalk == 2;
+	}
+	uint8 who = host.game.cellTalk;
+	host.game.cellTalk = host.game.cellBy = 0;
+	host.game.cellSlot = 0;
+	if(who) CutEvent(CUT_CELLPHONE, 0, who);
+	return who == 2;
+}
+
+void
+CCoop::CellAudio(void *s, int slot)
+{
+	if(!CellScript(s) || !CellAnswered()) return;	// the ring is everyone's
+	bool byGuest = host.game.cellBy == 2;
+	host.game.cellSlot = byGuest ? slot + 1 : 0;
+	CutEvent(CUT_MISSION_CONTACT, slot, byGuest ? 2 : 1);
+	CellFrame();
+}
+
+void
+CCoop::CellTextFor(void *s)
+{
+	if(!CellScript(s)) return;
+	textFor = CellAnswered() && host.game.cellBy ? host.game.cellBy : 0;	// ringing: both see "ANSWER"; the talk: the answerer alone
+}
+
+// guest: a host ped on the phone (a script's SET_CHAR_ANSWERING_MOBILE, a street ped's call) holds one too: its copy only has the anims
+static void
+MirrorPhones(void)
+{
+	if(!CCoop::IsGuest()) return;
+	for(int i = 0; i < COOP_MIRROR_PEDS; i++){
+		MirrorPed *m = &guest.mirrorPeds[i];
+		CPed *p = m->ped;
+		if(!p || m->owned || !p->m_rwObject || p->bInVehicle) continue;
+		RpClump *c = p->GetClump();
+		CAnimBlendAssociation *in = RpAnimBlendClumpGetAssociation(c, ANIM_STD_PHONE_IN),
+			*out = RpAnimBlendClumpGetAssociation(c, ANIM_STD_PHONE_OUT);
+		bool phone = RpAnimBlendClumpGetAssociation(c, ANIM_STD_PHONE_TALK) || (in && in->currentTime >= 0.85f)
+			|| (out && out->currentTime < 0.5f);
+		if(phone && !p->m_pWeaponModel){
+			if(!CStreaming::HasModelLoaded(MI_MOBILE)){
+				CStreaming::RequestModel(MI_MOBILE, STREAMFLAGS_DONT_REMOVE);
+				continue;
+			}
+			p->AddWeaponModel(MI_MOBILE);
+			if(coopAudit) printf("[COOP] mirror ped %d is on the phone: one put in its hand\n", m->id);
+		}else if(!phone && p->m_pWeaponModel && p->m_wepModelID == MI_MOBILE) p->RemoveWeaponModel(MI_MOBILE);
+	}
+}
+
+// guest: a SWAT man coming down a rope (from a police heli, or a script's CREATE_SWAT_ROPE) is a copy with the abseil anim and the host's
+// positions; the rope is the host heli's own (CHeli::ProcessControl, which a mirror heli does not run) or the script's. One hangs from where
+// the copy was first seen sliding (the heli's height when one is over it) for as long as it slides, then falls as the original's does.
+// (guest, per link: cleared by GameResetGuestLink) by mirror ped slot: the rope's upper end (from its heli when it hangs from one), the
+// copy it was set up for (its handle, -1 none), that heli's host id (-1 none). Here, not in guest.link.game: coop_game.h comes before COOP_MIRROR_PEDS
+static struct {
+	CVector top[COOP_MIRROR_PEDS];
+	int32 whoseRef[COOP_MIRROR_PEDS];
+	int32 heli[COOP_MIRROR_PEDS];
+} ropes;
+void
+GameResetGuestLink(void)
+{
+	memset(&ropes, 0, sizeof(ropes));
+	for(int i = 0; i < COOP_MIRROR_PEDS; i++) ropes.whoseRef[i] = -1;
+}
+static void
+MirrorRopes(void)
+{
+	if(!CCoop::IsGuest()) return;
+	CVector *top = ropes.top;
+	int32 *whoseRef = ropes.whoseRef;
+	int32 *heli = ropes.heli;
+	for(int i = 0; i < COOP_MIRROR_PEDS; i++){
+		MirrorPed *m = &guest.mirrorPeds[i];
+		CPed *p = m->ped;
+		if(!p || m->owned || !p->m_rwObject || p->bInVehicle || !RpAnimBlendClumpGetAssociation(p->GetClump(), ANIM_STD_ABSEIL)){
+			whoseRef[i] = -1;
+			continue;
+		}
+		if(whoseRef[i] != CPools::GetPedRef(p)){
+			whoseRef[i] = CPools::GetPedRef(p);
+			top[i] = p->GetPosition();
+			heli[i] = -1;
+			for(int v = 0; v < COOP_MIRROR_VEHS; v++){
+				CVehicle *h = guest.mirrorVehs[v].veh;
+				if(h && h->IsHeli() && h->GetPosition().z > top[i].z
+					&& (CVector2D(h->GetPosition()) - CVector2D(top[i])).MagnitudeSqr() < sq(12.0f)){
+					heli[i] = guest.mirrorVehs[v].id;
+					top[i] = CVector(top[i].x, top[i].y, h->GetPosition().z - 1.0f) - h->GetPosition();
+					break;
+				}
+			}
+			printf("[COOP] mirror ped %d comes down a rope: one hung %s\n",
+				m->id, heli[i] >= 0 ? "from the heli over it" : "where it starts");
+		}
+		CVector at = top[i];
+		if(heli[i] >= 0){
+			CVehicle *h = nil;
+			for(int v = 0; v < COOP_MIRROR_VEHS; v++)
+				if(guest.mirrorVehs[v].veh && guest.mirrorVehs[v].id == heli[i]) h = guest.mirrorVehs[v].veh;
+			// its heli went: the rope falls
+			if(!h){
+				whoseRef[i] = -1;
+				continue;
+			}
+			at += h->GetPosition();
+		}
+		CRopes::RegisterRope((uintptr)p, at, false);
+	}
+}
+
+// both sides, each frame: the other player's call is heard where that player stands
+static void
+CellFrame(void)
+{
+	int8 slot = CCoop::IsGuest() ? guest.game.cellSlot : CCoop::IsHostLinked() ? host.game.cellSlot : 0;
+	CVector at;
+	if(slot && CCoop::OtherPlayerAt(&at)) DMAudio.SetMissionAudioLocation(slot - 1, at.x, at.y, at.z);
+}
+
+// the avatar's chainsaw is heard: idling in its hand (CPlayerPed::ProcessControl plays that for a player), revving while its attack anims
+// play (CPed::Attack). The puppet runs neither; the cut itself arrives as hits.
+static void
+AvatarChainsaw(void)
+{
+	if(!proxy || !proxy->m_rwObject || proxy->bInVehicle || proxy->DyingOrDead()
+		|| proxy->GetWeapon()->m_eWeaponType != WEAPONTYPE_CHAINSAW)
+		return;
+	RpClump *c = proxy->GetClump();
+	bool attack = false;
+	for(int id = ANIM_MELEE_ATTACK; id <= ANIM_MELEE_ATTACK_FINISH; id++){
+		CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation(c, id);
+		if(a && a->blendAmount > 0.3f) attack = true;
+	}
+	DMAudio.PlayOneShot(proxy->m_audioEntityId, attack ? SOUND_WEAPON_CHAINSAW_ATTACK : SOUND_WEAPON_CHAINSAW_IDLE, 0.0f);
+	static uint32 said;
+	static bool was;
+	if(coopAudit && (attack != was || !said || (int32)(NowMs() - said) > 3000)){
+		said = NowMs();
+		was = attack;
+		printf("[COOP] the avatar's chainsaw is heard: %s\n", attack ? "cutting" : "idling");
+	}
+}
+
+// the avatar's minigun is heard spinning up, firing and running down (CPlayerPed::ProcessControl's own, which a puppet does not run). Its
+// turning barrel is a CPlayerPed atomic and is not drawn.
+static float avatarSpin;	// the avatar's minigun barrel speed (radians a step), drawn by the ASI's ped render
+float GameAvatarMinigunSpin(void) { return avatarSpin; }
+static void
+AvatarMinigun(void)
+{
+	float &spin = avatarSpin;
+	uint8 &shots = coopLink.game.minigunShots;
+	uint32 &shotAt = coopLink.game.minigunShotAt;
+	if(!proxy || !proxy->m_rwObject || proxy->bInVehicle || proxy->DyingOrDead()
+		|| proxy->GetWeapon()->m_eWeaponType != WEAPONTYPE_MINIGUN){
+		spin = 0.0f;
+		return;
+	}
+	if(remote.shotCount != shots){
+		shots = remote.shotCount;
+		shotAt = NowMs();
+	}
+	CAnimBlendAssociation *fire = RpAnimBlendClumpGetAssociation(proxy->GetClump(), ANIM_WEAPON_FIRE);
+	if(fire && fire->blendAmount > 0.3f){
+		spin = Min(0.45f, spin + CTimer::GetTimeStep() * 0.013f);
+		if(shotAt && (int32)(NowMs() - shotAt) < 200) DMAudio.PlayOneShot(proxy->m_audioEntityId, SOUND_WEAPON_MINIGUN_ATTACK, 0.0f);
+		else DMAudio.PlayOneShot(proxy->m_audioEntityId, SOUND_WEAPON_MINIGUN_2, spin * (20.0f / 9.0f));
+		static uint32 said;
+		if(coopAudit && CoopEvery(said, 3000)){
+			printf("[COOP] the avatar's minigun is heard: spin %.2f, firing %d\n", spin, (int)(shotAt && (int32)(NowMs() - shotAt) < 200));
+		}
+	}else if(spin > 0.0f){
+		if(spin >= 0.45f) DMAudio.PlayOneShot(proxy->m_audioEntityId, SOUND_WEAPON_MINIGUN_3, 0.0f);
+		spin = Max(0.0f, spin - CTimer::GetTimeStep() * 0.003f);
+	}
+}
+
+// the avatar on the phone holds one (the engine's CPed::AnswerMobile puts it in the hand of a ped in PED_ANSWER_MOBILE; the puppet only has the anims)
+static void
+AvatarPhone(void)
+{
+	if(!proxy || !proxy->m_rwObject || proxy->bInVehicle) return;
+	RpClump *c = proxy->GetClump();
+	CAnimBlendAssociation *in = RpAnimBlendClumpGetAssociation(c, ANIM_STD_PHONE_IN),
+		*out = RpAnimBlendClumpGetAssociation(c, ANIM_STD_PHONE_OUT);
+	bool phone = RpAnimBlendClumpGetAssociation(c, ANIM_STD_PHONE_TALK) || (in && in->currentTime >= 0.85f)
+		|| (out && out->currentTime < 0.5f);
+	if(phone && !proxy->m_pWeaponModel) proxy->AddWeaponModel(MI_MOBILE);
+	else if(!phone && proxy->m_pWeaponModel && proxy->m_wepModelID == MI_MOBILE) proxy->RemoveWeaponModel(MI_MOBILE);
+}
+
+// Malibu's crowd: the door script's club part (main.scm 137752-141103) makes 25 dancers on the floor, five line dancers and a stage dancer
+// while $986 says the player is inside, and deletes them when it walks out. It only counts the host: a guest alone in the club would see a few
+// street peds and no dancers. The host makes the same crowd while the guest is in the club and the host is not, and
+// deletes it when the guest leaves or the host walks in (its script then makes its own). Bouncers and the bought club's stage dancer are
+// special characters (slots 18, 19, which a mission may hold): left out.
+static const struct { int16 model; uint8 type; } clubDancers[] = {	// $1090 1-25, in the script's order
+	{83,4},
+	{35,5},
+	{13,5},
+	{35,5},
+	{83,4},
+	{37,4},
+	{47,4},
+	{105,5},
+	{35,5},
+	{13,5},
+	{35,5},
+	{105,5},
+	{37,4},
+	{47,4},
+	{13,5},
+	{47,4},
+	{105,5},
+	{35,5},
+	{13,5},
+	{35,4},
+	{37,4},{105,5},{13,5},{105,5},{35,5} };
+static const struct {
+	int16 model;
+	float x, y;
+} clubLine[] = { {6,474.0f,-72.14f}, {61,473.2f,-70.9f}, {93,472.4f,-69.65f}, {4,471.6f,-68.4f}, {1,470.8f,-67.15f} };
+static const int16 clubModels[] = { 1, 4, 6, 13, 35, 37, 47, 61, 83, 93, 105 };
+static int clubStage = -1;	// index of the stage dancer in clubPeds, -1 none
+static bool clubBouncers;	// this crowd loaded the bouncers' special character (slot 19, "BGA")
+static int32 clubPeds[ARRAY_SIZE(clubDancers) + ARRAY_SIZE(clubLine) + 1 + 4];	// handles, -1 none; the last the stage dancer
+static int clubNumPeds;	// 0: no crowd of ours
+static uint32 clubTurnMs;
+
+static CPed *
+ClubPed(int model, int type, CVector pos, float heading, bool dancer)
+{
+	CPed *p = new CCivilianPed((ePedType)type, model);	// CREATE_CHAR
+	p->CharCreatedBy = MISSION_CHAR;
+	p->bRespondsToThreats = false;
+	p->bAllowMedicsToReviveMe = false;
+	p->bIsPlayerFriend = false;
+	pos.z += 1.0f;
+	p->SetPosition(pos);
+	p->SetOrientation(0.0f, 0.0f, 0.0f);
+	CTheScripts::ClearSpaceForMissionEntity(pos, p);
+	CWorld::Add(p);
+	p->m_nZoneLevel = CTheZones::GetLevelFromPosition(&pos);
+	CPopulation::ms_nTotalMissionPeds++;
+	p->m_fRotationCur = p->m_fRotationDest = DEGTORAD(heading);
+	p->SetHeading(DEGTORAD(heading));
+	if(dancer){	// GOSUB 141159
+		p->m_fearFlags = 0;
+		p->bRespondsToThreats = true;
+		p->SetPedStats((ePedStats)11);
+		int32 t = 999999;
+		p->SetWaitState(WAITSTATE_STRIPPER, &t);
+	}else
+		p->SetPedStats((ePedStats)30);
+	return p;
+}
+
+static void
+ClubRemove(const char *why, bool unload)
+{
+	for(int i = 0; i < clubNumPeds; i++){
+		CPed *p = clubPeds[i] >= 0 ? CPools::GetPedPool()->GetAt(clubPeds[i]) : nil;
+		if(p && p->CharCreatedBy == MISSION_CHAR) CTheScripts::RemoveThisPed(p);
+	}
+	if(unload){
+		for(int m : clubModels) CStreaming::SetMissionDoesntRequireModel(m);
+		CStreaming::RemoveAnim(CAnimManager::GetAnimationBlockIndex("STRIP"));
+	}
+	if(clubBouncers && !CTheScripts::IsPlayerOnAMission()) CStreaming::SetMissionDoesntRequireSpecialChar(18);
+	clubBouncers = false;
+	clubStage = -1;
+	printf("[COOP] club crowd for the guest removed: %s\n", why);	// always on
+	clubNumPeds = 0;
+}
+
+// always on, every 5 s while the guest is in the club: how many peds on the club's floor play a dance (STRIP block) anim, on either game
+static void
+ClubDanceAudit(void)
+{
+	static uint32 last;
+	if(coopState != COOP_LINKED || (isHost ? remote.area : CGame::currArea) != AREA_MALIBU_CLUB || (last && (int32)(NowMs() - last) < 5000))
+		return;
+	last = NowMs();
+	CAnimBlock *b = CAnimManager::GetAnimationBlock("STRIP");
+	int peds = 0, dancing = 0;
+	for(int i = CPools::GetPedPool()->GetSize() - 1; i >= 0; i--){
+		CPed *p = CPools::GetPedPool()->GetSlot(i);
+		if(!p || p->IsPlayer() || p == proxy || !p->m_rwObject) continue;
+		CVector v = p->GetPosition();
+		if(v.x < 465.0f || v.x > 485.0f || v.y < -75.0f || v.y > -50.0f || v.z < 5.0f || v.z > 20.0f) continue;
+		peds++;
+		for(CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation(p->GetClump()); a; a = RpAnimBlendGetNextAssociation(a)){
+			int idx = a->hierarchy - CAnimManager::GetAnimation(0);
+			if(b && idx >= b->firstIndex && idx < b->firstIndex + b->numAnims){
+				dancing++;
+				break;
+			}
+		}
+	}
+	printf("[COOP] club: %d of %d peds on the floor dance (strip block loaded %d)\n", dancing, peds, b && b->isLoaded);
+}
+
+static void
+ClubFrame(void)
+{
+	ClubDanceAudit();
+	bool hostIn = *CTheScripts::GetPointerToScriptVariable(986*4) == 1;
+	bool want = isHost && coopState == COOP_LINKED && remoteReady && remote.area == AREA_MALIBU_CLUB && !hostIn;
+	if(!want){
+		if(clubNumPeds) ClubRemove(hostIn ? "the host walked in" : "the guest left the club", !hostIn);
+		return;
+	}
+	if(clubNumPeds){	// the script's 10 s step: the line dancers turn together, the stage dancer dances again
+		if((int32)(NowMs() - clubTurnMs) < 10000) return;
+		clubTurnMs = NowMs();
+		float h = CGeneral::GetRandomNumberInRange(0.0f, 360.0f);
+		for(int i = ARRAY_SIZE(clubDancers); i < clubNumPeds; i++){
+			CPed *p = clubPeds[i] >= 0 ? CPools::GetPedPool()->GetAt(clubPeds[i]) : nil;
+			if(!p || p->DyingOrDead()) continue;
+			if(i < (int)(ARRAY_SIZE(clubDancers) + ARRAY_SIZE(clubLine))){
+				p->m_fRotationCur = p->m_fRotationDest = DEGTORAD(h);
+				p->SetHeading(DEGTORAD(h));
+			}
+			else if(i == clubStage){
+				int32 t = 8000;
+				p->SetWaitState((eWaitState)25, &t);
+			}
+		}
+		return;
+	}
+	bool loaded = true;
+	for(int m : clubModels){
+		if(!CStreaming::HasModelLoaded(m)){
+			CStreaming::RequestModel(m, STREAMFLAGS_DEPENDENCY | STREAMFLAGS_NOFADE | STREAMFLAGS_SCRIPTOWNED);
+			loaded = false;
+		}
+	}
+	int strip = CAnimManager::GetAnimationBlockIndex("STRIP");
+	if(!CAnimManager::GetAnimationBlock("STRIP")->isLoaded){
+		CStreaming::RequestAnim(strip, STREAMFLAGS_SCRIPTOWNED);
+		loaded = false;
+	}
+	// the bouncers are special character 19 ("BGA"), a slot the missions use too: only while no mission runs
+	bool bouncers = !CTheScripts::IsPlayerOnAMission();
+	if(bouncers && !CStreaming::HasSpecialCharLoaded(18)){
+		CStreaming::RequestSpecialChar(18, "BGA", STREAMFLAGS_DEPENDENCY | STREAMFLAGS_SCRIPTOWNED);
+		loaded = false;
+	}
+	if(!loaded || CPools::GetPedPool()->GetNoOfFreeSpaces() < (int)ARRAY_SIZE(clubPeds) + 20) return;
+	for(auto &d : clubDancers){	// GOSUB 141105: a random spot and heading on the floor
+		CVector pos(CGeneral::GetRandomNumberInRange(474.0f, 481.0f), CGeneral::GetRandomNumberInRange(-69.0f, -61.0f), 9.0f);
+		clubPeds[clubNumPeds++] = CPools::GetPedPool()->GetIndex(ClubPed(d.model, d.type, pos,
+			CGeneral::GetRandomNumberInRange(0.0f, 360.0f), true));
+	}
+	float h = CGeneral::GetRandomNumberInRange(0.0f, 360.0f);	// the line dancers take the last random heading
+	for(auto &l : clubLine)
+		clubPeds[clubNumPeds++] = CPools::GetPedPool()->GetIndex(ClubPed(l.model, PEDTYPE_CIVMALE, CVector(l.x, l.y, 9.5f), h, true));
+	bool bought = *CTheScripts::GetPointerToScriptVariable(1092*4) != 0;
+	if(!bought){	// the club not bought yet: a plain stage dancer
+		clubStage = clubNumPeds;
+		clubPeds[clubNumPeds++] = CPools::GetPedPool()->GetIndex(ClubPed(35, PEDTYPE_CIVFEMALE, CVector(465.25f, -54.66f, 10.5f), 50.0f,
+			false));
+	}
+	if(bouncers){	// main.scm 139704-140069: two at the door, two inside (other spots once the club is bought)
+		static const struct { float x, y, z, h; } at[2][4] = {
+			{ { 487.8f, -77.3f, 10.5f, 55.0f }, { 490.9f, -74.4f, 10.5f, 55.0f }, { 463.2f, -58.16f, 10.5f, 250.0f },
+				{ 465.5f, -51.7f, 14.7f, 134.0f } },
+			{ { 487.8f, -77.3f, 10.5f, 55.0f }, { 490.9f, -74.4f, 10.5f, 55.0f }, { 467.65f, -60.36f, 9.5f, 250.0f },
+				{ 468.0f, -55.6f, 10.5f, 60.0f } } };
+		for(int k = 0; k < 4; k++){
+			CPed *b = ClubPed(MI_SPECIAL01 + 18, PEDTYPE_CIVMALE, CVector(at[bought][k].x, at[bought][k].y, at[bought][k].z),
+				at[bought][k].h, false);
+			if(!bought && k == 2) b->m_fHealth = 200.0f;
+			clubPeds[clubNumPeds++] = CPools::GetPedPool()->GetIndex(b);
+		}
+		clubBouncers = true;
+	}
+	clubTurnMs = NowMs();
+	printf("[COOP] club crowd for the guest made: %d peds (%d bouncers)\n", clubNumPeds, bouncers ? 4 : 0);	// always on
+}
+
+// missions two players finish in half the time get half the clock while linked (Demolition Man's is RcBombs'): a timer seen rising to near its
+// full value has just been set by the script, and loses half the full value once
+static const struct { const char *script; int16 var; int32 full; int16 fix; int16 spare; } halfTimers[] = {
+	{ "ASSIN3", 6400, 540000, 0, 0 },	// Autocide: five targets across the city
+	{ "BIKE2", 5281, 121000, 0, 0 },	// Messing with the Man: the chaos meter (the guest's damage counts)
+	// PCJ Playground: 24 checkpoints in any order (either player's locate counts), a PCJ for the guest; its best time is 120000 less the
+	// time left (ADD_VAL_TO_INT_VAR $1614 120000 at mission 6347): that constant, at mission offset fix, is halved too
+	{ "T4X4_1", 1614, 120000, 6353, MI_PCJ600 },
+	{ "PROTEC1", 4566, 301000, 0, 0 },	// Shakedown: the mall's shop fronts
+};
+
+// odd jobs whose vehicle the other player needs one of too: the job's vehicle variable; a second one of its model stands beside it once a
+// player rides it (the arenas' cars the script warps the host into, the heli and boat jobs, the ice cream van, the pizza scooter)
+static const struct { const char *script; int16 var; } oddJobVehicles[] = {
+	{ "OVALRNG", 7000 },
+	{ "MM", 7192 },
+	{ "KICKST", 7402 },
+	{ "ICECRE1", 7831 },
+	{ "HELI1SC", 7874 },
+	{ "HELI2SC", 7874 },
+	{ "HELI3SC", 7874 },
+	{ "HELI4SC", 7874 }, { "BMX_2", 1777 }, { "CARPRK1", 1605 }, { "PIZZA", 7965 },
+};
+
+static CVehicle *
+NewSpare(int model)
+{
+	if(CModelInfo::IsBoatModel(model)) return new CBoat(model, MISSION_VEHICLE);
+	if(CoopHeliModel(model)) return new CHeli(model, MISSION_VEHICLE);
+	if(CModelInfo::IsBikeModel(model)){
+		CBike *b = new CBike(model, MISSION_VEHICLE);
+		b->bIsStanding = true;
+		return b;
+	}
+	return new CAutomobile(model, MISSION_VEHICLE);
+}
+
+// the second vehicle a mission needs, beside the one a player rides (its model is loaded); a mission vehicle until the mission ends.
+// Beside it on the same ground (or water), right, left, behind or ahead, as far as the vehicle is wide (a heli's rotor)
+static void
+SpareVehicle(int model)
+{
+	CVehicle *hv = FindPlayerVehicle(), *gv = proxy && proxy->bInVehicle ? proxy->m_pMyVehicle : nil;
+	if(host.game.spareRef < 0 || (host.game.spareRef && CPools::GetVehicle(host.game.spareRef))) return;	// (-1: decided, none made)
+	if(hv && gv && hv->GetModelIndex() == model && gv->GetModelIndex() == model){
+		if(!host.game.spareRef){
+			host.game.spareRef = -1;
+			printf("[COOP] mission vehicle %d: both players ride one\n", model);
+		}
+		return;
+	}
+	// the guest's started the mission (either player's counts): the host's goes beside it
+	if(!hv || hv->GetModelIndex() != model) hv = gv;
+	if(!hv || !CStreaming::HasModelLoaded(model)) return;
+	CPool<CVehicle,CAutomobile> *vp = CPools::GetVehiclePool();
+	for(int i = 0; i < vp->GetSize(); i++){	// the second bike parked at the start (ParkedBike) is still there: none needed
+		CVehicle *v = vp->GetSlot(i);
+		if(v && v != hv && v->GetModelIndex() == model && !v->pDriver && v->GetStatus() != STATUS_WRECKED
+			&& (v->GetPosition() - hv->GetPosition()).MagnitudeSqr() < 15.0f*15.0f){
+			if(!host.game.spareRef){
+				host.game.spareRef = -1;
+				printf("[COOP] mission vehicle %d: a free one stands %.1f m away\n",
+					model, (v->GetPosition() - hv->GetPosition()).Magnitude());
+			}
+			return;
+		}
+	}
+	CColModel *col = CModelInfo::GetModelInfo(model)->GetColModel();
+	bool heli = CoopHeliModel(model) || CModelInfo::IsHeliModel(model);	// (VC's Maverick is a car with a heli's handling)
+	float wide = heli ? 13.0f : Max(2.5f, col->boundingBox.max.x - col->boundingBox.min.x + 0.8f);
+	bool boat = CModelInfo::IsBoatModel(model), onGround;
+	// the ground under it (a heli set down still hovered 5 m up)
+	float base = boat ? hv->GetPosition().z - hv->GetDistanceFromCentreOfMassToBaseOfModel()
+		: CWorld::FindGroundZFor3DCoord(hv->GetPosition().x,
+		hv->GetPosition().y, hv->GetPosition().z + 2.0f, &onGround);
+	// a heli on a roof pad has little flat roof round it: its corners too, and nearer
+	CVector dirs[8] = {
+		hv->GetRight(), -hv->GetRight(), -hv->GetForward(), hv->GetForward(),
+		(hv->GetRight() + hv->GetForward())*0.707f, (hv->GetForward() - hv->GetRight())*0.707f,
+		(hv->GetRight() - hv->GetForward())*0.707f, (-hv->GetRight() - hv->GetForward())*0.707f
+	};
+	CVector at;
+	int k, tries = heli ? 16 : 4;
+	for(k = 0; k < tries; k++){
+		at = hv->GetPosition()
+			+ dirs[k & 7]*(heli ? (k < 8 ? wide : 10.0f) : k < 2 ? wide : col->boundingBox.max.y - col->boundingBox.min.y + 1.0f);
+		bool found = false;
+		float gz;
+		if(boat) found = CWaterLevel::GetWaterLevel(at.x, at.y, at.z, &gz, false);
+		else gz = CWorld::FindGroundZFor3DCoord(at.x, at.y, at.z + 2.0f, &found);
+		CWorld::pIgnoreEntity = hv;	// the line starts inside the rider's own vehicle (an ice cream van's box stopped it)
+		bool clear = found && Abs(gz - base) < 1.5f
+			&& CWorld::GetIsLineOfSightClear(hv->GetPosition(), at, true, true, false, true, false, false, false);
+		CWorld::pIgnoreEntity = nil;
+		if(clear){
+			at.z = gz;
+			break;
+		}
+	}
+	if(k == tries){
+		// always on
+		if(!host.game.spareRef){
+			host.game.spareRef = -1;
+			printf("[COOP] mission vehicle %d: no room beside the player's (%d places tried)\n", model, tries);
+		}
+		return;
+	}
+	CVehicle *v = NewSpare(model);
+	at.z += v->GetDistanceFromCentreOfMassToBaseOfModel();
+	v->SetPosition(at);
+	v->SetHeading(hv->GetForward().Heading());
+	v->SetStatus(STATUS_ABANDONED);
+	v->bEngineOn = false;
+	v->m_nDoorLock = CARLOCK_UNLOCKED;
+	v->m_area = hv->m_area;	// an arena's
+	CWorld::Add(v);
+	host.game.spareRef = CPools::GetVehicleRef(v);
+	printf("[COOP] mission vehicle %d for the other player made at %.1f %.1f %.1f\n", model, at.x, at.y, at.z);	// always on
+}
+
+static void
+SpareVehicleDone(void)
+{
+	CVehicle *v = host.game.spareRef > 0 ? CPools::GetVehicle(host.game.spareRef) : nil;
+	host.game.spareRef = 0;
+	if(v && v->VehicleCreatedBy == MISSION_VEHICLE){
+		v->VehicleCreatedBy = RANDOM_VEHICLE;
+		printf("[COOP] the guest's mission vehicle left to the population\n");
+	}
+}
+
+// a second bike parked beside one the game parks, while linked, so both players ride from there: PCJ Playground's start (main.scm O4X4_1:
+// 507.4,-308.8, heading 176, the start box 504.4..510.4,-311.8..-305.8, no generator) and the four pizza scooter generators (main.scm $1831,
+// $1833, $1834, $1835: the pizza job's; $1834 only after it is won), 2 m to its right, else its left. Put there while that spot's generator runs and
+// both players are 50 m off or more (never popping in on screen); once ridden away it is any parked bike and the next goes there when the
+// spot is free again.
+static const struct { int model; float x, y, z, heading; int16 gen; const char *name; } parkSpots[] = {
+	{ MI_PCJ600, 507.4f, -308.8f, 10.8f, 176.0f, -1, "co-op playground PCJ" },
+	{ MI_PIZZABOY, -904.2f, 808.9f, 10.5f, 269.6f, 1831, "pizza scooter" },
+	{ MI_PIZZABOY, -1028.2f, 82.2f, 11.2f, 171.9f, 1833, "pizza scooter" },
+	{ MI_PIZZABOY, -350.8f, -534.9f, 11.4f, 86.5f, 1834, "pizza scooter" },
+	{ MI_PIZZABOY, 413.8f, 97.7f, 10.5f, 301.3f, 1835, "pizza scooter" },
+};
+
+static void
+ParkedBike(void)
+{
+	if(!isHost || !CCoop::IsHostLinked() || !proxy || !FindPlayerPed()) return;
+	for(int s = 0; s < (int)ARRAY_SIZE(parkSpots); s++){
+		float h = DEGTORAD(parkSpots[s].heading);
+		CVector gen(parkSpots[s].x, parkSpots[s].y, parkSpots[s].z), side(Cos(h)*2.0f, Sin(h)*2.0f, 0.0f);
+		int32 &ref = host.game.parkBikeRef[s];
+		CVehicle *v = ref ? CPools::GetVehicle(ref) : nil;
+		if(v){
+			if(v->pDriver || (v->GetPosition() - gen).MagnitudeSqr2D() > 4.5f*4.5f){
+				ref = 0;
+				printf("[COOP] the second %s was taken\n", parkSpots[s].name);
+			}
+			continue;
+		}
+		ref = 0;
+		if(parkSpots[s].gen >= 0){
+			int32 g = *CTheScripts::GetPointerToScriptVariable(parkSpots[s].gen*4);
+			// (switched off, or not made yet)
+			if(g < 0 || g >= NUM_CARGENS || CTheCarGenerators::CarGeneratorArray[g].GetUsesRemaining() == 0) continue;
+		}
+		float dh = (FindPlayerCoors() - gen).Magnitude(), dg = (proxy->GetPosition() - gen).Magnitude();
+		if(dh < 50.0f || dg < 50.0f || (dh > 200.0f && dg > 200.0f)) continue;
+		int model = parkSpots[s].model;
+		if(!CStreaming::HasModelLoaded(model)){
+			CStreaming::RequestModel(model, STREAMFLAGS_DEPENDENCY);
+			continue;
+		}
+		CVector at;
+		bool found = false;
+		// its right, else its left (the right of Pizza's at -904,809 is under the restaurant's roof)
+		for(int k = 0; k < 2 && !found; k++){
+			at = gen + (k ? -side : side);
+			at.z = CWorld::FindGroundZFor3DCoord(at.x, at.y, gen.z + 2.0f, &found);
+			found = found && Abs(at.z - gen.z) < 2.0f;
+		}
+		if(!found) continue;	// (no collision loaded there yet)
+		CPool<CVehicle,CAutomobile> *vp = CPools::GetVehiclePool();
+		bool taken = false;
+		for(int i = 0; i < vp->GetSize() && !taken; i++){
+			CVehicle *o = vp->GetSlot(i);
+			taken = o && (o->GetPosition() - at).MagnitudeSqr2D() < 1.2f*1.2f;	// (the generator's own bike stands 2 m off)
+		}
+		if(taken) continue;
+		CBike *b = new CBike(model, PARKED_VEHICLE);
+		b->bIsStanding = true;
+		b->bIsStatic = false;
+		b->bEngineOn = false;
+		b->bLightsOn = false;
+		at.z += b->GetDistanceFromCentreOfMassToBaseOfModel();
+		b->SetPosition(at);
+		b->SetOrientation(0.0f, 0.0f, h);
+		b->SetStatus(STATUS_ABANDONED);
+		b->m_nDoorLock = CARLOCK_UNLOCKED;
+		CWorld::Add(b);
+		ref = CPools::GetVehicleRef(b);
+		printf("[COOP] second %s parked at %.1f %.1f %.1f\n", parkSpots[s].name, at.x, at.y, at.z);	// always on
+	}
+}
+
+// the arenas (Hotring, Bloodring, Dirt Ring): the script warps the host into its car; the guest sits in the spare beside it (event 88, GuestRaceFrame)
+static void
+ArenaSeat(CRunningScript *m)
+{
+	bool arena = m && isHost && CCoop::IsHostLinked()
+		&& (strcasecmp(m->m_abScriptName, "OVALRNG") == 0 || strcasecmp(m->m_abScriptName, "MM") == 0
+			|| strcasecmp(m->m_abScriptName, "KICKST") == 0);
+	if(!arena){
+		host.game.seatSent = false;
+		return;
+	}
+	CVehicle *sv = host.game.spareRef > 0 ? CPools::GetVehicle(host.game.spareRef) : nil;
+	if(host.game.seatSent || !sv || sv->pDriver) return;
+	host.game.seatSent = true;
+	CCoop::CutEvent(CUT_ARENA_CAR, CGame::currArea, host.game.spareRef, 0, &sv->GetPosition());
+	// always on
+	printf("[COOP] arena %s: the guest is told to sit in car %d (area %d)\n", m->m_abScriptName, host.game.spareRef, CGame::currArea);
+}
+
+// Hotring (OVALRNG) for two: the script counts the host's laps and place; the guest's, in the spare car of the same model, are counted
+// here the way the script counts the host's: checkpoint k of the ten at $7507.. (3 floats each) is reached inside a 24 m box, the next index
+// wraps 9 -> 0 and a wrap is a lap; progress laps*100 + next index, a tie going to the one nearer its own next checkpoint. Its laps and place go to the
+// guest (event 89); the host's place counts the guest ahead of it, and the guest's win ends the race as won (OVALRNG at 14651, coop_sidejob_game.inc)
+static int32 &OvalVar(int n){ return *CTheScripts::GetPointerToScriptVariable(n*4); }
+static CVector
+OvalCheckpoint(int k)
+{
+	float *f = (float*)CTheScripts::GetPointerToScriptVariable((7507 + 3*((k + 10) % 10))*4);
+	return CVector(f[0], f[1], f[2]);
+}
+// car, progress
+static const int16 ovalOpponents[15][2] = {
+	{ 7007, 7009 }, { 7011, 7013 }, { 7015, 7017 }, { 7019, 7023 }, { 7025, 7029 }, { 7031, 7035 }, { 7037, 7041 },
+	{ 7043, 7047 }, { 7049, 7053 }, { 7055, 7059 }, { 7061, 7065 }, { 7067, 7071 }, { 7073, 7077 }, { 7079, 7083 }, { 7085, 7089 }
+};
+
+static int
+OvalGuestPlace(const CVector &at)
+{
+	CVector2D tgt = OvalCheckpoint(host.game.raceK - 1);
+	float mine = (CVector2D(at) - tgt).Magnitude();
+	int place = 1;
+	for(int i = 0; i < 15; i++){
+		int32 prog = OvalVar(ovalOpponents[i][1]);
+		CVehicle *v = CPools::GetVehiclePool()->GetAt(OvalVar(ovalOpponents[i][0]));
+		if(prog > host.game.raceProg) place++;
+		else if(prog == host.game.raceProg && v && v->GetStatus() != STATUS_WRECKED
+			&& (CVector2D(v->GetPosition()) - tgt).Magnitude() < mine)
+			place++;
+	}
+	int32 hp = OvalVar(6988)*100 + OvalVar(7436);
+	if(hp > host.game.raceProg || (hp == host.game.raceProg && (CVector2D(FindPlayerCoors()) - tgt).Magnitude() < mine)) place++;
+	return place;
+}
+
+static void
+HotringFrame(bool running)
+{
+	if(!running){
+		// always on
+		if(host.game.raceSentAt){
+			CCoop::CutEvent(CUT_HOTRING_RESULT, 0, 0, 0);
+			printf("[COOP] hotring: over for the guest\n");
+		}
+		host.game.raceOn = false;
+		host.game.raceSentAt = 0;
+		return;
+	}
+	CVehicle *mine = CPools::GetVehiclePool()->GetAt(OvalVar(7000));
+	CVehicle *gv = host.guestCurVeh >= 0 && host.guestCurSeat == 0 ? CPools::GetVehicle(host.guestCurVeh) : nil;
+	// the guest races only in a car like the host's
+	if(gv && (!mine || gv->GetModelIndex() != mine->GetModelIndex() || gv == mine)) gv = nil;
+	bool phase = OvalVar(6986) == 9;
+	if(phase && !host.game.raceOn){
+		host.game.raceOn = true;
+		host.game.raceK = OvalVar(7436);
+		host.game.raceLaps = OvalVar(6988);
+		host.game.raceFin = 0;
+		if(const char *t = TestEnv("COOP_OVALLAPS")) host.game.raceLaps = atoi(t);	// test: the guest's laps done at the start
+		CVector c = OvalCheckpoint(host.game.raceK - 1);
+		// always on
+		printf("[COOP] hotring: the race starts, the guest %s (laps %d, next checkpoint %d at %.1f %.1f %.1f)\n",
+			gv ? "races" : "is in no race car", host.game.raceLaps, host.game.raceK, c.x, c.y, c.z);
+	}else if(!phase) host.game.raceOn = false;
+	int place = 0;
+	if(host.game.raceOn){
+		CVector at = gv ? gv->GetPosition() : proxy ? proxy->GetPosition() : FindPlayerCoors();
+		if(gv && !host.game.raceFin){
+			CVector d = at - OvalCheckpoint(host.game.raceK - 1);
+			if(Abs(d.x) < 24.0f && Abs(d.y) < 24.0f && Abs(d.z) < 24.0f){
+				host.game.raceK = (host.game.raceK + 1) % 10;
+				// always on
+				if(host.game.raceK == 0){
+					host.game.raceLaps++;
+					printf("[COOP] hotring: the guest's lap %d done\n", host.game.raceLaps);
+				}
+				else if(coopAudit) printf("[COOP] hotring: the guest's checkpoint, next %d\n", host.game.raceK);
+			}
+		}
+		host.game.raceProg = host.game.raceLaps*100 + host.game.raceK;
+		host.game.raceHostGap = (CVector2D(at) - CVector2D(OvalCheckpoint(OvalVar(7436) - 1))).Magnitude();
+		place = host.game.raceFin ? host.game.raceFin : OvalGuestPlace(at);
+		// always on
+		if(!host.game.raceFin && host.game.raceLaps >= 12){
+			host.game.raceFin = place;
+			printf("[COOP] hotring: the guest finishes in place %d\n", place);
+		}
+	}
+	if(!gv && !host.game.raceOn && !host.game.raceSentAt) return;	// no guest race car yet: nothing to show it
+	int flags = (host.game.raceOn ? 1 : 0) | (mine && mine->bIsFrozen ? 2 : 0);
+	int laps = Min((int)host.game.raceLaps, 12);
+	uint32 now = NowMs();
+	if(host.game.raceSentAt && laps == host.game.raceSentLaps && place == host.game.raceSentPos && flags == host.game.raceSentFlags
+		&& (int32)(now - host.game.raceSentAt) < 1000)
+		return;
+	if(coopAudit || place != host.game.raceSentPos) printf("[COOP] hotring: the guest's lap %d place %d (flags %d)\n", laps, place, flags);
+	host.game.raceSentLaps = laps;
+	host.game.raceSentPos = place;
+	host.game.raceSentFlags = flags;
+	host.game.raceSentAt = now;
+	CCoop::CutEvent(CUT_HOTRING_RESULT, laps, place, flags);
+}
+
+// The police station is out of bounds past its lobby for anyone not in the cop uniform: the door script gives its player two stars there
+// (main.scm 113416: inside ($987), $313 0, not wearing "player6", outside the 5 m box round 392 -478.5 12.4). The guest runs no script and
+// walked the whole station unwanted: the host gives the guest's wanted level the same.
+static void
+StationWanted(void)
+{
+	if(!isHost || !CCoop::IsLinked() || !haveRemote || remote.area != AREA_POLICE_STATION || !host.sensor || !host.sensor->m_pWanted)
+		return;
+	if(*(int32*)&CTheScripts::ScriptSpace[313*4] != 0 || strncasecmp(remote.outfit, "player6", sizeof(remote.outfit)) == 0) return;
+	if(CCutsceneMgr::IsRunning()) return;
+	if(Abs(remote.pedPos[0] - 392.0f) < 5.0f && Abs(remote.pedPos[1] + 478.5f) < 5.0f && Abs(remote.pedPos[2] - 12.4f) < 5.0f) return;
+	if(host.sensor->m_pWanted->GetWantedLevel() >= 2) return;
+	CCoop::SensorWanted(SENSOR_WANTED_NODROP, 2);
+	// always on
+	printf("[COOP] police station: the guest is past the lobby out of uniform at %.1f %.1f %.1f: two stars\n",
+		remote.pedPos[0], remote.pedPos[1], remote.pedPos[2]);
+}
+
+static void
+HalfTimers(void)
+{
+	CRunningScript *m = nil;
+	for(CRunningScript *s = CTheScripts::pActiveScripts; s && !m; s = s->GetNext())
+		if(s->m_bIsMissionScript && s->m_nIp >= SIZE_MAIN_SCRIPT) m = s;
+	bool spareMission = false;
+	for(int i = 0; i < (int)ARRAY_SIZE(halfTimers); i++){
+		int32 &last = host.game.halfTimerLast[i];
+		if(!isHost || !CCoop::IsHostLinked() || !m || strcasecmp(m->m_abScriptName, halfTimers[i].script) != 0){
+			last = 0;
+			continue;
+		}
+		int32 *t = CTheScripts::GetPointerToScriptVariable(halfTimers[i].var*4);
+		if(*t > last && *t > halfTimers[i].full*3/4){
+			*t -= halfTimers[i].full/2;
+			int32 *k = halfTimers[i].fix ? (int32*)&CTheScripts::ScriptSpace[SIZE_MAIN_SCRIPT + halfTimers[i].fix] : nil;
+			if(k && *k == halfTimers[i].full) *k = halfTimers[i].full/2;
+			if(halfTimers[i].spare) SpareVehicle(halfTimers[i].spare);
+			// PCJ Playground's "You have ~1~ seconds" (T4X4_1A)
+			if(halfTimers[i].var == 1614){
+				int32 *secs = CTheScripts::GetPointerToScriptVariable(1609*4);
+				if(*secs == 120){
+					*secs = 60;
+					printf("[COOP] T4X4_1 briefing says %d seconds\n", *secs);
+				}
+			}
+			// always on
+			printf("[COOP] %s timer halved for co-op: %d ms%s\n",
+				halfTimers[i].script, *t,
+				k ? (*k == halfTimers[i].full/2 ? ", its best-time constant too" : ", its best-time constant NOT found") : "");
+		}
+		last = *t;
+		if(halfTimers[i].spare) spareMission = true;
+	}
+	for(int i = 0; i < (int)ARRAY_SIZE(oddJobVehicles) && m; i++){
+		if(!isHost || !CCoop::IsHostLinked() || strcasecmp(m->m_abScriptName, oddJobVehicles[i].script) != 0) continue;
+		spareMission = true;
+		CVehicle *v = CPools::GetVehiclePool()->GetAt(*CTheScripts::GetPointerToScriptVariable(oddJobVehicles[i].var*4));
+		if(v && v->pDriver && v->pDriver->IsPlayer()) SpareVehicle(v->GetModelIndex());
+	}
+	if(!spareMission && host.game.spareRef) SpareVehicleDone();
+	ArenaSeat(m);
+	HotringFrame(m && strcasecmp(m->m_abScriptName, "OVALRNG") == 0 && isHost && CCoop::IsHostLinked());
+}
+
+// briefings that write the full time out (no number to halve): the halved time while linked; texts reach the guest as the host's strings
+static const struct { const char *key, *from, *to; } halfTexts[] = {
+	{ "ASM3_12", "9 MINUTES", "4 1/2 MINUTES" },	// Autocide
+	{ "PRO1_13", "five minutes", "two and a half minutes" },	// Shakedown
+	{ "TEX3_7", "7 minutes", "3 1/2 minutes" },	// Demolition Man (RcBombs)
+};
+wchar *
+CoopHalfText(const char *key, wchar *text)
+{
+	if(!text || !CCoop::IsHostLinked()) return text;
+	for(int i = 0; i < (int)ARRAY_SIZE(halfTexts); i++){
+		if(strcmp(key, halfTexts[i].key) != 0) continue;
+		static wchar out[ARRAY_SIZE(halfTexts)][160];
+		const char *from = halfTexts[i].from, *to = halfTexts[i].to;
+		int fl = strlen(from), o = 0;
+		for(wchar *c = text; *c && o < 150; ){
+			int k = 0;
+			while(k < fl && c[k] == (wchar)from[k]) k++;
+			if(k == fl){
+				for(const char *t = to; *t && o < 150; t++) out[i][o++] = *t;
+				c += fl;
+			}
+			else out[i][o++] = *c++;
+		}
+		out[i][o] = 0;
+		printf("[COOP] briefing %s says %s\n", key, to);	// always on
+		return out[i];
+	}
+	return text;
+}
+
+// The pillion's free aim (co-op only: vanilla gives the rider behind nothing). Held right mouse button or fire: the camera is the
+// mouse car camera (GunnerCam), the gun follows its crosshair through the aim IK (CPed::AimGun, torso and arm) while the seat's
+// ride anim keeps the legs; the aim turns at most 135 degrees off the bike's nose, the IK's own limits keep the torso's twist natural.
+// The aim is at what the crosshair is on; SeatAimArm turns the torso and arm on until the barrel points there, and shots fly along the
+// barrel (PillionShotTarget), past the bike; the other game's avatar copies the aim
+// and shots as on foot (COOP_ACT_AIM, GameAvatarSeatAim).
+static CBike *
+PillionBike(CPed *p)
+{
+	if(!p || !p->bInVehicle || p->m_nPedState != PED_DRIVING || !p->m_rwObject) return nil;
+	CVehicle *v = p->m_pMyVehicle;
+	return v && v->IsBike() && v->pPassengers[0] == p ? (CBike*)v : nil;
+}
+
+static bool
+PillionArmed(CPed *p)
+{
+	return CWeaponInfo::GetWeaponInfo(p->GetWeapon()->m_eWeaponType)->m_nWeaponSlot == WEAPONSLOT_SUBMACHINEGUN;
+}
+
+#define PILLION_ARC DEGTORAD(135.0f)
+
+static const AnimationId pillionPoses[3] = { ANIM_BIKE_DRIVEBY_LHS, ANIM_BIKE_DRIVEBY_FORWARD, ANIM_BIKE_DRIVEBY_RHS };
+static const float pillionPoseTurn[3] = { DEGTORAD(90.0f), 0.0f, DEGTORAD(-90.0f) };	// how far each pose turns the gun off the nose
+
+static int
+PillionPoseNow(CPed *p)
+{
+	for(int i = 0; i < 3; i++)
+		if(CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation(p->GetClump(), pillionPoses[i]))
+			if(a->blendDelta >= 0.0f) return i;
+	return -1;
+}
+
+// The bike drive-by pose (a partial anim: the upper body, over the seat's ride anim) for the side aimed at, with some hysteresis;
+// -1: none. Returns the pose's anim, nil while off
+static CAnimBlendAssociation *
+PillionPose(CPed *p, float rel, bool on)
+{
+	int cur = PillionPoseNow(p), want = -1;
+	if(on){
+		float edge = DEGTORAD(45.0f), slack = cur == 0 || cur == 2 ? DEGTORAD(-5.0f) : DEGTORAD(5.0f);
+		want = rel > edge + slack ? 0 : rel < -(edge + slack) ? 2 : 1;
+	}
+	CAnimBlendAssociation *got = nil;
+	// the arm IK measures from it (PointGunInDirectionUsingArm): a seated avatar's was stale, its gun pointed at the sky
+	if(on) p->m_fRotationCur = p->m_fRotationDest = p->m_pMyVehicle->GetForward().Heading();
+	for(int i = 0; i < 3; i++){
+		CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation(p->GetClump(), pillionPoses[i]);
+		if(i == want){
+			if(!a || a->blendDelta < 0.0f)
+				a = CAnimManager::AddAnimation(p->GetClump(), ((CBike*)p->m_pMyVehicle)->m_bikeAnimType, pillionPoses[i]);
+			got = a;
+		}else if(a)
+			a->blendDelta = -1000.0f;
+	}
+	return got;
+}
+
+// The gun's muzzle and the way its barrel points, as last drawn: the fire offset lies along the right hand's x axis
+static void
+PillionBarrel(CPed *p, CVector &muzzle, CVector &dir)
+{
+	CVector off = CWeaponInfo::GetWeaponInfo(p->GetWeapon()->m_eWeaponType)->m_vecFireOffset;
+	CVector back = off - CVector(0.3f, 0.0f, 0.0f);
+	muzzle = off;
+	p->TransformToNode(muzzle, PED_HANDR);
+	p->TransformToNode(back, PED_HANDR);
+	dir = muzzle - back;
+	dir.Normalise();
+}
+
+// The aim's direction (yaw, pitch down positive)
+static CVector
+AimDir(float yaw, float pitch)
+{
+	return CVector(-Sin(yaw)*Cos(pitch), Cos(yaw)*Cos(pitch), -Sin(pitch));
+}
+
+// The IK's angles (CPed::AimGun) less the drive-by pose's own turn; the aim itself is kept for SeatAimArm
+void
+GameSeatAim(CPed *p, float &yaw, float &pitch)
+{
+	if(!PillionBike(p)) return;
+	int i = PillionPoseNow(p);
+	if(i < 0) return;
+	CVector t = AimDir(yaw, pitch);
+	float *want = coopLink.game.aimWant[CCoop::IsProxy(p) ? 1 : 0];
+	want[0] = t.x;
+	want[1] = t.y;
+	want[2] = t.z;
+	yaw -= pillionPoseTurn[i];
+}
+
+// A turn about a world axis c, added to a bone's held turn (RtQuat) in that bone's own frame (m: its matrix as last drawn); at most lim
+static void
+TurnInFrame(RtQuat *fix, RwMatrix *m, const CVector &c, float deg, float lim)
+{
+	CVector r(m->right.x, m->right.y, m->right.z), u(m->up.x, m->up.y, m->up.z), f(m->at.x, m->at.y, m->at.z);
+	CVector l(DotProduct(c, r)/r.Magnitude(), DotProduct(c, u)/u.Magnitude(), DotProduct(c, f)/f.Magnitude());
+	l.Normalise();
+	RwV3d ax = { l.x, l.y, l.z };
+	RtQuat was = *fix;
+	RtQuatRotate(fix, &ax, deg, rwCOMBINEPRECONCAT);
+	if(fix->real < Cos(DEGTORAD(lim/2.0f))) *fix = was;
+}
+
+static void
+ApplyTurn(RtQuat *fix, RpHAnimStdInterpFrame *bone)
+{
+	float sn = Sqrt(fix->imag.x*fix->imag.x + fix->imag.y*fix->imag.y + fix->imag.z*fix->imag.z);
+	if(sn < 1.0e-4f) return;
+	RwV3d ax = { fix->imag.x/sn, fix->imag.y/sn, fix->imag.z/sn };
+	RtQuatRotate(&bone->q, &ax, RADTODEG(2.0f*Atan2(sn, fix->real)), rwCOMBINEPRECONCAT);
+}
+
+static float TurnDeg(const RtQuat *q) { return RADTODEG(2.0f*Acos(Min(Abs(q->real), 1.0f))); }
+
+// After the IK: its arm pitch only rolls a gun held out sideways, so the torso and the arm at the shoulder turn on until the barrel
+// (as last drawn) points along the aim: half the remaining angle each frame, two fifths of it the torso's, each held as a turn in
+// the bone's own frame
+void
+GameSeatAimArm(CPed *p)
+{
+	if(!PillionBike(p)) return;
+	int i = PillionPoseNow(p);
+	if(i < 0) return;
+	int k = CCoop::IsProxy(p) ? 1 : 0;
+	RtQuat *arm = (RtQuat*)coopLink.game.armFix[k], *torso = (RtQuat*)coopLink.game.torsoFix[k];
+	CAnimBlendAssociation *pose = RpAnimBlendClumpGetAssociation(p->GetClump(), pillionPoses[i]);
+	if(pose && !pose->IsRunning()){
+		RpHAnimHierarchy *hier = GetAnimHierarchyFromSkinClump(p->GetClump());
+		RwMatrix *mats = RpHAnimHierarchyGetMatrixArray(hier);
+		CVector m, d, t(coopLink.game.aimWant[k][0], coopLink.game.aimWant[k][1], coopLink.game.aimWant[k][2]);
+		PillionBarrel(p, m, d);
+		CVector c = CrossProduct(d, t);
+		float off = RADTODEG(Atan2(c.Magnitude(), DotProduct(d, t)));
+		if(c.Magnitude() > 1.0e-4f){
+			TurnInFrame(torso, &mats[RpHAnimIDGetIndex(hier, p->m_pFrames[PED_MID]->nodeID)], c, 0.2f*off, 25.0f);
+			TurnInFrame(arm, &mats[RpHAnimIDGetIndex(hier, p->m_pFrames[PED_UPPERARMR]->nodeID)], c, 0.3f*off, 60.0f);
+		}
+		int &good = coopLink.game.aimGood[k];
+		if(off < 2.0f){
+			if(++good == 10)
+				printf("[COOP] pillion gun lines up with the aim (%s): %.1f degrees off, the torso turned %.0f degrees, the arm %.0f\n",
+					k ? "avatar" : "local", off, TurnDeg(torso), TurnDeg(arm));
+		}else if(good < 10)
+			good = 0;
+	}
+	ApplyTurn(torso, p->m_pFrames[PED_MID]->hanimFrame);
+	ApplyTurn(arm, p->m_pFrames[PED_UPPERARMR]->hanimFrame);
+}
+
+// a new aim starts uncorrected
+static void
+PillionAimStart(int k)
+{
+	float *f = coopLink.game.armFix[k], *g = coopLink.game.torsoFix[k];
+	f[0] = f[1] = f[2] = g[0] = g[1] = g[2] = 0.0f;
+	f[3] = g[3] = 1.0f;
+	coopLink.game.aimGood[k] = 0;
+}
+
+// the pillion rider: the point its gun aims at, the crosshair's (or COOP_PILLIONAIM's angle off the bike's nose) from beside the rider
+static CVector
+PillionTarget(CBike *b, const CVector &hand, float nose, const char *test, float range)
+{
+	CVector at;
+	if(test && strcmp(test, "cam") != 0){
+		float a = nose + DEGTORAD(atof(test));
+		at = hand + CVector(-Sin(a), Cos(a), -0.05f)*50.0f;
+	}else{
+		// the ray through the crosshair (as CCamera::Find3rdPersonCamTargetVector, at the pillion's spot), from beside the rider
+		CCam &cam = TheCamera.Cams[TheCamera.ActiveCam];
+		float ax = DEGTORAD((COOP_PILLION_CHAIR_X - 0.5f)*1.8f*0.5f*cam.FOV*CDraw::GetAspectRatio()),
+			ay = DEGTORAD((0.5f - COOP_PILLION_CHAIR_Y)*1.8f*0.5f*cam.FOV);
+		CVector ray = cam.Front + cam.Up*Tan(ay) + CrossProduct(cam.Front, cam.Up)*Tan(ax);
+		ray.Normalise();
+		CVector src = cam.Source + DotProduct(hand - cam.Source, ray)*ray;
+		at = src + ray*range;
+		CColPoint cp;
+		CEntity *hit = nil;
+		CWorld::pIgnoreEntity = b;	// what the crosshair is on (riders are not in the line test)
+		if(CWorld::ProcessLineOfSight(src, at, cp, hit, true, true, true, true, true, false, false, true))
+			at = cp.point;
+		CWorld::pIgnoreEntity = nil;
+	}
+	return at;
+}
+
+// the pillion rider, audit: its aim and the barrel's against the bike's nose, and its gun's state, once a second
+static void
+AuditPillionAim(CPlayerPed *me, CWeapon *w, float rel, const CVector &barrel, float nose, bool fire)
+{
+	static uint32 said;
+	if(CoopEvery(said, 1000)){
+		printf("[COOP] pillion aim %.0f pitch %.0f (barrel %.0f pitch %.0f), fire %d, weapon %d state %d clip %d timer %d\n",
+			RADTODEG(rel), RADTODEG(me->m_fFPSMoveHeading),
+			RADTODEG(CGeneral::LimitRadianAngle(CGeneral::GetRadianAngleBetweenPoints(barrel.x, barrel.y, 0.0f, 0.0f) - nose)),
+			RADTODEG(Atan2(-barrel.z, barrel.Magnitude2D())), (int)fire, w->m_eWeaponType, w->m_eWeaponState, w->m_nAmmoInClip,
+			(int)(w->m_nTimer - CTimer::GetTimeInMilliseconds()));
+	}
+}
+
+// the pillion rider fires once its gun is up, at the bike drive-by's rate; an emptied clip reloads as long as on foot
+static void
+FirePillionGun(CPlayerPed *me, CBike *b, CWeapon *w, CWeaponInfo *info, CVector *hand)
+{
+	CWorld::pIgnoreEntity = b;	// its own bike under the gun
+	w->Fire(me, hand);
+	CWorld::pIgnoreEntity = nil;
+	// the bike drive-by's rate (CBike::DoDriveByShootings): VC 1.0's Fire leaves the timer at now for a player's gun, and the pillion
+	// fired every frame
+	if(w->m_eWeaponState != WEAPONSTATE_RELOADING) w->m_nTimer = Max(w->m_nTimer, CTimer::GetTimeInMilliseconds() + 70);
+	// that emptied the clip: the reload takes as long as on foot (its anim's length), not the weapon data's half second
+	if(w->m_eWeaponState == WEAPONSTATE_RELOADING){
+		CAnimBlendAssociation *ra = CPed::GetReloadAnim(info) ? CAnimManager::GetAnimAssociation(info->m_AnimToPlay,
+			CPed::GetReloadAnim(info)) : nil;
+		uint32 ms = ra ? (uint32)(ra->hierarchy->totalLength*1000.0f) : 0;
+		if(ms < (uint32)info->m_nReload) ms = Max((uint32)info->m_nReload, 1000u);
+		w->m_nTimer = CTimer::GetTimeInMilliseconds() + ms;
+		printf("[COOP] pillion reloads for %u ms\n", ms);
+	}
+}
+
+static void
+PillionAim(void)
+{
+	CPlayerPed *me = FindPlayerPed();
+	CBike *b = PillionBike(me);
+	bool &on = coopLink.game.pillionAims;
+	CPad *pad = CPad::GetPad(0);
+	// degrees off the bike's nose, left positive, or "cam": the crosshair's; held aimed (and firing with COOP_PILLIONFIRE)
+	const char *test = TestEnv("COOP_PILLIONAIM");
+	bool ok = coopState == COOP_LINKED && b && PillionArmed(me) && !pad->ArePlayerControlsDisabled();
+	bool fire = ok && (pad->GetCarGunFired() || TestEnv("COOP_PILLIONFIRE"));
+	if(!ok || !(pad->NewMouseControllerState.RMB || fire || test)){
+		if(on){
+			if(me){
+				me->ClearAimFlag();
+				if(PillionBike(me)) PillionPose(me, 0.0f, false);
+			}
+			printf("[COOP] pillion aim off\n");
+		}
+		on = false;
+		return;
+	}
+	CWeapon *w = me->GetWeapon();
+	CWeaponInfo *info = CWeaponInfo::GetWeaponInfo(w->m_eWeaponType);
+	CVector hand, barrel;
+	PillionBarrel(me, hand, barrel);
+	CVector at;
+	float nose = b->GetForward().Heading();
+	at = PillionTarget(b, hand, nose, test, info->m_fRange);
+	CVector d = at - hand;
+	float rel = CGeneral::LimitRadianAngle(CGeneral::GetRadianAngleBetweenPoints(d.x, d.y, 0.0f, 0.0f) - nose);
+	if(Abs(rel) > PILLION_ARC){	// behind the rider: aimed and shot at the arc's edge
+		float a = nose + (rel > 0.0f ? PILLION_ARC : -PILLION_ARC);
+		float flat = d.Magnitude2D();
+		d = CVector(-Sin(a)*flat, Cos(a)*flat, d.z);
+		at = hand + d;
+		rel = rel > 0.0f ? PILLION_ARC : -PILLION_ARC;
+	}
+	coopLink.game.pillionAt[0] = at.x;
+	coopLink.game.pillionAt[1] = at.y;
+	coopLink.game.pillionAt[2] = at.z;
+	if(!on){
+		printf("[COOP] pillion aim on: %.0f degrees off the nose of %d\n", RADTODEG(rel), HandleOfVehicle(b));
+		PillionAimStart(0);
+	}
+	on = true;
+	CAnimBlendAssociation *pose = PillionPose(me, rel, true);
+	me->SetAimFlag(nose + rel);
+	me->m_fFPSMoveHeading = Atan2(-d.z, d.Magnitude2D());	// down positive, as Find3rdPersonQuickAimPitch
+	w->Update(me->m_audioEntityId, nil);
+	if(coopAudit) AuditPillionAim(me, w, rel, barrel, nose, fire);
+	// once the gun is up (as CBike::DoDriveByShootings)
+	if(fire && pose && !pose->IsRunning() && CTimer::GetTimeInMilliseconds() > w->m_nTimer)
+		FirePillionGun(me, b, w, info, &hand);
+}
+
+bool GamePillionAiming(void) { return coopLink.game.pillionAims && PillionBike(FindPlayerPed()); }
+bool
+GamePillionCam(void)
+{
+	return coopState == COOP_LINKED && PillionBike(FindPlayerPed()) && PillionArmed(FindPlayerPed());
+}
+bool GameSeatAims(CPed *p) { return coopLink.game.pillionAims && PillionBike(p); }
+
+bool
+GamePillionShotTarget(CEntity *shooter, const CVector &from, CVector &target, float range)
+{
+	if(shooter != FindPlayerPed() || !GamePillionAiming()) return false;
+	CVector m, d;
+	// where the gun points: the IK keeps it on the crosshair (SeatAim), a fast turn of the mouse sprays as the gun swings
+	PillionBarrel((CPed*)shooter, m, d);
+	target = from + d*range;
+	return true;
+}
+
+// AvatarDriveBy: the other player rides pillion here: its gun follows its aim (sent as on foot), the legs keep the ride anim
+bool
+GameAvatarRiderDriveBy(void)
+{	// the other player rides a bike and plays one of its drive-by anims (they come with its anim set): the gun in hand and its shots
+	if(!proxy->m_pMyVehicle->IsBike() || proxy->m_pMyVehicle->pDriver != proxy || !haveRemote) return false;
+	for(int i = 0; i < Min((int)remote.numAnims, COOP_MAX_ANIMS); i++)
+		if(remote.anims[i].id >= ANIM_BIKE_DRIVEBY_LHS && remote.anims[i].id <= ANIM_BIKE_DRIVEBY_FORWARD) return true;
+	return false;
+}
+
+bool
+GameAvatarSeatAim(void)
+{
+	if(!PillionBike(proxy)) return false;
+	bool on = haveRemote && (remote.act & COOP_ACT_AIM) && PillionArmed(proxy);
+	if(on && !proxy->bIsAimingGun) PillionAimStart(1);
+	PillionPose(proxy, CGeneral::LimitRadianAngle(remote.aimYaw - proxy->m_pMyVehicle->GetForward().Heading()), on);
+	int mi = PillionArmed(proxy) ? CWeaponInfo::GetWeaponInfo(proxy->GetWeapon()->m_eWeaponType)->m_nModelId : -1;
+	// the gun in hand, as its player holds it: sitting down took it away (RemoveWeaponWhenEnteringVehicle keeps it for players only)
+	if(mi > 0 && !proxy->m_pWeaponModel && CStreaming::HasModelLoaded(mi)){
+		proxy->AddWeaponModel(mi);
+		printf("[COOP] the pillion avatar holds its gun (model %d)\n", mi);
+	}
+	if(on)
+		proxy->SetAimFlag(remote.aimYaw);
+	else if(proxy->bIsAimingGun)
+		proxy->ClearAimFlag();
+	return true;
+}
+
+// The stunt bonuses (main.scm polls GET_WHEELIE_STATS of player 0: two wheels in a car, a bike's wheelie and stoppie). The engine counts
+// each player's in its own game (CPlayerInfo::Process); the guest's results go to the host as a reliable event and the script reads them
+// when the host's own are empty, so the guest's stunt pays the shared wallet and shows its bonus text on the guest's screen.
+static void
+GuestStuntFrame(void)
+{
+	if(isHost || coopState != COOP_LINKED || !guest.guestActive) return;
+	CPlayerInfo &pi = CWorld::Players[CWorld::PlayerInFocus];
+	if(!pi.m_nLastTimeCarSpentOnTwoWheels && !pi.m_nLastTimeSpentOnWheelie && !pi.m_nLastTimeSpentOnStoppie) return;
+	CoopEvent e = {};
+	e.kind = EV_GAME;
+	e.game.what = EVG_STUNTS;
+	e.game.i[0] = pi.m_nLastTimeCarSpentOnTwoWheels;
+	e.game.f[0] = pi.m_nLastDistanceCarTravelledOnTwoWheels;
+	e.game.i[1] = pi.m_nLastTimeSpentOnWheelie;
+	e.game.f[1] = pi.m_nLastDistanceTravelledOnWheelie;
+	e.game.i[2] = pi.m_nLastTimeSpentOnStoppie;
+	e.game.f[2] = pi.m_nLastDistanceTravelledOnStoppie;
+	QueueEvent(e);
+	printf("[COOP] my stunt goes to the host: two wheels %d ms, wheelie %d ms, stoppie %d ms\n", e.game.i[0], e.game.i[1], e.game.i[2]);
+	pi.m_nLastTimeCarSpentOnTwoWheels = pi.m_nLastTimeSpentOnWheelie = pi.m_nLastTimeSpentOnStoppie = 0;	// as the script's read does
+}
+
+// Host: the gun of a vehicle no player drives fired (FIRE_HUNTER_GUN, an AI Predator, a police heli). The players' own vehicle guns
+// travel as a counter in the state packet; these have no packet of their own, so each goes as an event, at most one per vehicle every
+// 150 ms carrying the rounds since. The guest draws them on its copy: trace and sound, no damage (the host's hits arrive as hits).
+void
+CCoop::VehGunFired(CVehicle *v, int kind, const CVector *to)
+{
+	if(!isHost || coopState != COOP_LINKED || !v) return;
+	if(v->pDriver && (v->pDriver->IsPlayer() || IsProxyEntity(v->pDriver))) return;	// a player's: the state packet's counter
+	auto &held = coopLink.game.vehGun;
+	int &next = coopLink.game.vehGunNext;
+	int32 id = CPools::GetVehicleRef(v);
+	uint32 now = NowMs();
+	int k = -1;
+	for(int i = 0; i < 4; i++) if(held[i].veh == id) k = i;
+	if(k < 0){
+		k = next;
+		next = (next + 1) % 4;
+		held[k].veh = id;
+		held[k].at = 0;
+		held[k].n = 0;
+	}
+	held[k].n++;
+	if(held[k].at && (int32)(now - held[k].at) < 150) return;
+	CoopEvent e = {};
+	e.kind = EV_GAME;
+	e.game.what = EVG_VEHGUN;
+	e.game.i[0] = id;
+	e.game.i[1] = kind;
+	e.game.i[2] = Min((int)held[k].n, 3);
+	if(to){
+		e.game.f[0] = to->x;
+		e.game.f[1] = to->y;
+		e.game.f[2] = to->z;
+	}
+	QueueEvent(e);
+	static uint32 said;
+	if(coopAudit && CoopEveryAt(now, said, 1000)){
+		printf("[COOP] vehicle %d (model %d) nobody plays fired its gun (kind %d): sent\n", id, v->GetModelIndex(), kind);
+	}
+	held[k].at = now;
+	held[k].n = 0;
+}
+
+static void
+ShowVehGun(const EvGame &g)
+{
+	MirrorVeh *m = FindMirrorVehById(g.i[0]);
+	CVehicle *v = m ? m->veh : nil;
+	if(!v){
+		if(coopAudit) printf("[COOP] gun of vehicle %d not shown: no copy\n", g.i[0]);
+		return;
+	}
+	int n = Max(1, Min(g.i[2], 3));
+	if(g.i[1] == 0){
+		CVector src = v->GetMatrix() * vecHunterGunPos, dst = src + v->GetForward()*80.0f;
+		CBulletTraces::AddTrace(&src, &dst, WEAPONTYPE_HELICANNON, v);
+		CWeapon gun(WEAPONTYPE_M4, 1);
+		gun.AddGunshell(v, src, CVector2D(0.0f, 0.1f), 0.025f);
+	}else if(g.i[1] == 1){
+		CVector fwd(v->GetForward().x, v->GetForward().y, 0.0f);
+		if(fwd.MagnitudeSqr() < 0.01f) fwd = CVector(0.0f, 1.0f, 0.0f);
+		fwd.Normalise();
+		for(int i = 0; i < n; i++) for(int side = -1; side <= 1; side += 2){
+			CVector src = v->GetMatrix() * CVector(2.0f*side, 2.5f, 1.0f);
+			GameAddTrace(src, src + fwd*60.0f);
+		}
+	}else{
+		CVector to(g.f[0], g.f[1], g.f[2]), d = to - v->GetPosition();
+		if(d.MagnitudeSqr() < 0.01f) return;
+		d.Normalise();
+		GameAddTrace(v->GetPosition() + d*3.0f, to);
+	}
+	DMAudio.PlayOneShot(v->m_audioEntityId, SOUND_WEAPON_SHOT_FIRED, 0.0f);
+	static uint32 said;
+	// always on
+	if(CoopEvery(said, 1000)){
+		printf("[COOP] the host's vehicle %d (model %d) fired its gun (kind %d, %d rounds): shown on its copy\n",
+			g.i[0], v->GetModelIndex(), g.i[1], n);
+	}
+}
+
+
+void
+GameEvent(const EvGame &g)
+{
+	if(CoopCheatEvent(g)) return;
+	if(g.what == EVG_VEHGUN){
+		if(!isHost) ShowVehGun(g);
+		return;
+	}
+	if(g.what == EVG_STUNTS && isHost){
+		for(int k = 0; k < 3; k++){
+			host.game.stuntT[k] = g.i[k];
+			host.game.stuntD[k] = g.f[k];
+		}
+		printf("[COOP] the guest's stunt: two wheels %d ms, wheelie %d ms, stoppie %d ms\n", g.i[0], g.i[1], g.i[2]);
+	}
+}
+
+// A prostitute comes to a car its player's own ProcessControl picked, talks through its window, gets in beside a player driver and then works
+// on PlayerInFocus (money, health, m_pHooker). On the host the guest's driver is the civilian avatar, so nothing of it ran for the guest. The
+// guest's game takes the ped over instead: every step then runs where the player she goes to is the real one.
+bool
+GameGuestSolicit(CPed *p)
+{
+	if(!CCoop::IsGuest()) return false;
+	MirrorPed *m = FindMirrorPed(p);
+	if(!m || m->owned) return false;
+	static uint32 asked;
+	if(asked && (int32)(NowMs() - asked) < 2000) return true;
+	asked = NowMs();
+	if(RequestOwn(m)){
+		m->autoOwned = 0;
+		// a copy is made a plain civilian: the seat, the money and the health go by her type
+		p->m_nPedType = PEDTYPE_PROSTITUTE;
+		guest.game.hooker = CPools::GetPedRef(p);
+		printf("[COOP] a prostitute (ped %d) near my car is the host's: taken over so she can come to me\n", m->id);
+	}
+	return true;
+}
+
+static void
+HookerAudit(void)
+{
+	if(!coopAudit || !CCoop::IsGuest() || !guest.game.hooker) return;
+	static uint32 said;
+	if(said && (int32)(NowMs() - said) < 2000) return;
+	said = NowMs();
+	CPed *p = CPools::GetPed(guest.game.hooker);
+	if(!p){
+		guest.game.hooker = 0;
+		return;
+	}
+	MirrorPed *m = FindMirrorPed(p);
+	printf("[COOP] the prostitute I took: state %d objective %d (car %d) owned %d in vehicle %d door %d, %.1f m from me, my money %d, timer %d ms, made by %d\n",
+		(int)p->m_nPedState, (int)p->m_objective, p->m_carInObjective ? 1 : 0, m ? (int)m->owned : -1, (int)p->bInVehicle,
+		(int)p->m_vehDoor, (p->GetPosition() - FindPlayerCoors()).Magnitude(), CWorld::Players[CWorld::PlayerInFocus].m_nMoney,
+		(int)(p->m_objectiveTimer - CTimer::GetTimeInMilliseconds()), (int)p->CharCreatedBy);
+}
+
+void
+GameGuestStunt(int32 *p)
+{
+	if(!isHost || coopState != COOP_LINKED) return;
+	// the host's own stunt this call: its bonus text is the host's
+	if(p[0] || p[2] || p[4]){
+		CCoop::ScriptCar(CCoop::runningScript, 0);
+		return;
+	}
+	if(!host.game.stuntT[0] && !host.game.stuntT[1] && !host.game.stuntT[2]) return;
+	CCoop::ScriptCar(CCoop::runningScript, 1);	// the guest's: its bonus text goes to the guest alone (TextForScript), as the jumper's
+	for(int k = 0; k < 3; k++){
+		p[2*k] = host.game.stuntT[k];
+		*(float*)&p[2*k + 1] = host.game.stuntD[k];
+		host.game.stuntT[k] = 0;
+	}
+	printf("[COOP] script reads the guest's stunt: %d %d %d ms\n", p[0], p[2], p[4]);
+}
+
+static void AreaLog(void);
+static void CopLog(void);
+// CCoop::Process, first: the riders as the last frame drew them; a call's voice where its answerer stands; Malibu's crowd for a guest
+// inside
+void
+GameFrameStart(void)
+{
+	AreaLog();
+	CopLog();
+	GuestStuntFrame();
+	BikeRiderAudit();
+	CellFrame();
+	MirrorPhones();
+	MirrorRopes();
+	HookerAudit();
+	ClubFrame();
+	HalfTimers();
+	StationWanted();
+	ParkedBike();
+	PillionAim();
+}
+
+// A fallen bike is lifted by its own physics while bIsBeingPickedUp (CPed::EnterCar sets it 0.47 s into the pick-up/pull-up anim, the jump-on
+// sets it at once). The avatar does no engine entry, so on the host the bike the guest picked up would lie on the ground through the guest's
+// anims and its mirror on the guest with it, until the guest sat and the bike snapped upright. The host lifts
+// it when the avatar's anims do, and lets go once the avatar sits (as the engine does when its ped has got on).
+static void
+AvatarLiftsBike(void)
+{
+	if(!isHost || !proxy || proxy->bInVehicle || !proxy->m_rwObject) return;	// undressed (no model): no clump
+	CAnimBlendAssociation *a = nil;
+	static const int lifts[] = { ANIM_STD_BIKE_PICKUP_LHS, ANIM_STD_BIKE_PICKUP_RHS, ANIM_STD_BIKE_PULLUP_LHS, ANIM_STD_BIKE_PULLUP_RHS },
+		jumps[] = { ANIM_BIKE_JUMPON_LHS, ANIM_BIKE_JUMPON_RHS };
+	for(int id : lifts)
+		if((a = RpAnimBlendClumpGetAssociation(proxy->GetClump(), id)) && a->currentTime > 0.4667f) break; else a = nil;
+	if(!a) for(int id : jumps) if((a = RpAnimBlendClumpGetAssociation(proxy->GetClump(), id))) break;
+	if(!a) return;
+	CBike *best = nil;
+	float bd = 3.0f;
+	for(int i = 0; i < CPools::GetVehiclePool()->GetSize(); i++){
+		CVehicle *v = CPools::GetVehiclePool()->GetSlot(i);
+		if(!v || !v->IsBike() || v->pDriver || v->GetStatus() != STATUS_ABANDONED) continue;
+		float d = (v->GetPosition() - proxy->GetPosition()).Magnitude();
+		if(d < bd){
+			bd = d;
+			best = (CBike*)v;
+		}
+	}
+	if(!best || best->bIsBeingPickedUp) return;
+	best->bIsBeingPickedUp = true;	// the engine clears it once the guest's copy runs as its car (STATUS_PLAYER/PHYSICS) or the rider is on
+	// always on
+	printf("[COOP] the avatar lifts bike %d (anim %d at %.2f, up.z %.2f)\n",
+		HandleOfVehicle(best), a->animId, a->currentTime, best->GetUp().z);
+}
+
+static void TagPedAreas(void);
+void
+GameAfterPlacing(void)	// CCoop::PostWorld, after the avatar is placed: the bikes' riders in the lean the placing gave
+{
+	TagPedAreas();
+	if(proxy) proxy->m_area = AREA_MAIN_MAP;	// (UpdateProxy hides it by its player's area)
+	AvatarLiftsBike();
+	AvatarPhone();
+	AvatarChainsaw();
+	AvatarMinigun();
+	ReseatBikeRiders(FindPlayerVehicle());
+	if(proxy && proxy->bInVehicle && proxy->m_pMyVehicle != FindPlayerVehicle()) ReseatBikeRiders(proxy->m_pMyVehicle);
+}
+
+void GameIntroEnded(void) {}
+
+// the on/off cheats the other player copies (EV_GAME 150, SendCheatSwitches): the five both games have (VC's other switches, hover, nitro and
+// bCheat4..10, are still flipped by the replay alone)
+extern bool gbFastTime;
+uint32
+GameCheatSwitches(void)
+{
+	return (gbFastTime ? 1 : 0) | (CVehicle::bWheelsOnlyCheat ? 2 : 0) | (CVehicle::bAllDodosCheat ? 4 : 0) | (CVehicle::bCheat3 ? 8 : 0)
+		| (CPed::bNastyLimbsCheat ? 16 : 0);
+}
+void
+GameSetCheatSwitches(uint32 b)
+{
+	gbFastTime = (b & 1) != 0;
+	CVehicle::bWheelsOnlyCheat = (b & 2) != 0;
+	CVehicle::bAllDodosCheat = (b & 4) != 0;
+	CVehicle::bCheat3 = (b & 8) != 0;
+	CPed::bNastyLimbsCheat = (b & 16) != 0;
+}
+
+// a script moved the host beside the guest, who is in an interior while the host is not: the host takes that area. The Shootist's
+// range is reached by the Ammu-Nation's door (main.scm INTERIO: SET_AREA_VISIBLE 10); the guest goes through it, the stand-in meets the script's
+// check inside, and the script puts the host on the range in area 0: the cutscene and the range would play with no range drawn on either game.
+// Not when the script set the area itself in this pass (SET_AREA_VISIBLE, Script7.cpp): a door's way out sets area 0 and puts the host on the
+// street a few metres from a guest still inside, and the host would take the interior back with it, the lobby drawn round it on the pavement
+uint32 coopScriptAreaFrame;
+void
+GameScriptMovesHost(const CVector &pos)
+{
+	CVector g(remote.x, remote.y, remote.z);
+	if(coopScriptAreaFrame && coopScriptAreaFrame == CTimer::GetFrameCounter()) return;
+	// the range's floor is the main map's: the guest standing by is the sign
+	if(remote.area == AREA_MAIN_MAP || remote.area == CGame::currArea || (g - pos).Magnitude() > 20.0f) return;
+	printf("[COOP] script moves the host to %.0f %.0f %.0f, %.0f m from the guest in area %d: the host goes there from %d\n",
+		pos.x, pos.y, pos.z, (g - pos).Magnitude(), remote.area, CGame::currArea);
+	SetCoopArea(remote.area);
+	CStreaming::RemoveBuildingsNotInArea(CGame::currArea);
+	CStreaming::LoadScene(pos);
+}
+
+// UpdateProxy: true while the avatar rides with its player in something only this game has (III: a train)
+bool
+GameAvatarRide(void)
+{
+	return false;
+}
+
+// The sit anim of a seat is the engine's own CPed::AddInCarAnims(car, isDriver): cars, low cars, boats and bikes (ANIM_BIKE_RIDE/RIDE_P in
+// the bike's own anim group): naming the car anims here would seat a pillion host in the car passenger pose.
+void GameSitAnim(CPed *ped, CVehicle *car, bool driver) { ped->AddInCarAnims(car, driver); }
+// host: the guest's avatar is warped to the wheel, so PedSetInCarCB's "someone takes the wheel: the passengers get out" never runs and a jacked
+// car's passenger would ride on with the guest; the same rule here, the host player riding along excepted
+void
+GameDriverTaken(CVehicle *v)
+{
+	for(int i = 0; i < v->m_nNumMaxPassengers; i++){
+		CPed *p = v->pPassengers[i];
+		if(p && !p->bStayInCarOnJack && !p->bHeldHostageInCar && p->m_leader != proxy && !p->IsPlayer() && !CCoop::IsProxy(p)
+			&& p->m_objective != OBJECTIVE_LEAVE_CAR){
+			p->SetObjective(OBJECTIVE_LEAVE_CAR, v);
+			p->m_leaveCarTimer = CTimer::GetTimeInMilliseconds();
+			printf("[COOP] the guest took the wheel of %d: passenger ped %d gets out\n",
+				HandleOfVehicle(v), CPools::GetPedPool()->GetIndex(p));
+		}
+	}
+}
+void
+GameJackPassengers(CVehicle *v, CPed *dragged)
+{
+	CPlayerPed *player = nil;
+	CCopPed *cop = nil;
+	v->MakeNonDraggedPedsLeaveVehicle(dragged, proxy, player, cop);
+	for(int i = 0; i < v->m_nNumMaxPassengers; i++){
+		CPed *p = v->pPassengers[i];
+		if(p && p != dragged && p->m_objective == OBJECTIVE_LEAVE_CAR)
+			printf("[COOP] the guest jacks %d: passenger ped %d gets out in %d ms%s\n",
+				HandleOfVehicle(v), CPools::GetPedPool()->GetIndex(p), (int)(p->m_leaveCarTimer - CTimer::GetTimeInMilliseconds()),
+				p->bHeldHostageInCar ? ", held hostage" : "");
+	}
+}
+// a sit anim of this game's own vehicles (bikes)
+bool
+GameRideAnimOn(CPed *ped)
+{
+	return RpAnimBlendClumpGetAssociation(ped->GetClump(), ANIM_BIKE_RIDE)
+		|| RpAnimBlendClumpGetAssociation(ped->GetClump(), ANIM_BIKE_RIDE_P);
+}
+// the other side's lean, not the one this copy's step worked out (riders re-seated in it: ReseatBikeRiders)
+void
+GameSetBikeLean(CVehicle *v, float angle)
+{
+	if(v->IsBike()) ((CBike*)v)->m_fLeanLRAngle = ((CBike*)v)->m_coopLean = angle;
+}
+
+CVehicle *GameNewVehicle(int model) { return CModelInfo::IsBikeModel(model) ? new CBike(model, MISSION_VEHICLE) : nil; }
+
+static bool IsRcModel(int m){ return m == MI_RCGOBLIN || m == MI_RCRAIDER || m == MI_RCBARON; }
+// the two players' RC toys fly through each other (the guest's pushed the host's chopper about)
+bool
+GameSkipContact(CEntity *a, CEntity *b)
+{
+	return a->IsVehicle() && b->IsVehicle() && IsRcModel(a->GetModelIndex()) && IsRcModel(b->GetModelIndex());
+}
+bool GameCutHeroLeads(void) { return true; }	// Tommy leads (the scene's voice is his)
+void GameAddTrace(CVector src, CVector dst) { CBulletTraces::AddTrace(&src, &dst, WEAPONTYPE_UZI, nil); }
+
+// The other player flies a Hunter or a Sea Sparrow and fires: this game's copy shows the rounds (a trace from the muzzle CAutomobile::ProcessControl
+// uses, a shell, the sound). Visual only: the hits are that player's (its hit events, or the host's own damage).
+void
+GameReplayVehGun(CVehicle *v, int n)
+{
+	if(v->GetModelIndex() != MI_HUNTER && v->GetModelIndex() != MI_SEASPAR) return;
+	CVector src = v->GetMatrix() * (v->GetModelIndex() == MI_HUNTER ? vecHunterGunPos : vecSeaSparrowGunPos);
+	CVector dst = src + v->GetForward()*80.0f;
+	CBulletTraces::AddTrace(&src, &dst, v->GetModelIndex() == MI_HUNTER ? WEAPONTYPE_HELICANNON : WEAPONTYPE_M4, v);
+	CWeapon gun(WEAPONTYPE_M4, 1);
+	gun.AddGunshell(v, src, CVector2D(0.0f, 0.1f), 0.025f);
+	DMAudio.PlayOneShot(v->m_audioEntityId, SOUND_WEAPON_SHOT_FIRED, 0.0f);
+	static uint32 said;
+	if(CoopEvery(said, 1000)){
+		printf("[COOP] the other player's gunship fired %d round(s): shown on vehicle %d\n", n, HandleOfVehicle(v));
+	}
+}
+
+// Guest: the host's Hunter fired a rocket pair. Real projectiles from the copy's pylons; CExplosion::AddExplosion ends them without a blast
+// (CCoop::HostGunship), the host's blast arriving as its event.
+void
+GameReplayVehRockets(CVehicle *v, int n)
+{
+	if(v->GetModelIndex() != MI_HUNTER) return;
+	CWeapon gun(WEAPONTYPE_ROCKETLAUNCHER, 100);
+	for(int side = -1; side <= 1; side += 2){
+		CVector source = vecHunterRocketPos;
+		source.x *= side;
+		source = v->GetMatrix()*source;
+		gun.FireProjectile(v, &source, 0.0f);
+	}
+	DMAudio.PlayOneShot(v->m_audioEntityId, SOUND_WEAPON_SHOT_FIRED, 0.0f);
+}
+
+void
+CoopTracePedState(CPed *ped, int newState, void *caller)
+{
+	if(!CCoop::IsProxy(ped)) return;
+	static int lastNew = -1;
+	static uintptr lastCaller;
+	if(lastNew == newState && lastCaller == (uintptr)caller) return;	// once per change
+	lastNew = newState;
+	lastCaller = (uintptr)caller;
+	printf("[COOP] avatar seated in %s %d (model %d) put into state %d from %d, caller +0x%lx (addr2line -f -e <binary>) at wall %u\n",
+		ped->m_pMyVehicle && ped->m_pMyVehicle->IsBike() ? "bike" : "car",
+		ped->m_pMyVehicle ? CPools::GetVehiclePool()->GetIndex(ped->m_pMyVehicle) : -1,
+		ped->m_pMyVehicle ? ped->m_pMyVehicle->GetModelIndex() : -1, newState, (int)ped->m_nPedState,
+		(unsigned long)((uintptr)caller - CoopCodeBase()), (unsigned)NowMs());
+}
+
+// An asset's revenue (PICKUP_ASSET_REVENUE) is the host's: it accrues there and its copy on the guest shows the host's amount (no
+// rate of its own). Whoever collects pays the shared wallet through its own game, and the other game's copy is emptied (EV_TAKEN).
+// IS_PLAYER_TARGETTING_CHAR (a store's clerk held up): the script's own test is the host's camera and crosshair within 10 m. The guest's
+// is its aim as it sends it: a gun raised, within 10 m, a clear line, its facing within 15 degrees of the ped (the free aim's crosshair
+// sits off the player's facing, so no tighter), held as long as the host must hold its own.
+bool
+GameGuestTargets(CPed *ped)
+{
+	if(!isHost || coopState != COOP_LINKED || !haveRemote || !ped) return false;
+	host.game.robAim = Max(0, host.game.robAim - 1);
+	if(!(remote.act & COOP_ACT_AIM) || remote.vehModel >= 0 || remote.guestDead) return false;
+	if(remote.weapon <= WEAPONTYPE_UNARMED || remote.weapon >= WEAPONTYPE_TOTALWEAPONS
+		|| CWeaponInfo::GetWeaponInfo((eWeaponType)remote.weapon)->m_eWeaponFire == WEAPON_FIRE_MELEE)
+		return false;
+	CVector from(remote.pedPos[0], remote.pedPos[1], remote.pedPos[2] + 0.6f), to = ped->GetPosition() + CVector(0.0f, 0.0f, 0.4f);
+	if((to - from).Magnitude() > 10.0f) return false;
+	float d = CGeneral::GetRadianAngleBetweenPoints(to.x, to.y, from.x, from.y) - remote.aimYaw;
+	while(d > PI) d -= TWOPI;
+	while(d < -PI) d += TWOPI;
+	if(Abs(d) > DEGTORAD(15.0f)) return false;
+	CColPoint point;
+	CEntity *hit;
+	if(CWorld::ProcessLineOfSight(from, to, point, hit, true, true, true, true, true, false) && hit != ped && hit != proxy) return false;
+	host.game.robAim += 2;
+	if(host.game.robAim <= 20) return false;
+	// always on, once per hold
+	if(host.game.robAim < 23)
+		printf("[COOP] the guest holds its gun on ped %d (model %d): the script's targetting check is true\n",
+			CPools::GetPedRef(ped), ped->GetModelIndex());
+	host.game.robAim = 24;
+	return true;
+}
+
+// The guest's tear gas on the host: its canister is a copy without a projectile of its own (ApplyProjectiles), so the smoke and the
+// choking CProjectileInfo::Update gives a real one are made here, the choking as the guest's (its stand-in is the reason).
+void
+GameProjGhost(int type, const CVector &pos)
+{
+	if(type != WEAPONTYPE_TEARGAS) return;
+	CParticle::AddParticle(PARTICLE_TEARGAS, pos, CVector(0.2f, 0.0f, 0.0f), 0, 0.0f, 0, 0, 0, 0);
+	CParticle::AddParticle(PARTICLE_TEARGAS, pos, CVector(-0.2f, 0.0f, 0.0f), 0, 0.0f, 0, 0, 0, 0);
+	if(CTimer::GetTimeInMilliseconds() & 0x200) CWorld::SetPedsChoking(pos.x, pos.y, pos.z, 6.0f, host.sensor);
+}
+
+void
+GameBikeWheels(CVehicle *v, uint8 *wheels, bool apply)
+{
+	if(!v->IsBike()) return;
+	CBike *b = (CBike*)v;
+	if(apply){
+		b->m_wheelStatus[0] = wheels[0];
+		b->m_wheelStatus[1] = wheels[1];
+	}
+	else{
+		wheels[0] = b->m_wheelStatus[0];
+		wheels[1] = b->m_wheelStatus[1];
+		wheels[2] = wheels[3] = 0;
+	}
+}
+
+// Guest: a mirror heli the host's script sent crashing down (bHeliDestroyed). Its fall and its blast are the host's; the flag makes
+// CAutomobile::ProcessControl trail the grey smoke behind the mirror (it skips the forces and the explosion for a mirror).
+void
+GameHeliSmokes(CVehicle *v, bool on)
+{
+	if(!v->IsCar() || ((CAutomobile*)v)->bHeliDestroyed == on) return;
+	((CAutomobile*)v)->bHeliDestroyed = on;
+	printf("[COOP] mirror heli %d comes crashing down %d\n", CPools::GetVehiclePool()->GetIndex(v), on);
+}
+
+// NpcVeh.vflags 128 on the guest: a Kaufman cab with it is the shortcut taxi the host made for this player (GameLogic.cpp), any other car a heli coming down
+void GameGuestTaxiMirror(CVehicle *v, bool on);
+void
+GameVehBitApply(CVehicle *v, bool on)
+{
+	if(v->GetModelIndex() == MI_KAUFMAN) GameGuestTaxiMirror(v, on);
+	else GameHeliSmokes(v, on);
+}
+// host: the guest is dead or under arrest (GameLogic.cpp: its taxi is made when that ends)
+bool
+GameGuestOutOfPlayNow(void)
+{
+	return isHost && haveRemote
+		&& (remote.guestDead || remote.pedState == PED_ARRESTED || remote.pedState == PED_DIE || remote.pedState == PED_DEAD);
+}
+CVector GameGuestCoors(void) { return CVector(remote.x, remote.y, remote.z); }
+// host: the car the guest's avatar sits in (the ASI's ped removal measures by its speed)
+CVehicle *
+GameGuestCurVeh(void)
+{
+	return isHost ? GuestCar() : nil;
+}
+// guest: its screen's fade is its own for that long (the taxi ride's)
+void
+GameGuestOwnFade(int ms)
+{
+	guest.link.ownFadeUntil = NowMs() + ms;
+}
+
+void
+GameBurstTyre(CVehicle *v, int wheel)
+{
+	if(v->IsBike() && wheel > 1) wheel -= 2;
+	v->BurstTyre(wheel, true);
+}
+void
+GameCarFlag(CVehicle *v, int flag, int value)
+{
+	bool on = value != 0;
+	// ANCHOR_BOAT
+	if(flag == 9){
+		if(v->IsBoat()) ((CBoat*)v)->m_bIsAnchored = on;
+		printf("[COOP] script anchors my boat: %d (a boat %d)\n", (int)on, (int)v->IsBoat());
+	}
+	else if(flag == 10){	// SET_CAR_FORWARD_SPEED
+		v->SetMoveSpeed(v->GetForward() * (value/100.0f / GAME_SPEED_TO_CARAI_SPEED));
+		if(v->IsRealHeli() && v->IsCar()) ((CAutomobile*)v)->m_aWheelSpeed[1] = 0.22f;
+	}
+	if(flag == 11) v->bHeliMinimumTilt = on;	// SET_HELI_STABILISER
+	// DISARM_CAR_BOMB
+	else if(flag == 12){
+		v->m_bombType = CARBOMB_NONE;
+		v->m_pBombRigger = nil;
+	}
+	// FREEZE_CAR_POSITION_AND_DONT_LOAD_COLLISION (the copy's collision is the guest's own streaming)
+	else if(flag == 13){
+		v->bIsFrozen = on;
+		v->bInfiniteMass = on;
+	}
+	if(flag == 6) v->bTyresDontBurst = on;
+	else if(flag == 7) v->bIsFrozen = on;	// FREEZE_CAR_POSITION
+	else if(flag == 8){	// SET_CAR_HEAVY
+		v->bIsHeavy = on;
+		v->m_fMass = (on ? 3.0f : 1.0f) * v->pHandling->fMass;
+		v->m_fTurnMass = (on ? 5.0f : 1.0f) * v->pHandling->fTurnMass;
+	}
+	printf("[COOP] script car flag %d value %d for the car the guest drives\n", flag, value);
+}
+
+uint32
+GamePickupExtra(const CPickup &p)
+{
+	return p.m_eType == PICKUP_ASSET_REVENUE ? (uint32)Max(p.m_fRevenue, 0.0f) : 0;
+}
+
+void
+GamePickupApply(CPickup &p, uint32 extra)
+{
+	if(p.m_eType != PICKUP_ASSET_REVENUE) return;
+	p.m_nMoneySpeed = 0;	// the host's clock fills it
+	if(coopAudit && (int)p.m_fRevenue != (int)extra)
+		printf("[COOP] asset revenue here %d -> %u from the host\n", (int)p.m_fRevenue, (unsigned)extra);
+	// a list from before the host heard of my take
+	if(guest.game.assetTookAt && (int32)(NowMs() - guest.game.assetTookAt) < 2000 && extra > p.m_fRevenue) return;
+	p.m_fRevenue = extra;
+}
+
+bool
+GamePickupEmptied(CPickup &p)
+{
+	if(p.m_eType != PICKUP_ASSET_REVENUE) return false;
+	p.m_fRevenue = 0.0f;
+	return true;
+}
+
+void
+GameAssetCollected(CPickup *p)
+{
+	if(coopState != COOP_LINKED) return;
+	if(!isHost) guest.game.assetTookAt = NowMs() | 1;
+	// always on
+	printf("[COOP] asset revenue %.0f collected here at %.0f %.0f %.0f\n", p->m_fRevenue, p->m_vecPos.x, p->m_vecPos.y, p->m_vecPos.z);
+	CCoop::PickupTaken(p->m_eModelIndex, p->m_vecPos);
+}
+
+void
+GameGarageBox(const CGarage &g, float *box)
+{
+	box[0] = g.m_fInfX;
+	box[1] = g.m_fSupX;
+	box[2] = g.m_fInfY;
+	box[3] = g.m_fSupY;
+	box[4] = g.m_fInfZ;
+	box[5] = g.m_fSupZ;
+}
+
+#include "PCSave.h"
+const char *CCoop::missionKeys[] = {
+	"LAW_1",
+		"LAW_2", "LAW_3", "LAW_4", "COL_1", "COL_2", "COL_3", "COL_4", "COL_5", "COK_1", "COK_2", "COK_3", "COK_4", "ASS_1", "KENT_1",
+		"TEX_1",
+	"TEX_3",
+		"TEX_2", "BANK_1", "BANK_2", "BANK_3", "BANK_4", "PHIL_1", "PHIL_2", "PORN_1", "PORN_2", "PORN_3", "PORN_4", "BUD_1", "BUD_2",
+		"BUD_3",
+	"CNT_1",
+		"CNT_2", "BUYPRO1", "CARBUY1", "BUYPRO2", "ICECUT", "TAXCUT", "BUYPRO3", "BOATBY", "BUYPRO4", "BUYPRO5", "LNKVBUY", "HYCOBUY",
+		"OCHEBUY",
+	"WASHBUY",
+		"VCPTBUY", "SKUMBUY", "CAP_1", "FIN_1", "BIKE_1", "BIKE_2", "BIKE_3", "CUB_1", "CUB_2", "CUB_3", "CUB_4", "HAT_1", "HAT_2", "HAT_3",
+	"ROCK_1",
+		"ROCK_2", "ROCK_3", "RANGE", "JOB_1", "JOB_2", "JOB_3", "JOB_4", "JOB_5", "TAXI_1", "TAXI_2", "TAXI_3", "TAXI", "AMBULAN",
+		"FIRETRU",
+	"COPCAR",
+		"OVALRNG", "MM", "KICKST", "RACE", "CREAM", "HELI1SC", "HELI2SC", "HELI3SC", "HELI4SC", "BMX_1", "BMX_2", "T4X4_1", "CARPRK1",
+		"PIZZA",
+	"RCHELI", "RCRACE1", "RCPLNE1", "COKERUN" };
+int CCoop::numMissionKeys = ARRAY_SIZE(CCoop::missionKeys);
+
+bool
+GameSaveSlot(int slot)
+{
+	// VC: 0 is success (III returned true), 2 a failed write, false (0 too) when the file cannot be created: nErrorCode tells
+	bool ok = PcSaveHelper.SaveSlot(slot) == 0;
+	return ok && PcSaveHelper.nErrorCode == SAVESTATUS_SUCCESSFUL;
+}
+
+// VC garages are parallelograms: three corners and two heights (CGarages::AddOne). On the wire: the first corner (x, y), the second
+// (x, y), the third as its signed distance along the first side's left normal (box[4]) and, in box[5]'s four bytes, the floor z in
+// 1/32 m and the third corner's slide along the first side in 1/64 m (three of the script's garages are skewed, up to 16 m:
+// test step garagewire); the height in quarter metres in the pad byte. The axis-aligned extents alone made a rotated garage its bounding box.
+void
+GameGarageWire(const CGarage &g, float *box, uint8 *pad)
+{
+	CVector2D d2 = g.m_vDir2*g.m_fDir2Len;
+	// (coop_rules.cpp)
+	CoopGarageWire(g.m_vecCorner1.x, g.m_vecCorner1.y, g.m_vDir1.x, g.m_vDir1.y, g.m_fDir1Len, d2.x, d2.y, g.m_fInfZ, g.m_fSupZ, box, pad);
+}
+
+void
+GameAddGarage(const float *box, int pad, int type, int target)
+{
+	float c[8];
+	if(!CoopGarageUnwire(box, pad, c)) return;	// off the wire
+	CGarages::AddOne(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], type, target);
+}
+
+// The door script (SHIT) switches an interior's ped paths on as the player walks in and off as it walks out, so on the host they
+// are on only while the host is inside: the pass around a guest inside would find no path to make a ped on and the guest's mall
+// would stay empty. The pass switches the paths of the area it runs in on, and back off when it leaves it.
+// The boxes are the script's (main.scm 120011-132452; the bank's off box is wider than its on box, as there).
+static const struct { uint8 area; float on[6], off[6]; } interiorPedRoads[] = {
+	{ AREA_POLICE_STATION, { 354.9f, -483.1f, 21.0f, 406.0f, -490.0f, 0.0f }, { 354.9f, -483.1f, 21.0f, 406.0f, -490.0f, 0.0f } },
+	{ AREA_POLICE_STATION, { 376.66f, -453.85f, -10.0f, 328.91f, -504.02f, 30.0f },
+		{ 376.66f, -453.85f, -10.0f, 328.91f, -504.02f, 30.0f } },
+	{ AREA_MALIBU_CLUB, { 468.0f, -77.0f, 0.0f, 490.0f, -54.0f, 30.0f }, { 468.0f, -77.0f, 0.0f, 490.0f, -54.0f, 30.0f } },
+	{ AREA_MALL, { 474.0f, 1250.0f, 17.0f, 356.0f, 1003.0f, 32.0f }, { 474.0f, 1250.0f, 17.0f, 356.0f, 1003.0f, 32.0f } },
+	{ AREA_MANSION, { -414.0f, -597.0f, 12.0f, -332.0f, -555.0f, 30.0f }, { -414.0f, -597.0f, 12.0f, -332.0f, -555.0f, 30.0f } },
+	{ AREA_BANK, { -918.5f, -355.0f, 5.0f, -898.0f, -328.0f, 16.0f }, { -956.0f, -355.0f, 5.0f, -898.0f, -328.0f, 25.0f } },
+};
+
+static void
+SwitchInteriorPedRoads(uint8 area, bool on)
+{
+	for(const auto &r : interiorPedRoads){
+		if(r.area != area) continue;
+		const float *b = on ? r.on : r.off;
+		ThePaths.SwitchPedRoadsOffInArea(Min(b[0], b[3]), Max(b[0], b[3]), Min(b[1], b[4]), Max(b[1], b[4]), Min(b[2], b[5]),
+			Max(b[2], b[5]), !on);
+	}
+	// and the station's zone is all police while the player is inside (main.scm 119941, 120404: SET_ZONE_PED_INFO "STREET2", the
+	if(area == AREA_POLICE_STATION){
+		// last number 1000 inside, 20 by day and 10 by night outside): a guest alone in there met the street's people, 2 or 3 cops among 30
+		char label[8] = "STREET2";
+		for(int16 z = CTheZones::FindZoneByLabelAndReturnIndex(label,
+			ZONE_INFO); z >= 0; z = CTheZones::FindNextZoneByLabelAndReturnIndex(label, ZONE_INFO)){
+			CTheZones::SetZonePedInfo(z, 1, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, on ? 1000 : 20);
+			CTheZones::SetZonePedInfo(z, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, on ? 1000 : 10);
+		}
+	}
+}
+
+// A ped is made in the area the game shows then (CPed::CPed: the host's, or the guest's during the pass around it). It stays that interior's
+// while it is inside one of the interior's ped-path boxes; anywhere else it is everyone's (area 0: a mission's ped, a cop that ran out after a
+// player, anyone made in an interior without paths). Host, every frame before the lists go out.
+static void
+TagPedAreas(void)
+{
+	if(!isHost) return;
+	for(int i = CPools::GetPedPool()->GetSize()-1; i >= 0; i--){
+		CPed *p = CPools::GetPedPool()->GetSlot(i);
+		if(!p || p->IsPlayer() || p == proxy || p->m_area == AREA_MAIN_MAP) continue;
+		bool in = false;
+		if(!p->bInVehicle){
+			CVector q = p->GetPosition();
+			for(const auto &r : interiorPedRoads){
+				if(r.area != p->m_area) continue;
+				const float *b = r.off;
+				in |= q.x > Min(b[0], b[3]) - 2.0f && q.x < Max(b[0], b[3]) + 2.0f && q.y > Min(b[1], b[4]) - 2.0f
+					&& q.y < Max(b[1], b[4]) + 2.0f && q.z > Min(b[2], b[5]) - 2.0f && q.z < Max(b[2], b[5]) + 2.0f;
+			}
+		}
+		if(!in) p->m_area = AREA_MAIN_MAP;
+	}
+}
+
+// A population pass run in an interior with ped paths of its own makes people inside those boxes only, while linked: with one player inside the
+// police station and the other on the street outside, the inside pass filled the street with the station's police (its zone is all police then),
+// and its count of the people around was full of them before the interior had its own (the mansion: 1-3 inside for a guest alone, 23 for the host)
+bool
+CoopPedSpotOutsideInterior(const CVector &q)
+{
+	if(!CCoop::IsLinked() || CGame::currArea == AREA_MAIN_MAP) return false;
+	bool boxes = false;
+	for(const auto &r : interiorPedRoads){
+		if(r.area != CGame::currArea) continue;
+		boxes = true;
+		const float *b = r.off;
+		if(q.x > Min(b[0], b[3]) - 2.0f && q.x < Max(b[0], b[3]) + 2.0f && q.y > Min(b[1], b[4]) - 2.0f && q.y < Max(b[1], b[4]) + 2.0f
+		   && q.z > Min(b[2], b[5]) - 2.0f && q.z < Max(b[2], b[5]) + 2.0f) return false;
+	}
+	return boxes;
+}
+
+bool
+CoopPedCountsInArea(CPed *p)	// is p one of the people the pass running now (CGame::currArea) counts against its cap
+{
+	bool boxes = false;
+	for(const auto &r : interiorPedRoads) boxes |= r.area == CGame::currArea;
+	return CoopPedArea(p) == (boxes ? CGame::currArea : 0);
+}
+
+static int
+PedShotArea(CPed *p)	// -1: anyone's
+{
+	if(p == proxy) return remote.area;
+	// (swapped: the guest's stand-in, anyone's)
+	if(p == CWorld::Players[CWorld::PlayerInFocus].m_pPed && !PlayerSwapped()) return CGame::currArea;
+	if(p->IsPlayer()) return -1;
+	return CoopPedArea(p) ? CoopPedArea(p) : -1;
+}
+
+int coopShotArea = -1;	// the area of whoever fires now (CWeapon::Fire sets it for the length of the shot), -1 no filter
+
+void
+CoopShotBegin(CEntity *shooter)
+{
+	coopShotArea = CCoop::IsLinked() && shooter && shooter->IsPed() ? PedShotArea((CPed*)shooter) : -1;
+}
+
+// a shot fired in one area does not stop at a ped of another (a player by the mall's wall shot the shoppers inside; the hotel's lobby lies
+// on its own street)
+bool
+CoopShotPasses(CEntity *e)
+{
+	if(coopShotArea < 0 || !e->IsPed()) return false;
+	int a = PedShotArea((CPed*)e);
+	return a >= 0 && a != coopShotArea;
+}
+
+bool
+CoopAreaHides(CEntity *e)	// a ped of an interior this game does not show is not drawn
+{
+	if(!CCoop::IsLinked() || !e->IsPed() || ((CPed*)e)->IsPlayer()) return false;
+	int a = CoopPedArea((CPed*)e);
+	return a && a != CGame::currArea;
+}
+
+// COOP_AREALOG: once a second, how many peds within 80 m this game does not draw for their interior, and whether a shot of the local player
+// at the nearest of them passes it (the line of sight CWeapon::Fire makes, with and without the rule)
+static void
+AreaLog(void)
+{
+	static uint32 last;
+	if(!TestEnv("COOP_AREALOG") || !CCoop::IsLinked() || !FindPlayerPed() || (last && (int32)(NowMs() - last) < 1000)) return;
+	last = NowMs();
+	int n = 0, shown = 0, by[COOP_MAX_AREA + 1] = {};
+	CPed *nearest = nil;
+	float nd = 80.0f*80.0f;
+	CVector me = FindPlayerCoors();
+	for(int i = CPools::GetPedPool()->GetSize()-1; i >= 0; i--){
+		CPed *p = CPools::GetPedPool()->GetSlot(i);
+		if(!p || p->IsPlayer() || p == proxy) continue;
+		float d = (p->GetPosition() - me).MagnitudeSqr();
+		if(d > 80.0f*80.0f) continue;
+		if(!CoopAreaHides(p)){
+			if(CoopPedArea(p)) shown++;
+			continue;
+		}
+		n++;
+		by[CoopPedArea(p)]++;
+		if(d < nd && p->bUsesCollision && !p->bInVehicle){
+			nd = d;
+			nearest = p;
+		}
+	}
+	char areas[160] = "";
+	for(int a = 0; a <= COOP_MAX_AREA; a++) if(by[a]) sprintf(areas + strlen(areas), " %d:%d", a, by[a]);
+	printf("[COOP] area: %d peds of other interiors not drawn here (by area%s), %d of this interior drawn, I am in area %d\n",
+		n, areas, shown, CGame::currArea);
+	if(nearest){
+		// the last 1.5 m of the shot's line and 1.5 m on: nothing else in between
+		CVector to = nearest->GetPosition(), dir = me + CVector(0.0f, 0.0f, 0.5f) - to;
+		dir.Normalise();
+		CVector from = to + dir*1.5f;
+		to = to - dir*1.5f;
+		CColPoint cp;
+		CEntity *hit = nil, *hit2 = nil;
+		// its bones where it stands (a ped not drawn keeps the last drawn frame's, and its hit spheres with them)
+		nearest->UpdateRpHAnim();
+		CoopShotBegin(FindPlayerPed());
+		CWorld::pIgnoreEntity = FindPlayerPed();
+		CWorld::ProcessLineOfSight(from, to, cp, hit, false, true, true, false, false, false, false);
+		coopShotArea = -1;
+		CWorld::ProcessLineOfSight(from, to, cp, hit2, false, true, true, false, false, false, false);
+		CWorld::pIgnoreEntity = nil;
+		coopShotArea = CGame::currArea;	// a blast of mine: the same test the explosion's ped list makes
+		bool spared = CoopShotPasses(nearest);
+		coopShotArea = -1;
+		printf("[COOP] area: a blast of mine %s ped %d of area %d\n",
+			spared ? "spares" : "hurts", CPools::GetPedRef(nearest), CoopPedArea(nearest));
+		printf("[COOP] area: a shot at ped %d of area %d from area %d %s (without the rule it %s)\n",
+			CPools::GetPedRef(nearest), CoopPedArea(nearest), CGame::currArea, hit == nearest ? "stops at it" : "passes it",
+			hit2 == nearest ? "stops at it" : "passes it");
+	}
+}
+
+// COOP_COPLOG (VC, either side): once a second, the police on foot within 40 m of this player: how many, in pursuit, firing or aiming
+static void
+CopLog(void)
+{
+	static uint32 last;
+	if(!TestEnv("COOP_COPLOG") || !CCoop::IsLinked() || !FindPlayerPed() || (last && (int32)(NowMs() - last) < 1000)) return;
+	last = NowMs();
+	int n = 0, pursuit = 0, armed = 0, attack = 0;
+	CVector me = FindPlayerCoors();
+	for(int i = CPools::GetPedPool()->GetSize()-1; i >= 0; i--){
+		CPed *p = CPools::GetPedPool()->GetSlot(i);
+		if(!p || p->m_nPedType != PEDTYPE_COP || p->bInVehicle || p->DyingOrDead() || (p->GetPosition() - me).MagnitudeSqr() > 40.0f*40.0f)
+			continue;
+		n++;
+		if(((CCopPed*)p)->m_bIsInPursuit) pursuit++;
+		if(p->m_nPedState == PED_ATTACK || p->m_nPedState == PED_AIM_GUN || p->m_nPedState == PED_FIGHT) attack++;
+		if(p->m_objective == OBJECTIVE_KILL_CHAR_ON_FOOT || p->m_objective == OBJECTIVE_KILL_CHAR_ANY_MEANS) armed++;
+	}
+	printf("[COOP] cops: %d on foot within 40 m of me, %d in pursuit, %d sent to kill, %d attacking, my wanted level %d, health %.0f\n",
+		n, pursuit, armed, attack, FindPlayerPed()->m_pWanted->GetWantedLevel(), FindPlayerPed()->m_fHealth);
+}
+
+void
+SetCoopArea(uint8 a)
+{
+	if(a == CGame::currArea) return;
+	SwitchInteriorPedRoads(CGame::currArea, false);
+	CGame::currArea = a;
+	SwitchInteriorPedRoads(a, true);
+}
+

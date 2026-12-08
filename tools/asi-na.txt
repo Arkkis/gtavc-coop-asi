@@ -1,0 +1,10 @@
+aim_guest	avatar shot passes ([0-9.]+) m from the local player	a free aim raises the arm and levels the shot; the original fires from the hip along the camera, 4 m high at 20 m in this pose (the sync gap with a free aim is 0.4 m)
+aim_host	avatar shot passes ([0-9.]+) m from the local player	free aim (see aim_guest)
+aim_guest	test aim: aiming 1	a free aim raises the arm with the target key; the original aims with a lock-on only
+aim_host	test aim: aiming 1	free aim
+vc_cheats_shared	my cheat goes to the other player	the PC exe has no controller cheats (PS2 only): two of the guest's three cheats, not three
+vc_cheats_shared	the other player's cheat runs here	the PC exe has no controller cheats (see above)
+radio_passenger	radio: only the driver changes the station	a silent test game (no sound driver) never runs the music service, where the exe reads the radio key (the hook at 0x5FB7D6 logs it with sound)
+cutscene_player_playerp	Associated anim [Cc][Ss][Pp][Ll][Aa][Yy] with model	the exe prints no association line; the scenario's REJECT and crash checks still count
+avatar_id_taken	avatar model: coopav -> player(p|2)	the test outfit is put back at once (the player model is the outfit, TrackPlayerModel): only the claim of the free id is checked
+player_lines	the avatar says line (869[4-9]|87[0-9][0-9]|8[89][0-9][0-9]|9[0-9]{3}), [0-9]+ m away	a silent test game (no sound driver) plays no player lines, so none reaches the other game
