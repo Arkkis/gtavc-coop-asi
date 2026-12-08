@@ -572,6 +572,7 @@ class	CStoredCollPoly	CStoredCollPoly
 class	CStreaming	CStreaming			
 class	CStreamingInfo	CStreamingInfo			
 field	CStreamingInfo::m_loadState	m_nLoadState			
+field	CStreamingInfo::m_flags	m_nFlags			
 class	CText	CText			
 class	CTheCarGenerators	-	0x1		HAND size
 class	CTheScripts	CTheScripts			

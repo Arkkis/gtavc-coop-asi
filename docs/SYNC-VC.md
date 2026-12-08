@@ -30,7 +30,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Rockets in flight (seen on the other screen, not only their blast)
 - What a mission gives the player: weapons, ammo, health, armour, infinite sprint, free jail and hospital
 - Death and arrest: own fade, own hospital or police station, arena return point, the taxi back to a failed mission
-- Wanted level, the guest's own crimes, vice squad
+- Wanted level, the guest's own crimes, vice squad (its Cheetah and the cycle's two officers held loaded while the guest's stars need them, released when nobody's do: `vc_law_guest_vice`); the police set pieces (the cop cars of an alley ambush) made by the host for a wanted guest in their trigger area (`vc_setpiece_guest`)
 - Rewards: extra health, armour, fireproof, free health care, the taxi's jump
 
 ### Interiors

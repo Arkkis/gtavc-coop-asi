@@ -5,6 +5,7 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+- The vice squad comes for a joined player with enough stars while the host has none: its cars no longer wait, often for minutes, until the squad's officers happen to load.
 - A follower of the joined player keeps fighting the joined player's attacker when one of the joined player's punches lands on the follower by mistake (it stood by for the rest of the fight).
 - The joined player alone in the bank meets the bank's people (it stayed empty), and an interior no longer fills with more people in co-op than in the single-player game.
 - In co-op the streets have as many pedestrians as in the single-player game: co-op no longer raises the number on its own while two players are linked.

@@ -788,13 +788,71 @@ ArmyNeeded(void *, void *)
 // COOP_VICEDUE (test only) makes the first one due at once, as in a world that has run two minutes.
 static const uint32 VICE_SPACING_MS = 120000;	// the exe's spacing of vice squad Cheetahs (0x426870)
 static const int VICE_FIRST_COP_MODEL = 97;	// the vice cops, two a cycle from here (StreamVehiclesAndPeds requests 0x61 at 0x409180)
+static const int VICE_CYCLES = 4;	// MiamiViceCycle's values (the exe's switch at 0x409452)
 static const bool viceLog = LogEnv("COOP_COPLOG") != nil;
 static const bool viceDueTest = TestEnv("COOP_VICEDUE") != nil;
 static bool viceDueSet;	// COOP_VICEDUE done (test only, once a process)
+// While the vice squad is required, StreamVehiclesAndPeds first makes all eight vice cops deletable, which cancels a cop still queued or
+// being read (RemoveModel), then asks for the cycle's pair again (while no vice cop is about). A read is taken up two frames after it
+// starts, so the pair loads only when the exe skips that pass in between (five models queued, a cutscene): a quiet stream around the
+// host cancelled it every frame for the whole of a 150 s chase of the guest. While the guest's stars need the squad, the pair's cancel
+// is skipped (ViceCopDeletable): the request the exe renews at once stands and completes. Once no player needs it the exe's other
+// branch makes the Cheetah and every vice cop deletable, so nothing is held for nobody.
+static bool viceKeepPair;	// this pass: the guest needs the squad and the exe asks for the cycle's pair again
+enum ViceLogStage { VICELOG_NONE, VICELOG_KEPT, VICELOG_RELEASING };
+static ViceLogStage viceLogStage;	// COOP_COPLOG: the keep was said; the exe's release ran once and is to be said
+static int
+ViceCycleCop(void)
+{
+	return VICE_FIRST_COP_MODEL + 2*Clamp(*(int32 *)ADDR_CCarCtrl_MiamiViceCycle, 0, VICE_CYCLES - 1);
+}
+// host: the guest's stand-in has a wanted level that calls for the vice squad
+static bool
+GuestNeedsVice(void)
+{
+	if(!CCoop::SensorSwap(true)) return false;
+	CPlayerPed *p = FindPlayerPed();
+	bool need = p && CCoop::IsSensor(p) && p->m_pWanted && p->m_pWanted->AreMiamiViceRequired();
+	CCoop::SensorSwap(false);
+	return need;
+}
+static void
+ViceStateLog(const char *what)
+{
+	int cop = ViceCycleCop();
+	CStreamingInfo *info = CStreaming::ms_aInfoForModel;
+	int kept = 0;	// vice cops of any cycle the streamer may not drop
+	for(int m = VICE_FIRST_COP_MODEL; m < VICE_FIRST_COP_MODEL + 2*VICE_CYCLES; m++)
+		if(info[m].m_flags & STREAMFLAGS_DONT_REMOVE) kept++;
+	printf("[COOP] vice squad %s: Cheetah load state %d flags %d, cops %d %d load state %d %d flags %d %d, vice cops kept %d of %d\n",
+		what, info[MI_VICECHEE].m_loadState, info[MI_VICECHEE].m_flags, cop, cop + 1, info[cop].m_loadState, info[cop + 1].m_loadState,
+		info[cop].m_flags, info[cop + 1].m_flags, kept, 2*VICE_CYCLES);
+}
+typedef void (__cdecl *RemoveModelFn)(int32);
+static RemoveModelFn viceRemove;
+static void __cdecl
+ViceCopDeletable(int32 id)
+{
+	int cop = ViceCycleCop();
+	if(viceKeepPair && (id == cop || id == cop + 1)) return;
+	viceRemove(id);
+}
 static bool __fastcall
 ViceNeeded(void *, void *)
 {
-	if(!CCoop::LawRequired(&CWanted::AreMiamiViceRequired)) return false;
+	viceKeepPair = false;
+	if(!CCoop::LawRequired(&CWanted::AreMiamiViceRequired)){
+		if(viceLogStage == VICELOG_RELEASING){	// the exe's release ran on the last pass
+			ViceStateLog("no longer needed: released");
+			viceLogStage = VICELOG_NONE;
+		}else if(viceLogStage == VICELOG_KEPT) viceLogStage = VICELOG_RELEASING;
+		return false;
+	}
+	viceKeepPair = *(int32 *)ADDR_CPopulation_NumMiamiViceCops == 0 && GuestNeedsVice();
+	if(viceLog && viceKeepPair && viceLogStage != VICELOG_KEPT){
+		ViceStateLog("for the guest's stars: the cycle's cops kept requested");
+		viceLogStage = VICELOG_KEPT;
+	}
 	uint32 &last = *(uint32 *)ADDR_CCarCtrl_LastTimeMiamiViceGenerated;
 	uint32 now = CTimer::GetTimeInMilliseconds();
 	if(viceDueTest && !viceDueSet){
@@ -1601,6 +1659,7 @@ PolicePickupHooks(void)
 	// CWanted::AreMiamiViceRequired in CStreaming::StreamVehiclesAndPeds (0x408C90)+0x486
 	patch::Call(0x409083, HelisNeeded);
 	patch::Call(SITE_ViceNeeded_call, ViceNeeded);
+	for(uintptr_t at : SITES_CStreaming_StreamVehiclesAndPeds_viceCopRemove) viceRemove = (RemoveModelFn)patch::Call(at, ViceCopDeletable);
 	patch::End();
 	patch::Begin("passenger drive-by");
 	// 0x5937E8 call to CAutomobile::DoDriveByShootings in 0x593030+0x7B8 (the function in slot 8 of the vtable CAutomobile::CAutomobile

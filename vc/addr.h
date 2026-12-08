@@ -221,6 +221,7 @@ constexpr uintptr_t ADDR_CRadar_vec2DRadarOrigin = 0x704734;
 constexpr uintptr_t ADDR_CRadar_cachedSin = 0x70483C;
 constexpr uintptr_t ADDR_CRadar_cachedCos = 0x704840;
 constexpr uintptr_t ADDR_aShotInfos = 0x781710;
+constexpr uintptr_t ADDR_CSetPieces_aSetPieces = 0x78A7D8;	// CSetPieces::Update (0x633F40): 0x38 bytes each, its type byte at +0
 constexpr uintptr_t ADDR_CColStore_LoadCollision_second = 0x786D71;	// data, used at 0x62A380
 constexpr uintptr_t ADDR_CColStore_LoadCollision_secondAt = 0x786D74;	// data, used at 0x62A380
 constexpr uintptr_t ADDR_CDarkel_shortCutStartOrient = 0x78BCD8;	// data, used by CDarkel::Init (the start heading of each short-cut spot)
@@ -239,9 +240,11 @@ constexpr uintptr_t ADDR_FrontEndMenuManager = 0x869630;	// CGame::Process: mov 
 constexpr uintptr_t ADDR_CWorld_Players = 0x94AD28;
 constexpr uintptr_t ADDR_CTimer_m_snTimeInMilliseconds = 0x974B2C;
 constexpr uintptr_t ADDR_CCarCtrl_LastTimeMiamiViceGenerated = 0x9751A8;
+constexpr uintptr_t ADDR_CPopulation_NumMiamiViceCops = 0x9753FC;	// read at 0x40943B: the cycle's pair is asked for only while 0
 constexpr uintptr_t ADDR_CCarCtrl_NumLawEnforcerCars = 0x978718;
 constexpr uintptr_t ADDR_CGame_currArea = 0x978810;
 constexpr uintptr_t ADDR_gGameState = 0x9B5F08;	// WinMain's switch (0..9)
+constexpr uintptr_t ADDR_CSetPieces_NumSetPieces = 0xA0CFF4;	// CSetPieces::Update (0x633F40) and AddOne (at most 0x60: 0x633FCF)
 constexpr uintptr_t ADDR_CCarCtrl_MiamiViceCycle = 0xA0FD6C;
 constexpr uintptr_t ADDR_CWorld_PlayerInFocus = 0xA10AFB;
 
@@ -371,6 +374,11 @@ constexpr uintptr_t SITES_CPopulation_AddToPopulation_calls[] = {
 // the calls to CHeli::TestBulletCollision in CWeapon::FireInstantHit (3) and CWeapon::FireM16_1stPerson (1)
 constexpr uintptr_t SITES_CHeli_TestBulletCollision_calls[] = {
 	0x5D19FF, 0x5D1CBC, 0x5D1EB8, 0x5CC21C };
+
+// the calls to CStreaming::RemoveModel in CStreaming::StreamVehiclesAndPeds (0x408C90) while the vice squad is required: the eight
+// vice cops (97..104) in order, each made deletable before the cycle's pair is asked for again (0x409462..0x4094C2)
+constexpr uintptr_t SITES_CStreaming_StreamVehiclesAndPeds_viceCopRemove[] = {
+	0x409182, 0x4091E3, 0x409244, 0x4092A5, 0x409306, 0x409367, 0x4093C8, 0x409429 };
 
 // the calls to CSprite2d::Draw2DPolygon in the unnamed function 0x4A212D (the menu background)
 constexpr uintptr_t SITES_CSprite2d_Draw2DPolygon_calls[] = {

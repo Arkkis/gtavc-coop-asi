@@ -2623,6 +2623,8 @@ struct CStreamingInfo {
 		char _size[0x14];
 		struct { char _p1[0x8]; unsigned char m_loadState; };
 		struct { char _p2[0x8]; unsigned char m_nLoadState; };
+		struct { char _p3[0x9]; unsigned char m_flags; };
+		struct { char _p4[0x9]; unsigned char m_nFlags; };
 	};
 	auto GetCdPosnAndSize(uint32 &, uint32 &) -> bool;
 	auto SetCdPosnAndSize(uint32, uint32) -> void;
@@ -4233,6 +4235,8 @@ static_assert(sizeof(CStoredCollPoly) == 0x28, "CStoredCollPoly");
 static_assert(sizeof(CStreaming) == 0x1, "CStreaming");
 static_assert(offsetof(CStreamingInfo, m_loadState) == 0x8, "CStreamingInfo::m_loadState");
 static_assert(offsetof(CStreamingInfo, m_nLoadState) == 0x8, "CStreamingInfo::m_nLoadState");
+static_assert(offsetof(CStreamingInfo, m_flags) == 0x9, "CStreamingInfo::m_flags");
+static_assert(offsetof(CStreamingInfo, m_nFlags) == 0x9, "CStreamingInfo::m_nFlags");
 static_assert(sizeof(CStreamingInfo) == 0x14, "CStreamingInfo");
 static_assert(sizeof(CText) == 0x468, "CText");
 static_assert(sizeof(CTheCarGenerators) == 0x1, "CTheCarGenerators");

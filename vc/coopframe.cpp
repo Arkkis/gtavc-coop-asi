@@ -67,12 +67,42 @@ OutdoorCars(bool on)
 		if(CCoop::PassOtherArea()) d = outdoorCars;
 	} else d = was;
 }
+// The exe's CSetPieces::Update (0x633F40) takes an eighth of the police set pieces a frame; one that makes its cop cars stamps the game
+// time at +4 (0x633695). Each pass says which it made and for whom: the host's own, or the guest's while its stand-in is the player.
+static const int SETPIECE_SIZE = 0x38;	// the exe's stride over ADDR_CSetPieces_aSetPieces
+static const int SETPIECE_LAST_MADE = 4;	// uint32 game time its cars were last made
+static const int MAX_SETPIECES = 0x60;	// CSetPieces::AddOne's limit
+static void
+SetPiecesPass(Fn orig, const char *forWhom)
+{
+	uint8 *piece = (uint8 *)ADDR_CSetPieces_aSetPieces;
+	int n = Clamp(*(int32 *)ADDR_CSetPieces_NumSetPieces, 0, MAX_SETPIECES);
+	uint32 made[MAX_SETPIECES];
+	for(int i = 0; i < n; i++) made[i] = *(uint32 *)(piece + i*SETPIECE_SIZE + SETPIECE_LAST_MADE);
+	orig();
+	for(int i = 0; i < n; i++){
+		if(*(uint32 *)(piece + i*SETPIECE_SIZE + SETPIECE_LAST_MADE) == made[i]) continue;
+		CPlayerPed *p = FindPlayerPed();
+		CVector at = FindPlayerCoors();
+		printf("[COOP] police set piece %d (type %d) made for the %s at %.0f %.0f, wanted %d\n", i, piece[i*SETPIECE_SIZE], forWhom, at.x, at.y,
+			p && p->m_pWanted ? p->m_pWanted->GetWantedLevel() : 0);
+	}
+}
+// the host's pass, then the guest's with its stand-in as the player
+static void
+SetPiecesFrame(Fn orig)
+{
+	SetPiecesPass(orig, "player");
+	if(!CCoop::SensorSwap(true)) return;
+	SetPiecesPass(orig, "guest");
+	CCoop::SensorSwap(false);
+}
 #define SITE(name, at, ...) static Fn name##Orig; static void __cdecl name(void) { Fn orig = name##Orig; __VA_ARGS__ }
 #define SITES \
 	X(Scripts, SITE_CGame_Process_Scripts_call, if(!CCoop::IsGuest()) orig(); else GuestModScripts(); CCoop::TextForScript(nil);) \
 		/* call to CTheScripts::Process in CGame::Process */ \
 	X(Helis, SITE_CGame_Process_Helis_call, if(!CCoop::IsGuest()) orig();) /* call to CHeli::UpdateHelis in CGame::Process */ \
-	X(SetPieces, SITE_CGame_Process_SetPieces_call, if(!CCoop::IsGuest()){ orig(); if(CCoop::SensorSwap(true)){ orig(); CCoop::SensorSwap(false); } }) \
+	X(SetPieces, SITE_CGame_Process_SetPieces_call, if(!CCoop::IsGuest()) SetPiecesFrame(orig);) \
 		/* a call in CGame::Process (the macro names it) */ \
 	X(CarGens, SITE_CGame_Process_CarGens_call, if(Street() && !CCutsceneMgr::IsRunning()){ orig(); if(CCoop::PassBegin()){ \
 		/* a call in CGame::Process (the macro names it) */ \
