@@ -255,7 +255,6 @@ class	CHeli	CHeli
 field	CHeli::m_heliStatus	m_nHeliState			
 field	CHeli::m_nBulletDamage	m_nDamagePoints	uint32		
 class	CHud	CHud			
-class	CIniFile	CIniFile			
 class	CKeyboardState	CKeyboardState			
 field	CKeyboardState::F	FKeys			
 field	CKeyboardState::VK_KEYS	standardKeys			
@@ -851,7 +850,6 @@ method	CCarCtrl::JoinCarWithRoadSystem	sdk:JoinCarWithRoadSystem(CVehicle*)		thu
 method	CCarCtrl::RegisterVehicleOfInterest	sdk:RegisterVehicleOfInterest(CVehicle*)		thunk	
 method	CCarCtrl::SwitchVehicleToRealPhysics	sdk:SwitchVehicleToRealPhysics(CVehicle*)		thunk	
 static	CCarCtrl::LastTimeLawEnforcerCreated	-	uint32 &	thunk	HAND
-static	CCarCtrl::MaxNumberOfCarsInUse	-	int32 &	none	HAND
 static	CCarCtrl::NumLawEnforcerCars	-	int32 &	thunk	HAND
 static	CCarCtrl::NumParkedCars	-	int32 &	thunk	HAND
 static	CCarCtrl::NumRandomCars	-	int32 &	thunk	HAND
@@ -1038,8 +1036,6 @@ static	CHud::m_HelpMessageRaw	-	wchar (&)[256]	none	HAND
 static	CHud::m_HelpSeq	-	uint32 &	none	HAND
 static	CHud::m_HideRadar	-	bool &	thunk	HAND
 static	CHud::m_ItemToFlash	sdk		thunk	
-static	CIniFile::CarNumberMultiplier	-	float &	none	HAND
-static	CIniFile::PedNumberMultiplier	-	float &	none	HAND
 method	CMatrix::CMatrix	sdk:CMatrix()		none	
 method	CMatrix::GetForward	-	CVector & GetForward()	inline.h	HAND
 method	CMatrix::GetForward	-	const CVector & GetForward() const	inline.h	HAND
@@ -1263,7 +1259,6 @@ static	CPools::ms_pTreadablePool	sdk		thunk
 static	CPools::ms_pVehiclePool	sdk		thunk	
 method	CPopulation::AddPed	-	static CPed *AddPed(ePedType, uint32, const CVector &, int32 = 0)	thunk	exe ABI (the call as the shared files make it); defaults ours
 method	CPopulation::RemovePed	sdk:RemovePed(CPed*)		thunk	
-static	CPopulation::MaxNumberOfPedsInUse	sdk		thunk	
 static	CPopulation::ms_nNumCop	sdk		thunk	
 static	CPopulation::ms_nTotalMissionPeds	sdk		thunk	
 method	CProjectileInfo::AddProjectile	sdk:AddProjectile(CEntity*,eWeaponType,CVector,float)		thunk	

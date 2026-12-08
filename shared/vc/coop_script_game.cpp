@@ -1,7 +1,8 @@
+// Vice City's own part of coop_script.cpp, compiled on its own: the RC toy events, mission contacts, interior doors and areas
+#include "coop_internal.h"
 #include "CarGen.h"
-// Vice City's own part of coop_script.cpp (included at its end): the RC toy events, mission contacts, interior doors and areas
 
-static void GameCutsceneHead(const CutEv &e, char *name, bool loaded) {}	// (III's cutscene heads: VC cutscenes have none)
+void GameCutsceneHead(const CutEv &e, char *name, bool loaded) {}	// (III's cutscene heads: VC cutscenes have none)
 
 // guest: a hit on the host's copy of my RC car takes my RC's health
 static void
@@ -264,7 +265,7 @@ CutscenePropEvent(const CutEv &e)
 	}
 }
 
-static void
+void
 GameRcEvent(const CutEv &e)
 {
 	switch(e.type){
@@ -502,7 +503,7 @@ OpenMainland(int n)
 
 // A mission picked from the menu starts where its contact's marker is (the locate the main script waits in before launching it), on foot,
 // in the interior the marker's floor belongs to: FIN_1 (and every mansion mission) had the host on the driveway by its first car.
-static bool
+bool
 PlaceAtContact(int n)
 {
 	OpenMainland(n);
@@ -538,8 +539,8 @@ PlaceAtContact(int n)
 	return true;
 }
 
-static void GameSendMisc(MiscHeader &h, uint8 *out) {}
-static bool GameMiscPart(int part, const uint8 *body, int size) { return false; }
+void GameSendMisc(MiscHeader &h, uint8 *out) {}
+bool GameMiscPart(int part, const uint8 *body, int size) { return false; }
 
 // VC's interior doors are the script SHIT's (main space): a locate at each door warps the player in or out and sets the area. The guest
 // runs no script, and the host's counting the guest there warped it in and straight back out (CCoop::DoorScript). The guest's own game
@@ -919,7 +920,7 @@ GuestAreaFrame(void)
 
 #include "Fluff.h"
 
-static void
+void
 GameScriptLinkLost(void)
 {
 	CHud::m_HideRadar = false;
@@ -1011,7 +1012,7 @@ StatsWire(int32 *w, bool apply)
 	if(!apply) w[63] = 0x53544154;	// "STAT": a zeroed block (an older or empty packet) is not applied
 }
 
-static void
+void
 GameFillMiscGame(MiscGame &gm)
 {
 	StatsWire(gm.gameStats, false);
@@ -1130,7 +1131,7 @@ SetBits(uint32 v)
 	return n;
 }
 
-static const char *
+const char *
 GameChecklistRow(int row, int *done, int *total, const char **where)
 {
 	*where = nil;
@@ -1204,7 +1205,7 @@ GameChecklistRow(int row, int *done, int *total, const char **where)
 	return nil;
 }
 
-static void
+void
 GameApplyMiscGame(const MiscGame &gm)
 {
 	guest.link.game.doorGates = gm.doorGates;
@@ -1433,7 +1434,7 @@ GuestCutAttachFrame(void)
 	}
 }
 
-static void
+void
 GameGuestMiscFrame(void)
 {
 	GuestCutAttachFrame();

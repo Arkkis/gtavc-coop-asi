@@ -1,4 +1,4 @@
-# Vice City story missions played by the objective chaser (the auto step, AutoPlay in cooptest.inc): the host launches the mission, then one player
+# Vice City story missions played by the objective chaser (the auto step, AutoPlay in cooptest_steps.cpp): the host launches the mission, then one player
 # follows its radar blips (kill blipped peds, get into blipped cars, onto coordinate blips). _vc_auto: the host plays; _vc_auto_guest: the guest plays,
 # the host stands where the mission started it. Pass: the mission passed. Any crash, heal, desync or decode fault fails it.
 _vc_auto(){	# key script modes secs [host steps before the launch]

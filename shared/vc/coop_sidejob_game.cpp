@@ -1,4 +1,5 @@
-// Vice City's part of coop_standin.cpp, included at its end (it sees that file's statics; prototypes in its prototype block)
+// Vice City's part of coop_sidejob.cpp: the functions of the game contract (core/shared/coop_contract.h) for it, compiled on its own
+#include "coop_internal.h"
 
 // a shared job (taxi, paramedic) the partner could take now: it drives a taxi (the owner's ambulance model) and nobody rides in or
 // walks to the owner's car. The partner's car, or nil
@@ -179,7 +180,7 @@ RunParamedicCommand(CRunningScript *s, const CommandStart &at, int32 cmd)
 }
 
 void GameSideReset(void){ ParaReset(); }
-static int
+int
 GameSideCarrier(void)
 {
 	int r = 0;
@@ -191,7 +192,7 @@ GameSideCarrier(void)
 static void VrBegin(int n);
 static bool vrStory;	// the armed script is a story mission with a race in it (BIKE1, BANKJO3): only the race runs its own way
 // (a job's start: no pass of the last one left open)
-static bool
+bool
 GameOddJob(int n)
 {
 	host.game.ojPass = 0;
@@ -574,7 +575,7 @@ VcRaceCommand(CRunningScript *s, const CommandStart &at, int32 cmd, int8 *r)
 	return true;
 }
 
-static bool
+bool
 GameOddJobCommand(CRunningScript *s, const CommandStart &at, int32 cmd, int8 *r)
 {
 	if(!host.sensor) return false;
@@ -611,7 +612,7 @@ ShopIndex(CRunningScript *s)
 	return -1;
 }
 
-static bool
+bool
 GameShopScript(CRunningScript *s, int16 *charVar)
 {
 	*charVar = 3;
@@ -635,20 +636,20 @@ ShopVarShared(int n)
 	return n == 859 || n == 864 || n == 865 || (n >= 896 && n <= 898);
 }
 
-static bool
+bool
 GameShopEntry(CRunningScript *s, int32 cmd)
 {
 	return cmd == COMMAND_LOCATE_STOPPED_PLAYER_ON_FOOT_3D || cmd == COMMAND_LOCATE_STOPPED_PLAYER_ON_FOOT_2D;
 }
-static bool GameShopVisitOn(CRunningScript *s){ return CCoop::guestOnlyHold; }
+bool GameShopVisitOn(CRunningScript *s){ return CCoop::guestOnlyHold; }
 
-static void
+void
 GameShopReset(void)
 {
 	for(auto &sv : shopVars) sv.have = false;
 }
 
-static void
+void
 GameShopCommand(CRunningScript *s, bool begin)
 {
 	// $1003 from one command's begin to its end (scratch)
@@ -704,7 +705,7 @@ GameShopCommand(CRunningScript *s, bool begin)
 		*mall = 1;
 	}
 }
-static bool
+bool
 GameSideCommand(CRunningScript *s, const CommandStart &at, int32 cmd, int8 *r)
 {
 	// the paramedic's patients are shared (RunParamedicCommand)
@@ -789,8 +790,8 @@ static const float taxiVanillaCentre[COOP_TAXI_REGIONS][15][3] = {	// the vanill
 	{ 520.7f, 507.5f, 10.1f },
 	{ 433.0f, 68.1f, 10.0f } },
 };
-static const TaxiDest &GameTaxiDest(int region, int k){ return taxiDests[region][k]; }
-static int
+const TaxiDest &GameTaxiDest(int region, int k){ return taxiDests[region][k]; }
+int
 GameTaxiRegion(int lo, int hi)	// the script's own zone test, on its player ($2 = player 0: the job's owner while a side mission runs)
 {
 	if(lo != 1 || hi != 16) return -1;
@@ -802,8 +803,8 @@ GameTaxiRegion(int lo, int hi)	// the script's own zone test, on its player ($2 
 	}
 	return 1;
 }
-static const float *GameTaxiVanilla(int region, int lo, int r){ return taxiVanillaCentre[region][r]; }
-static void
+const float *GameTaxiVanilla(int region, int lo, int r){ return taxiVanillaCentre[region][r]; }
+void
 GameTaxiSetArea(const TaxiDest &d)	// the point $6725-$6727
 {
 	float v[3] = { d.x, d.y, d.zlo + 1.0f };
@@ -823,7 +824,7 @@ CCoop::TaxiDropArea(float *box)	// the drop-off point the taxi job set, as a box
 }
 
 // none in Vice City
-static bool
+bool
 GameOnePlayerCommand(CRunningScript *s, const CommandStart &at, int32 cmd, int8 *r)
 {
 	return false;

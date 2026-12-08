@@ -1,14 +1,15 @@
-// Vice City's part of coop_anim.cpp, included at its end (it sees that file's statics; prototypes in its prototype block)
+// Vice City's part of coop_anim.cpp: the functions of the game contract (core/shared/coop_contract.h) for it, compiled on its own
+#include "coop_internal.h"
 
-static int
+int
 GameWeaponAnimGroup(int weapon)
 {
 	return weapon > WEAPONTYPE_UNARMED && weapon < WEAPONTYPE_TOTALWEAPONS ? CWeaponInfo::GetWeaponInfo((eWeaponType)weapon)->m_AnimToPlay
 		: -1;
 }
-static int GameAssocGroup(CAnimBlendAssociation *a){ return a->groupId; }
+int GameAssocGroup(CAnimBlendAssociation *a){ return a->groupId; }
 // the scene groups: anims of their own ids a ped plays from a wait state (CPed::SetWaitState), no weapon's (lance shares sunbathe's ids: left out)
-static int
+int
 GameSceneAnimGroup(int id)
 {
 	static const int groups[] = { ASSOCGRP_MEDIC, ASSOCGRP_SUNBATHE, ASSOCGRP_RIOT, ASSOCGRP_STRIP };
@@ -18,7 +19,7 @@ GameSceneAnimGroup(int id)
 	}
 	return -1;
 }
-static bool
+bool
 GameGroupHasAnim(int group, int id)
 {
 	CAnimBlendAssocGroup *g = group >= 0 && group < NUM_ANIM_ASSOC_GROUPS ? &CAnimManager::GetAnimAssocGroups()[group] : nil;

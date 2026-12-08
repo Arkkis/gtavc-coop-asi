@@ -70,7 +70,7 @@ static int8 __fastcall CmdHook(CRunningScript *s, void *)
 {
 	CCoop::runningScript = s;
 	CCoop::TextForScript(s);
-	CCoop::CellTextFor(s);	// a cellphone call's texts are the answerer's
+	GameCellTextFor(s);	// a cellphone call's texts are the answerer's
 	// sync.cpp: whose screen the texts this command adds are for
 	void GameTextBefore(void);
 	void GameTextAfter(void);
@@ -1139,8 +1139,8 @@ AddPopHook(float a, float b, float c, float d)
 	total = was + (total - mine);
 }
 // Cars the same way (co-op's GenerateOneRandomCar): linked, the random-car cap counts the random cars within 120 m of the pass's player,
-// not the world's (the host's area filled it and a far guest drove through empty streets), and apart the cars-in-use cap (12 x the
-// slider, every random, parked, police and mission car) is twice the game's, one share for each player's area.
+// not the world's (the host's area filled it and a far guest drove through empty streets), and apart the cars-in-use cap (12, every
+// random, parked, police and mission car) is twice the game's, one share for each player's area.
 extern bool coopAudit;
 static int32 maxCarsHere;	// GenerateOneRandomCar's cars-in-use compare reads this instead of CCarCtrl::MaxNumberOfCarsInUse (0x686FCC)
 typedef void (__cdecl *OneCarFn)(void);

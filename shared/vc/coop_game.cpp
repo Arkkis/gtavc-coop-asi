@@ -110,9 +110,9 @@ GameCellKey(void *s, bool hostPressed)
 }
 
 bool
-CCoop::CellCheck(void *s, int what, CPed *ped, bool def)
+GameCellCheck(void *s, int what, CPed *ped, bool def)
 {
-	if(!CellScript(s) || (what <= 1 && ped != RealHostPed())) return def;
+	if(!CellScript(s) || (what <= 1 && ped != CCoop::RealHostPed())) return def;
 	if(what == 3) return host.game.cellBy == 2 ? GuestCellReady() : def;	// pressed by the guest: whether the guest can take it
 	bool byGuest = CellAnswered() && host.game.cellBy == 2;
 	if(CellAnswered() && !byGuest) return def;	// the host's call: the host's checks
@@ -127,37 +127,37 @@ CCoop::CellCheck(void *s, int what, CPed *ped, bool def)
 }
 
 bool
-CCoop::CellAnswering(void *s, CPed *ped, bool on)
+GameCellAnswering(void *s, CPed *ped, bool on)
 {
-	if(!CellScript(s) || ped != RealHostPed()) return false;
+	if(!CellScript(s) || ped != CCoop::RealHostPed()) return false;
 	if(on){
 		host.game.cellTalk = host.game.cellBy == 2 ? 2 : 1;
 		printf("[COOP] cellphone: the %s answers\n", host.game.cellTalk == 2 ? "guest" : "host");	// always on
-		CutEvent(CUT_CELLPHONE, 1, host.game.cellTalk);
+		CCoop::CutEvent(CUT_CELLPHONE, 1, host.game.cellTalk);
 		return host.game.cellTalk == 2;
 	}
 	uint8 who = host.game.cellTalk;
 	host.game.cellTalk = host.game.cellBy = 0;
 	host.game.cellSlot = 0;
-	if(who) CutEvent(CUT_CELLPHONE, 0, who);
+	if(who) CCoop::CutEvent(CUT_CELLPHONE, 0, who);
 	return who == 2;
 }
 
 void
-CCoop::CellAudio(void *s, int slot)
+GameCellAudio(void *s, int slot)
 {
 	if(!CellScript(s) || !CellAnswered()) return;	// the ring is everyone's
 	bool byGuest = host.game.cellBy == 2;
 	host.game.cellSlot = byGuest ? slot + 1 : 0;
-	CutEvent(CUT_MISSION_CONTACT, slot, byGuest ? 2 : 1);
+	CCoop::CutEvent(CUT_MISSION_CONTACT, slot, byGuest ? 2 : 1);
 	CellFrame();
 }
 
 void
-CCoop::CellTextFor(void *s)
+GameCellTextFor(void *s)
 {
 	if(!CellScript(s)) return;
-	textFor = CellAnswered() && host.game.cellBy ? host.game.cellBy : 0;	// ringing: both see "ANSWER"; the talk: the answerer alone
+	CCoop::textFor = CellAnswered() && host.game.cellBy ? host.game.cellBy : 0;	// ringing: both see "ANSWER"; the talk: the answerer alone
 }
 
 // guest: a host ped on the phone (a script's SET_CHAR_ANSWERING_MOBILE, a street ped's call) holds one too: its copy only has the anims
@@ -1918,7 +1918,8 @@ GameAddGarage(const float *box, int pad, int type, int target)
 // The door script (SHIT) switches an interior's ped paths on as the player walks in and off as it walks out, so on the host they
 // are on only while the host is inside: the pass around a guest inside would find no path to make a ped on and the guest's mall
 // would stay empty. The pass switches the paths of the area it runs in on, and back off when it leaves it.
-// The boxes are the script's (main.scm 120011-132452; the bank's off box is wider than its on box, as there).
+// The boxes are the script's (main.scm 120011-132452), but the bank's on box is its wider off box: the script's on box (x -918.5..-898)
+// holds no ped path the pass could use, and a guest alone in the bank met nobody (vc_pop_in_bank_guest: 0, one player alone there 5).
 static const struct { uint8 area; float on[6], off[6]; } interiorPedRoads[] = {
 	{ AREA_POLICE_STATION, { 354.9f, -483.1f, 21.0f, 406.0f, -490.0f, 0.0f }, { 354.9f, -483.1f, 21.0f, 406.0f, -490.0f, 0.0f } },
 	{ AREA_POLICE_STATION, { 376.66f, -453.85f, -10.0f, 328.91f, -504.02f, 30.0f },
@@ -1926,7 +1927,7 @@ static const struct { uint8 area; float on[6], off[6]; } interiorPedRoads[] = {
 	{ AREA_MALIBU_CLUB, { 468.0f, -77.0f, 0.0f, 490.0f, -54.0f, 30.0f }, { 468.0f, -77.0f, 0.0f, 490.0f, -54.0f, 30.0f } },
 	{ AREA_MALL, { 474.0f, 1250.0f, 17.0f, 356.0f, 1003.0f, 32.0f }, { 474.0f, 1250.0f, 17.0f, 356.0f, 1003.0f, 32.0f } },
 	{ AREA_MANSION, { -414.0f, -597.0f, 12.0f, -332.0f, -555.0f, 30.0f }, { -414.0f, -597.0f, 12.0f, -332.0f, -555.0f, 30.0f } },
-	{ AREA_BANK, { -918.5f, -355.0f, 5.0f, -898.0f, -328.0f, 16.0f }, { -956.0f, -355.0f, 5.0f, -898.0f, -328.0f, 25.0f } },
+	{ AREA_BANK, { -956.0f, -355.0f, 5.0f, -898.0f, -328.0f, 25.0f }, { -956.0f, -355.0f, 5.0f, -898.0f, -328.0f, 25.0f } },
 };
 
 static void

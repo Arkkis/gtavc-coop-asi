@@ -12,7 +12,12 @@
 #define COOP_PILLION_CHAIR_Y 0.3f
 #endif
 #include "Ropes.h"	// the swatrope test step
-#define COOP_PROTOCOL 73
+// the wire's protocol (docs/WIRE.md in the core): raised by hand when the fixed layout (the WIRE regions) or a rule both sides must
+// share changes; COOP_PROTOCOL_MIN the oldest this build still speaks; COOP_PROTOCOL_WIRE the layout's hash at this protocol (the build
+// refuses to compile when the WIRE regions no longer hash to it)
+#define COOP_PROTOCOL 74
+#define COOP_PROTOCOL_MIN 74
+#define COOP_PROTOCOL_WIRE 0x66e762c2u
 
 // WIRE BEGIN (hashed into COOP_WIRE_HASH, see coop_internal.h)
 // the misc packet carries this many script radar blips (III's NUMRADARBLIPS; VC's 75 do not fit one unfragmented packet and go as three
@@ -197,8 +202,6 @@ CoopRunOverScale(CVehicle *car)
 	return Min(car->m_fMass / 1400.0f, 1.0f);
 }
 static inline uint8 CoopArea(void){ return CGame::currArea; }	// the interior (or outdoors) the game shows
-// the population pass around the guest runs in its area (outdoors while the host is inside), with that area's ped paths (coop_game.cpp)
-void SetCoopArea(uint8 a);
 #define COOP_MAX_AREA AREA_PRINT_WORKS
 // NpcPed.fade bits 1-5: the interior a ped belongs to, 0 none. The engine draws peds and lets shots hit them in every area; linked, one made
 // inside an interior's ped-path box (the mall's shoppers, the station's police) is that interior's until it leaves the box (TagPedAreas), and a
@@ -218,13 +221,7 @@ CoopIsCraneHook(CEntity *e)
 {
 	return false;
 }
-// host: a Demolition Man bomb carried under an RC car: world flag 64 (the guest's RC) or 128 (the host's) (coop_mirror_game.inc)
-int CoopObjCarried(CObject *o);
-bool CoopGuestRcAt(CVector *at);	// host: where the guest's RC car is
 #include "Remote.h"
-// Measured with the players 60 m apart (host/guest peds): 13/5 at 1.0, 22/15 at 1.7, 30/22 at 2.4, 42/29 at 3.4; pool 31/46/64/89 of 140;
-// solo 17/28/38/54. VC's per-area cap sits lower than III's and the pool has room, so 2.4 (III: 1.7)
-#define COOP_DENSITY 2.4f	// the linked ped density
 #define COOP_WIDESCREEN FrontEndMenuManager.m_PrefsUseWideScreen
 // host, a guest linking: script screen state of this game for it (VC: DISPLAY_RADAR)
 #define COOP_LINKUP_STATE() do{ if(CHud::m_HideRadar) CCoop::CutEvent(CUT_RADAR, 1); }while(0)
@@ -547,6 +544,12 @@ bool GameGuestTargets(class CPed *ped);
 void GameAssetCollected(class CPickup *p);
 // VC: Tommy's cellphone (the main script's "cell" thread): either player answers; the call's texts are the answerer's, its voice positional for the other
 bool GameCellKey(void *script, bool hostPressed);	// IS_BUTTON_PRESSED 0 4: the guest's key too, and who pressed it takes the call
+// the call's checks on the player (0 on foot, 1 drowning, 2 playing, 3 can start a mission) for whoever has it
+bool GameCellCheck(void *script, int what, class CPed *ped, bool def);
+// SET_CHAR_ANSWERING_MOBILE: true when the guest's own player does it (not the host's ped)
+bool GameCellAnswering(void *script, class CPed *ped, bool on);
+void GameCellAudio(void *script, int slot);	// LOAD_MISSION_AUDIO in the call
+void GameCellTextFor(void *script);	// host: before each command
 // VC: the local pillion's shot flies where its camera looks (CWeapon::FireInstantHit)
 bool GamePillionShotTarget(class CEntity *shooter, const CVector &from, CVector &target, float range);
 bool GamePillionAiming(void);	// VC: the local player aims from a bike's pillion seat (Hud.cpp draws the crosshair)

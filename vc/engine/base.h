@@ -113,14 +113,11 @@ typedef CPool<CTreadable> CTreadablePool;
 
 // NUMBIGMESSAGES: CMessages::BIGMessages (0x861010) ends at 0x861430, 6 entries of 0xB0 (the next global starts there, CGame save block at
 // 0x4CED50). MAX_PARTICLEOBJECTS: the exe's particle-object pool,
-// initialised at 0x4E49E0 (array at 0x705584, 70 entries of 0x84 bytes). Default ped/car counts: the exe's initial
-// CPopulation::MaxNumberOfPedsInUse (0x694DC8) = 25 and CCarCtrl::MaxNumberOfCarsInUse (0x686FCC) = 12.
+// initialised at 0x4E49E0 (array at 0x705584, 70 entries of 0x84 bytes).
 // rpCLUMP: RenderWare's object type for a clump (plugin-sdk rw/rpworld.h). METERS_PER_SECOND_TO_GAME_SPEED: one game speed unit is a
 // distance per timestep of 20 ms (1/50 s).
 #define NUMBIGMESSAGES 6
 #define MAX_PARTICLEOBJECTS (70)
-#define DEFAULT_MAX_NUMBER_OF_PEDS (25.0f)
-#define DEFAULT_MAX_NUMBER_OF_CARS (12.0f)
 #define rpCLUMP 2
 
 // What the original game does not have and the shared files name. The values say what the original does.

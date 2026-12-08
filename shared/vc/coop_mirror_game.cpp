@@ -1,4 +1,5 @@
-// Vice City's part of coop_mirror.cpp, included at its end (it sees that file's statics; prototypes in its prototype block)
+// Vice City's part of coop_mirror.cpp: the functions of the game contract (core/shared/coop_contract.h) for it, compiled on its own
+#include "coop_internal.h"
 
 // ---------------------------------------------------------------- RC cars (Demolition Man, Bombs Away, the RC races)
 // The host's script gives the host's player an RC car (GIVE_REMOTE_CONTROLLED_MODEL_TO_PLAYER). The guest runs no script, so the host makes a second

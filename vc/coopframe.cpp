@@ -151,26 +151,13 @@ Population(bool addPeds)
 		ManageObjects();
 		return;
 	}
-	// CPopulation::PedDensityMultiplier, MaxNumberOfPedsInUse
-	float &density = *(float *)ADDR_CPopulation_PedDensityMultiplier;
-	int32 &maxPeds = *(int32 *)ADDR_CPopulation_MaxNumberOfPedsInUse;
-	int32 &maxInside = *(int32 *)ADDR_CPopulation_MaxNumberOfPedsInUseInterior;	// CPopulation::MaxNumberOfPedsInUseInterior (24 in the exe)
-	float d = density;
-	int32 m = maxPeds, mi = maxInside;
-	// a fixed density while linked, and an interior holds
-	if(CCoop::IsLinked()){
-		density = d * CCoop::PedDensity();
-		maxPeds = (int32)(m * CCoop::PedDensity());
-		maxInside = 40;
-	}
-	popOrig[I](addPeds);	// its own 40 (Population.cpp: the mall round a lone guest held 16-25 with the exe's 24, co-op's 40)
+	// an interior keeps the game's own cap linked (MaxNumberOfPedsInUseInterior, 24 at the default density): co-op's 40 put 22-28 people
+	// round a player inside the police station or the mansion, where a single player meets 12-14 (vc_pop_in_*)
+	popOrig[I](addPeds);
 	if(CCoop::PassBegin()){
 		popOrig[I](addPeds);
 		CCoop::PassEnd();
 	}
-	density = d;
-	maxPeds = m;
-	maxInside = mi;
 }
 
 // the hang watch's heartbeat (asi/src/core.cpp): the two CTimer::Update calls of the main loop (Idle 0x4A5D87, FrontendIdle 0x4A5C6A);

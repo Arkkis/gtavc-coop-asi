@@ -237,10 +237,10 @@ GameCompareFilter(bool raw)
 	}
 	// in a side job both players'
 	case OP_IS_PLAYER_PLAYING:
-		raw = CCoop::ScriptPlayerPlaying(CCoop::CellCheck(s, 2, nil, raw));
+		raw = CCoop::ScriptPlayerPlaying(GameCellCheck(s, 2, nil, raw));
 		break;
 	case OP_CAN_PLAYER_START_MISSION:
-		raw = CCoop::CellCheck(s, 3, CWorld::Players[P[0]].m_pPed, raw);
+		raw = GameCellCheck(s, 3, CWorld::Players[P[0]].m_pPed, raw);
 		break;
 	case OP_IS_COLLISION_IN_MEMORY: {	// Script4.cpp: the host's island, or (linked) the guest's; a side job's its player's
 		CVector at = FindPlayerPed()->GetPosition();
@@ -248,10 +248,10 @@ GameCompareFilter(bool raw)
 		break;
 	}
 	case OP_IS_CHAR_ON_FOOT:
-		raw = CCoop::CellCheck(s, 0, PedAt(P[0]), raw);
+		raw = GameCellCheck(s, 0, PedAt(P[0]), raw);
 		break;
 	case OP_IS_CHAR_DROWNING_IN_WATER:
-		raw = CCoop::CellCheck(s, 1, PedAt(P[0]), raw);
+		raw = GameCellCheck(s, 1, PedAt(P[0]), raw);
 		break;
 	}
 	cmpRaw = raw;
@@ -544,7 +544,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		break;
 	case OP_SET_CHAR_ANSWERING_MOBILE: {
 		CPed *p = PedAt(P[0]);
-		if(p && CCoop::CellAnswering(s, p, P[1] != 0)) skip = true;
+		if(p && GameCellAnswering(s, p, P[1] != 0)) skip = true;
 		break;
 	}
 	case OP_START_KILL_FRENZY:
@@ -670,7 +670,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 	case OP_GIVE_PLAYER_DETONATOR: CCoop::CutEvent(CUT_GIVE_WEAPON, 34, 1)	/* WEAPONTYPE_DETONATOR */; break;
 	case OP_LOAD_MISSION_AUDIO:
 		CCoop::CutEvent(CUT_LOAD_MISSION_AUDIO, P[0] - 1, 0, 0, nil, name);
-		CCoop::CellAudio(s, P[0] - 1);
+		GameCellAudio(s, P[0] - 1);
 		break;
 	case OP_PLAY_MISSION_AUDIO:
 		CCoop::CutEvent(CUT_PLAY_MISSION_AUDIO, P[0] - 1);

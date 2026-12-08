@@ -9,7 +9,7 @@ Co-op for the original Vice City 1.0 exe as an ASI plugin (`coopvc.asi`), beside
 | `core/` | the shared core (submodule; a symlink to `../gta-coop-core` until the core has a commit: `tools/core-submodule.sh` then makes it the submodule) |
 | `game.env` | this game's values for the core tools (plugin name, build and sandbox dirs, exe, Steam install, test spots) |
 | `vc/` | the plugin's game directory: build detection, addresses (`addr/`), hooks, engine headers (`engine/`) |
-| `shared/vc/` | the game's own part of the shared co-op files (`coop_game.h/.cpp`, `*_game.inc`), compiled with `core/shared/` |
+| `shared/vc/` | the game's own part of the shared co-op files (`coop_game.h/.cpp`, `coop_<area>_game.cpp`, the test hooks `cooptest_game.cpp` with their rows in `cooptest_game.h`), each `.cpp` compiled on its own beside `core/shared/` (`cooptest*` in a test build only) |
 | `tools/` | `scenarios.sh` (the scenarios only Vice City runs) and `missions/`, `asi-na.txt` (checks n/a on the original exe), `scn-tags.tsv`, `scn-game.sh` (MAPC/MAPE: the shared scenarios' III spots and names turned into VC's), `core-submodule.sh` |
 | `docs/` | `SYNC-VC.md` (what is synced: Verified only with a passing scenario), `PLAN-asi-vc.md` |
 | `build-vc/`, `build-vc-release/`, `dist/` | builds and release zips (ignored) |
@@ -21,6 +21,8 @@ Co-op for the original Vice City 1.0 exe as an ASI plugin (`coopvc.asi`), beside
 - Test: `core/tools/asi-scn.sh [-j 2] <scenario>...` (the core's scenarios plus `tools/scenarios.sh`; verdicts `gameasivc/scn/<name>.out`), `core/tools/scn-select.py [--why] [--run]` picks what a change can have broken, `core/tools/nettest.sh` the unit tests, `core/tools/style-check.py <files changed>` the coding rules (run it before calling a change done; rules in `core/AGENTS.md`). The user's hand test: `core/tools/asi-handtest.sh` (logs `gameasivc/run/hand-host|hand-join/coop-asi.log`).
 - Version: `VERSION` (semver); changelog `CHANGELOG-VC.md` (player-facing, `## Unreleased`, worded for Vice City alone). Release zip: `core/tools/package.sh`.
 - What is synced: `docs/SYNC-VC.md`; update it in the same change that adds, fixes, verifies or removes a synced thing.
+- Extras (what single-player lacks) are plugins of their own beside `coopvc.asi`: `core/docs/PLUGINS.md` (the C interface
+  `core/shared/coop_plugin.h`, the sample `core/sample/coopsample.c` built by `core/tools/asi-build.sh sample`, scenarios `plugin_sample_both|host|guest`).
 
 ## The Vice City plugin
 - **Vice City ASI** (`vc/`, `coopvc.asi`, `docs/PLAN-asi-vc.md`). Same core and shared files; the core tools take the game from `game.env` (sandbox `gameasivc/`, n/a checks in `tools/asi-na.txt`). Addresses: `vc/addr/addr.tsv` (plugin-sdk), `own.tsv` (plugin-sdk lines it lacks, or exe evidence per row), `fix.tsv` by hand (a ctor row is `Class::ctor (args)`, overloads `Name (args)` with a space; a row replaces every plugin-sdk row of its base name, so each overload still used is listed; same source column as `own.tsv`, checked the same way); own bodies for what the exe has in line in `vc/own.cpp`. Things that bit:

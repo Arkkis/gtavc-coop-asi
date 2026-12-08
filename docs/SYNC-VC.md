@@ -9,7 +9,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 ### Connection
 - The guest sends its logs to the host (SEND LOGS)
 - Host / join (the CO-OP page in the main and pause menus, or F9 / F10), disconnect from that page, online hosting through the router, session key
-- Version check; different data files allowed with a warning; a model the other game lacks shows as a stock one; different mods or mod settings (other plugins, their .ini/.cfg/.toml) warn on both screens, naming them (`mods_differ`)
+- Version check (game, data file sizes, session key) and a protocol handshake (core `docs/WIRE.md`): builds whose protocols overlap link, optional pieces (the player's spoken lines) go only when both builds have them (`wire_player_line`, `wire_older_features`, `wire_too_old`); different data files allowed with a warning; a model the other game lacks shows as a stock one; different mods or mod settings (other plugins, their .ini/.cfg/.toml) warn on both screens, naming them (`mods_differ`)
 - Shared frame rate (30 / 60)
 - A save loaded or a new game started by the host while linked: the link is made again; the guest's pause menu refuses both until it disconnects
 
@@ -35,7 +35,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 
 ### Interiors
 - Which interior each player is in: its people drawn only inside it, shots do not pass its walls
-- Interior people for a guest inside alone: Malibu with bouncers; the mall and the mansion, up to 40 each
+- Interior people for a guest inside alone: Malibu with bouncers; the mall, the police station, the bank and the mansion, at the game's own interior cap (scenarios `vc_pop_in_<interior>_<solo|host|guest|both>`, `vc_pop_in_split_*`)
 - The guest walks into the mall through its door
 - Interior doors, colours, the way out (Ocean View, police stations, strip club, the mall)
 - Army base and golf club react to either player
@@ -55,7 +55,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 
 ### World
 - Host's pedestrians and traffic within range of either player
-- Street life around a guest far from the host (the host populates both places)
+- Street life around a guest far from the host (the host populates both places); each player's people and moving traffic within 60 m checked against a floor from one player alone at the same spot (`pop_*`, `vc_pop_*`)
 - Peds flee from the guest; the guest's own police chase it
 - Peds' weapons in hand, shots, fire, burns, their lines, walk styles of mission characters, walking to and into cars
 - Mirrored cars' lights, taxi light, reverse lights, burning, scorched, wrecked

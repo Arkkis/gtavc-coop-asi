@@ -1,5 +1,9 @@
-// Vice City only parts of the test hooks (cooptest.inc includes this before its testHooks table)
-}	// (out of namespace CoopTest for the headers)
+// Vice City only parts of the test hooks: its COOP_STEPS verbs and COOP_* hooks (their rows in cooptest_game.h) and the game functions
+// the shared test files call (coop_contract.h). A test build only (coop_test.h).
+#include "coop_internal.h"
+#include "coop_test_access.h"
+#include "cooptest_internal.h"
+#include "cooptest_game.h"
 #include "WaterLevel.h"
 #include "Remote.h"
 #include "Stinger.h"
@@ -10,7 +14,7 @@ namespace CoopTest {
 
 // perk (host): what INCREASE_PLAYER_MAX_HEALTH 50 and MAKE_PLAYER_FIRE_PROOF give the player (the guest gets it as state,
 // ApplyPlayerPerks)
-static void
+void
 Step_perk(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -22,7 +26,7 @@ Step_perk(CPed *me, const char *verb, char *args)
 }
 
 // cambehind (either side): the camera behind this player (what a pass makes depends on the view)
-static void
+void
 Step_cambehind(CPed *me, const char *verb, char *args)
 {
 	TheCamera.SetCameraDirectlyBehindForFollowPed_CamOnAString();
@@ -31,7 +35,7 @@ Step_cambehind(CPed *me, const char *verb, char *args)
 
 // area:N (host): as a mission's SET_AREA_VISIBLE N before it moves the player into an interior with no door (the stadiums, the concert
 // hall)
-static void
+void
 Step_area(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -42,7 +46,7 @@ Step_area(CPed *me, const char *verb, char *args)
 }
 
 // bursttyre:w (host): tyre w of the car the guest drives bursts on the host's copy, as a bullet or a spike strip does it
-static void
+void
 Step_bursttyre(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -52,7 +56,7 @@ Step_bursttyre(CPed *me, const char *verb, char *args)
 }
 
 // drunk:n (host): as SET_PLAYER_DRUNKENNESS 0 n, and the radar off as DISPLAY_RADAR 0
-static void
+void
 Step_drunk(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -65,7 +69,7 @@ Step_drunk(CPed *me, const char *verb, char *args)
 }
 
 // asset:n (host): an asset's revenue pickup 3 m east of the host holding $n (no rate: the test's amount stays)
-static void
+void
 Step_asset(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -76,7 +80,7 @@ Step_asset(CPed *me, const char *verb, char *args)
 }
 
 // forsale:price (host): a property's for-sale pickup 3 m west of the host at that price
-static void
+void
 Step_forsale(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -86,7 +90,7 @@ Step_forsale(CPed *me, const char *verb, char *args)
 }
 
 // listpicks (either side): the asset and property pickups within 40 m, as this game has them
-static void
+void
 Step_listpicks(CPed *me, const char *verb, char *args)
 {
 	for(int i = 0; i < NUMPICKUPS; i++){
@@ -99,7 +103,7 @@ Step_listpicks(CPed *me, const char *verb, char *args)
 }
 
 // takeasset (either side): this player steps onto the nearest asset pickup
-static void
+void
 Step_takeasset(CPed *me, const char *verb, char *args)
 {
 	float bd = 1.0e9f;
@@ -118,7 +122,7 @@ Step_takeasset(CPed *me, const char *verb, char *args)
 }
 
 // counters (host): the second and third on-screen counters shown (DISPLAY_NTH_ONSCREEN_COUNTER_WITH_STRING), values 7 and 3
-static void
+void
 Step_counters(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -130,7 +134,7 @@ Step_counters(CPed *me, const char *verb, char *args)
 }
 
 // listcounters (either side)
-static void
+void
 Step_listcounters(CPed *me, const char *verb, char *args)
 {
 	for(int i = 0; i < 3; i++)
@@ -142,7 +146,7 @@ Step_listcounters(CPed *me, const char *verb, char *args)
 }
 
 // proj:teargas|remote (either side): this player's tear gas canister or remote grenade lands 4 m ahead; remote also gives the detonator
-static void
+void
 Step_proj(CPed *me, const char *verb, char *args)
 {
 	bool gas = !strcmp(args, "teargas");
@@ -161,7 +165,7 @@ Step_proj(CPed *me, const char *verb, char *args)
 }
 
 // throw:p (either side): this player throws a grenade with power p hundredths, through CWeapon::Fire as a held and released key does
-static void
+void
 Step_throw(CPed *me, const char *verb, char *args)
 {
 	int mi = CWeaponInfo::GetWeaponInfo(WEAPONTYPE_GRENADE)->m_nModelId;
@@ -184,7 +188,7 @@ Step_throw(CPed *me, const char *verb, char *args)
 }
 
 // listproj (either side): this player's own remote grenades still lying
-static void
+void
 Step_listproj(CPed *me, const char *verb, char *args)
 {
 	int n = 0;
@@ -197,7 +201,7 @@ Step_listproj(CPed *me, const char *verb, char *args)
 
 // holdup (host): is the guest holding a gun on the host's player, as IS_PLAYER_TARGETTING_CHAR would ask of a clerk (40 asks: the check
 // counts its way up as the script's does)
-static void
+void
 Step_holdup(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -208,7 +212,7 @@ Step_holdup(CPed *me, const char *verb, char *args)
 }
 
 // cut:type[:a[:id]] (host): that cut event goes to the guest, as the script command's hook sends it
-static void
+void
 Step_cut(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -219,7 +223,7 @@ Step_cut(CPed *me, const char *verb, char *args)
 }
 
 // gbursttyre:w (guest): tyre w of the nearest host car's copy bursts here, as the guest's bullet does it
-static void
+void
 Step_gbursttyre(CPed *me, const char *verb, char *args)
 {
 	if(isHost) return;
@@ -239,7 +243,7 @@ Step_gbursttyre(CPed *me, const char *verb, char *args)
 }
 
 // crashheli (host): the nearest heli comes crashing down, as MAKE_HELI_COME_CRASHING_DOWN
-static void
+void
 Step_crashheli(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -260,7 +264,7 @@ Step_crashheli(CPed *me, const char *verb, char *args)
 }
 
 // notarget (host): the nearest script ped is never targetted, as SET_CHAR_NEVER_TARGETTED
-static void
+void
 Step_notarget(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -282,7 +286,7 @@ Step_notarget(CPed *me, const char *verb, char *args)
 
 // gunship (either side): the vehicle this player flies counts one round of its fixed gun, as the Hunter's or Sea Sparrow's gun does
 // when the handbrake key fires it
-static void
+void
 Step_gunship(CPed *me, const char *verb, char *args)
 {
 	CVehicle *v = FindPlayerVehicle();
@@ -291,7 +295,7 @@ Step_gunship(CPed *me, const char *verb, char *args)
 }
 
 // stunt:ms (guest): its player's last wheelie lasted ms over 50 m, as CPlayerInfo::Process leaves it for GET_WHEELIE_STATS
-static void
+void
 Step_stunt(CPed *me, const char *verb, char *args)
 {
 	CPlayerInfo &spi = CWorld::Players[CWorld::PlayerInFocus];
@@ -301,7 +305,7 @@ Step_stunt(CPed *me, const char *verb, char *args)
 }
 
 // storystats (host): three of the story's stats change, as a robbed store, a hit and a vigilante level would change them
-static void
+void
 Step_storystats(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -312,7 +316,7 @@ Step_storystats(CPed *me, const char *verb, char *args)
 }
 
 // havoc:n (host): the player's havoc counter (BIKE_2's chaos meter reads it) rises by n, as damage the player causes would
-static void
+void
 Step_havoc(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -322,7 +326,7 @@ Step_havoc(CPed *me, const char *verb, char *args)
 
 // worldflags[:event,riot,flags] (host with arguments: sets tonight's event, the riot's intensity, 1 = leaflets 2 = met Debbie Harry;
 // either side: prints them)
-static void
+void
 Step_worldflags(CPed *me, const char *verb, char *args)
 {
 	int ev, riot, fl;
@@ -339,7 +343,7 @@ Step_worldflags(CPed *me, const char *verb, char *args)
 
 // garagewire (either side): every garage packed for the wire and built again from it (as a guest with no garages of its own builds it),
 // compared with the original
-static void
+void
 Step_garagewire(CPed *me, const char *verb, char *args)
 {
 	int used = 0, rotated = 0;
@@ -380,7 +384,7 @@ Step_garagewire(CPed *me, const char *verb, char *args)
 
 // vehgun (host): the nearest vehicle nobody drives fires its gun: a Predator its fixed pair (the engine's own call), any other as a
 // script's FIRE_HUNTER_GUN reports it
-static void
+void
 Step_vehgun(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -407,7 +411,7 @@ Step_vehgun(CPed *me, const char *verb, char *args)
 }
 
 // bigflash (host): a big gun's muzzle flash 5 m north of the host, as ADD_BIG_GUN_FLASH draws one, sent as that command sends it
-static void
+void
 Step_bigflash(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -418,7 +422,7 @@ Step_bigflash(CPed *me, const char *verb, char *args)
 }
 
 // swatrope:x,y,z (host): a SWAT man comes down a rope there, as CREATE_SWAT_ROPE makes one
-static void
+void
 Step_swatrope(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -433,7 +437,7 @@ Step_swatrope(CPed *me, const char *verb, char *args)
 }
 
 // pedphone (host): the nearest ped on foot answers a mobile, as SET_CHAR_ANSWERING_MOBILE makes it
-static void
+void
 Step_pedphone(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -455,7 +459,7 @@ Step_pedphone(CPed *me, const char *verb, char *args)
 
 // synced (either side): the clock the airport's planes and the traffic lights run off, against the box's wall clock (the same
 // difference on both games = in step)
-static void
+void
 Step_synced(CPed *me, const char *verb, char *args)
 {
 	printf("[COOP] test: step synced: synced ms %u less wall %u = %d, lights %d %d %d\n",
@@ -464,7 +468,7 @@ Step_synced(CPed *me, const char *verb, char *args)
 }
 
 // pilot (host): the nearest helicopter gets a driver, as a script's or the AI's has
-static void
+void
 Step_pilot(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -493,7 +497,7 @@ Step_pilot(CPed *me, const char *verb, char *args)
 
 // stinger:x,y,heading (host): a street cop set down there lays its spike strip along its heading (11 m), as ProcessStingerCop does
 // before a fleeing car
-static void
+void
 Step_stinger(CPed *me, const char *verb, char *args)
 {
 	if(!isHost) return;
@@ -521,7 +525,7 @@ Step_stinger(CPed *me, const char *verb, char *args)
 
 // camera (either side): the camera with 36 shots in this player's hand (then key:r1 raises it and key:circle takes the photograph:
 // CWeapon::TakePhotograph's own view test)
-static void
+void
 Step_camera(CPed *me, const char *verb, char *args)
 {
 	CPlayerPed *w = FindPlayerPed();
@@ -541,7 +545,7 @@ Step_camera(CPed *me, const char *verb, char *args)
 
 // photo[:m=model] (either side): the nearest ped of that model (the nearest script ped without m=) is photographed as
 // CWeapon::TakePhotograph marks it (the camera's own view test is not run: no first person camera in a test); a guest tells the host
-static void
+void
 Step_photo(CPed *me, const char *verb, char *args)
 {
 	const char *pm = strstr(args, "m=");
@@ -571,15 +575,15 @@ Step_photo(CPed *me, const char *verb, char *args)
 }
 
 
-static bool
+bool
 GameShootPlane(CPed *me, char *args, CVector &at, float &dist)
 {
 	printf("[COOP] test: step shoot: no drug plane in this game\n");
 	return false;
 }
-static bool GamePlaneRocketTest(CVector *at) { return false; }
-static void GameShotFired(bool heli, char *args) {}
-static void
+bool GamePlaneRocketTest(CVector *at) { return false; }
+void GameShotFired(bool heli, char *args) {}
+void
 GameTestWatch(void)
 {
 	for(int i = 0; i < scriptOrderN; i++){	// the scriptdriver/scriptpassenger steps' peds: once seated in the car they were ordered into
@@ -602,9 +606,9 @@ GameTestWatch(void)
 			!v->pDriver ? "nobody" : v->pDriver == proxy ? "the guest" : v->pDriver->IsPlayer() ? "the host" : "a ped");
 	}
 }
-static bool GameSpotFix(const char *name, CVector &to) { return false; }
+bool GameSpotFix(const char *name, CVector &to) { return false; }
 
-static void
+void
 GameDropMissionCleanup(void)
 {
 	// VC's intro mission starts with the player riding in Ken's car; the placements want it on foot
@@ -615,7 +619,7 @@ GameDropMissionCleanup(void)
 	}
 }
 
-static int
+int
 GameTestCivModel(void)	// an ordinary ped model (a special model in a seat left the ped's animation list garbage)
 {
 	int npModel = -1;
@@ -624,7 +628,7 @@ GameTestCivModel(void)	// an ordinary ped model (a special model in a seat left 
 	return npModel;
 }
 
-static void
+void
 GameGarageShape(CGarage &g, CVector2D &mid, CVector2D &along, float &l1, float &l2)	// VC garages are rotated rectangles
 {
 	mid = g.m_vecCorner1 + g.m_vDir1*(g.m_fDir1Len*0.5f) + g.m_vDir2*(g.m_fDir2Len*0.5f);
@@ -635,7 +639,7 @@ GameGarageShape(CGarage &g, CVector2D &mid, CVector2D &along, float &l1, float &
 
 // (a boat made as a CAutomobile read wheels it has none of; a helicopter made as a CAutomobile wrote its suspension lines into the shared
 // ped collision model; a bike is a CBike)
-static CVehicle *
+CVehicle *
 GameNewVehicle(int model, uint8 createdBy)
 {
 	if(CModelInfo::IsHeliModel(model)) return new CHeli(model, createdBy);
@@ -643,11 +647,10 @@ GameNewVehicle(int model, uint8 createdBy)
 	if(CModelInfo::IsBoatModel(model)) return new CBoat(model, createdBy);
 	return new CAutomobile(model, createdBy);
 }
-static bool GameFlyableHeli(int model) { return true; }
+bool GameFlyableHeli(int model) { return true; }
 
-#define COOP_DROPMISSION_MOMENT M_FRAME	// before the link, so the guest never joins the player riding in Ken's car
 
-static bool
+bool
 Hook_COOP_ANSWERCELL(void)
 {
 	// test only (guest): the answer key held 20 frames once the cellphone's "ANSWER" help shows here (the guest takes the call)
@@ -665,7 +668,7 @@ Hook_COOP_ANSWERCELL(void)
 	return false;
 }
 
-static bool
+bool
 Hook_COOP_RCGIVE(void)
 {
 	static bool done;
@@ -685,7 +688,7 @@ Hook_COOP_RCGIVE(void)
 	return false;
 }
 
-static bool
+bool
 Hook_COOP_RCFLY(void)
 {
 	// test only (both sides): in an RC car hold the throttle for COOP_RCFLYMS ms (default 3000: it climbs), then let go; once a second
@@ -696,7 +699,13 @@ Hook_COOP_RCFLY(void)
 	uint32 now = NowMs();
 	if(pl.m_pRemoteVehicle && !pl.m_bInRemoteMode){
 		if(!from) from = now;
-		if((int32)(now - from) < (getenv("COOP_RCFLYMS") ? atoi(getenv("COOP_RCFLYMS")) : 3000)) CPad::GetPad(0)->NewState.Cross = 255;
+		// COOP_RCFLYTO=<z>: instead the throttle is held while the car is below that height, for at most RC_CLIMB_MAX_MS (a host at 38 fps
+		// climbed 4 m in the 3 s the guest climbed 12 m)
+		const int32 RC_CLIMB_MAX_MS = 20000;
+		bool climb = getenv("COOP_RCFLYTO")
+			? pl.m_pRemoteVehicle->GetPosition().z < atof(getenv("COOP_RCFLYTO")) && (int32)(now - from) < RC_CLIMB_MAX_MS
+			: (int32)(now - from) < (getenv("COOP_RCFLYMS") ? atoi(getenv("COOP_RCFLYMS")) : 3000);
+		if(climb) CPad::GetPad(0)->NewState.Cross = 255;
 		// COOP_RCFIRE: the fire button, a tap every 3 s after the climb
 		if(getenv("COOP_RCFIRE") && (int32)(now - from) > 4000 && (frames % 90) < 3) CPad::GetPad(0)->NewState.Circle = 255;
 	}
@@ -712,7 +721,7 @@ Hook_COOP_RCFLY(void)
 	return false;
 }
 
-static bool
+bool
 Hook_COOP_RCHIT(void)
 {
 	// test only (host): SERG3's worker $3311 hits the guest's RC copy for 50 with its hammer, once (the hit goes to the guest)
@@ -750,7 +759,7 @@ WorkerAnimLine(CPed *p, int id, const char *side)
 		n ? buf : " none");
 }
 
-static bool
+bool
 Hook_COOP_WORKERANIMS(void)
 {
 	// trace (both sides, Demolition Man): every 250 ms each armed worker's whole anim list, host's own and the guest's copy
@@ -784,7 +793,7 @@ Hook_COOP_WORKERANIMS(void)
 	return false;
 }
 
-static bool
+bool
 Hook_COOP_RCBOMB(void)
 {
 	// test only (both sides, Demolition Man): the RC car goes onto the bomb at COOP_RCBOMB_PICK=x,y (nearest object within 3 m), 1.5 s
@@ -885,7 +894,7 @@ Hook_COOP_RCBOMB(void)
 	return false;
 }
 
-static bool
+bool
 Hook_COOP_MANYBLIPS(void)
 {
 	// test only (host): N short-range coord blips in a grid, past what one misc packet carries
@@ -904,7 +913,7 @@ Hook_COOP_MANYBLIPS(void)
 
 
 
-static bool
+bool
 Hook_COOP_NODEPROBE(void)
 {
 	// test only: path nodes round the player, or round each x,y of COOP_NODEPROBE_AT=x,y;x,y;... (the car maker wants enabled nodes in a
@@ -948,7 +957,7 @@ Hook_COOP_NODEPROBE(void)
 	return false;
 }
 
-static bool
+bool
 Hook_COOP_WATERPROBE(void)
 {
 	// test only: where the player stands and the nearest open water (the boat spawn's own test), by ring
@@ -975,7 +984,7 @@ Hook_COOP_WATERPROBE(void)
 
 // test only: the clothes pickups the third mission (The Party) opens: the Ocean View hotel's (PLAYER) and Rafael's (PLAYER2), as its script
 // does
-static bool
+bool
 Hook_COOP_CLOTHESSHOPS(void)
 {
 	static bool done;
@@ -994,7 +1003,7 @@ Hook_COOP_CLOTHESSHOPS(void)
 	return false;
 }
 
-static bool
+bool
 Hook_COOP_BIKEFALL(void)
 {
 	static bool felled;
@@ -1018,7 +1027,7 @@ Hook_COOP_BIKEFALL(void)
 	return false;
 }
 
-static bool
+bool
 Hook_COOP_BIKELOG(void)
 {
 	static uint32 at;
@@ -1050,61 +1059,11 @@ Hook_COOP_BIKELOG(void)
 	return false;
 }
 
-#define COOP_GAME_STEPS \
-	{ "perk", Step_perk, "perk (host)" }, \
-	{ "cambehind", Step_cambehind, "cambehind (either side)" }, \
-	{ "area", Step_area, "area:N (host)" }, \
-	{ "bursttyre", Step_bursttyre, "bursttyre:w (host)" }, \
-	{ "drunk", Step_drunk, "drunk:n (host)" }, \
-	{ "asset", Step_asset, "asset:n (host)" }, \
-	{ "forsale", Step_forsale, "forsale:price (host)" }, \
-	{ "listpicks", Step_listpicks, "listpicks (either side)" }, \
-	{ "takeasset", Step_takeasset, "takeasset (either side)" }, \
-	{ "counters", Step_counters, "counters (host)" }, \
-	{ "listcounters", Step_listcounters, "listcounters (either side)" }, \
-	{ "proj", Step_proj, "proj:teargas|remote (either side)" }, \
-	{ "throw", Step_throw, "throw:p (either side)" }, \
-	{ "listproj", Step_listproj, "listproj (either side)" }, \
-	{ "holdup", Step_holdup, "holdup (host)" }, \
-	{ "cut", Step_cut, "cut:type[:a[:id]] (host)" }, \
-	{ "gbursttyre", Step_gbursttyre, "gbursttyre:w (guest)" }, \
-	{ "crashheli", Step_crashheli, "crashheli (host)" }, \
-	{ "notarget", Step_notarget, "notarget (host)" }, \
-	{ "gunship", Step_gunship, "gunship (either side)" }, \
-	{ "stunt", Step_stunt, "stunt:ms (guest)" }, \
-	{ "storystats", Step_storystats, "storystats (host)" }, \
-	{ "havoc", Step_havoc, "havoc:n (host)" }, \
-	{ "worldflags", Step_worldflags, "worldflags[:event,riot,flags]" }, \
-	{ "garagewire", Step_garagewire, "garagewire (either side)" }, \
-	{ "vehgun", Step_vehgun, "vehgun (host)" }, \
-	{ "bigflash", Step_bigflash, "bigflash (host)" }, \
-	{ "swatrope", Step_swatrope, "swatrope:x,y,z (host)" }, \
-	{ "pedphone", Step_pedphone, "pedphone (host)" }, \
-	{ "synced", Step_synced, "synced (either side)" }, \
-	{ "pilot", Step_pilot, "pilot (host)" }, \
-	{ "stinger", Step_stinger, "stinger:x,y,heading (host)" }, \
-	{ "camera", Step_camera, "camera (either side)" }, \
-	{ "photo", Step_photo, "photo[:m=model] (either side)" },
-#define COOP_GAME_FRAME_HOOKS \
-	{ "COOP_ANSWERCELL", M_FRAME, Hook_COOP_ANSWERCELL }, \
-	{ "COOP_RCGIVE", M_FRAME, Hook_COOP_RCGIVE }, \
-	{ "COOP_RCFLY", M_FRAME, Hook_COOP_RCFLY }, \
-	{ "COOP_RCBOMB", M_FRAME, Hook_COOP_RCBOMB }, \
-	{ "COOP_RCHIT", M_FRAME, Hook_COOP_RCHIT },
-#define COOP_GAME_HOSTLINKED_HOOKS \
-	{ "COOP_MANYBLIPS", M_HOSTLINKED, Hook_COOP_MANYBLIPS }, \
-	{ "COOP_CLOTHESSHOPS", M_HOSTLINKED, Hook_COOP_CLOTHESSHOPS },
-#define COOP_GAME_FRAMEEND_HOOKS \
-	{ "COOP_STAGELOG", M_FRAMEEND, Hook_COOP_STAGELOG }, \
-	{ "COOP_WORKERANIMS", M_FRAMEEND, Hook_COOP_WORKERANIMS }, \
-	{ "COOP_WATERPROBE", M_FRAMEEND, Hook_COOP_WATERPROBE }, \
-	{ "COOP_NODEPROBE", M_FRAMEEND, Hook_COOP_NODEPROBE }, \
-	{ "COOP_BIKELOG", M_FRAMEEND, Hook_COOP_BIKELOG }, \
-	{ "COOP_BIKEFALL", M_FRAMEEND, Hook_COOP_BIKEFALL },
-
 // VC streams collision by area
-static void
+void
 GameLoadCollisionAt(float x, float y)
 {
 	CStreaming::LoadSceneCollision(CVector(x, y, 0.0f));
 }
+
+}	// namespace CoopTest

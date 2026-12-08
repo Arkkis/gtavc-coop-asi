@@ -88,9 +88,9 @@ scn_oddjob_range_guest(){ VCONLY || return 0
 	_oj_rejects
 }
 # Pizza (92): the host starts it on its scooter, the guest takes the second one;
-# the guest faces north on its scooter, the customer ($7966) is set down where its throw to the left lands (6 m west, by the host's scooter): its delivery counts ($8006, the job's deliveries)
+# the guest faces north on its scooter (the host's 8 m south of it, out of the throw's way: beside it the throw hit it and stopped 1.5 m out), the customer ($7966) is set down where its throw to the left lands (6 m west): its delivery counts ($8006, the job's deliveries)
 scn_oddjob_pizza_deliver_guest(){ VCONLY || return 0
-	RUN -t 120 -d 'host:stage: \$8006 = 1 at wall' -h "COOP_GOD=1 COOP_AUDIT=1 COOP_STAGELOG=7996,8006 COOP_STEPS=+1000:tp:-904,808,-100;~800:spawn:pizzaboy:-904,812,0;~2000:enter;~2500:cue:1;~4500:tpguest:-902,812,-100,0;~1500:tpped:-908,812,11.5:g=7966;~500:cue:2;~3000:listobj;~1000:tpped:-907,813,11.5:g=7966;~500:cue:3;~3000:listobj;~1000:tpped:-907,811,11.5:g=7966;~500:cue:4;~3000:listobj" -g "COOP_GOD=1 COOP_NOFOLLOW=1 COOP_STEPS=@cue:1:tp:-900,808,-100;~1500:enter:0:wait;@cue:2:key:lookleft:1200;~200:fire;@cue:3:key:lookleft:1200;~200:fire;@cue:4:key:lookleft:1200;~200:fire"
+	RUN -t 120 -d 'host:stage: \$8006 = 1 at wall' -h "COOP_GOD=1 COOP_AUDIT=1 COOP_STAGELOG=7996,8006 COOP_STEPS=+1000:tp:-904,800,-100;~800:spawn:pizzaboy:-904,804,0;~2000:enter;~2500:cue:1;~4500:tpguest:-902,812,-100,0;~1500:tpped:-908,812,11.5:g=7966;~500:cue:2;~3000:listobj;~1000:tpped:-907,813,11.5:g=7966;~500:cue:3;~3000:listobj;~1000:tpped:-907,811,11.5:g=7966;~500:cue:4;~3000:listobj" -g "COOP_GOD=1 COOP_NOFOLLOW=1 COOP_STEPS=@cue:1:tp:-900,808,-100;~1500:enter:0:wait;@cue:2:key:lookleft:1200;~600:fire;@cue:3:key:lookleft:1200;~600:fire;@cue:4:key:lookleft:1200;~600:fire"
 	EXPECT host "odd job 92 started by the host"
 	EXPECT host "pizza: the guest threw one"
 	EXPECT host 'stage: \$8006 = 1 at wall'

@@ -37,13 +37,15 @@ scn_own_ped_sits(){ VCONLY || return 0	# ... and a seated one stays seated (wait
 	REJECT guest "did not grant"
 }
 scn_vc_pop_far_same_island(){ VCONLY || return 0	# Vice City: the host in Ocean Beach, the guest in Vice Point, 900 m up the same island
-	RUN -t 90 -d "host:${POP_BOTH//;/.} [0-9]{3,4} m apart, linked 1#3" -h "COOP_QUIET=0 COOP_GOTO=street COOP_POPLOG=1" -g "COOP_QUIET=0 COOP_NOFOLLOW=1 COOP_STEPS=+3000:tp:450,300,12"
+	RUN -t 90 -h "COOP_QUIET=0 COOP_CLOCK=13 COOP_GOTO=street COOP_POPLOG=1" -g "COOP_QUIET=0 COOP_NOFOLLOW=1 COOP_POPLOG=1 COOP_STEPS=+3000:tp:450,300,12"
 	EXPECT host "$POP_BOTH [0-9]{3,4} m apart, linked 1" 3
+	POP_FLOORS host street; POP_FLOORS guest vicepoint 0
 	REJECT host "CRASH|DESYNC"; REJECT guest "CRASH|DESYNC"
 }
 scn_vc_pop_cities_apart(){ VCONLY || return 0	# Vice City: the host in Ocean Beach (the east island), the guest on a Little Havana street (the mainland)
-	RUN -t 90 -d "host:${POP_BOTH//;/.} [0-9]{4} m apart, linked 1#3" -h "COOP_QUIET=0 COOP_GOTO=street COOP_POPLOG=1" -g "COOP_QUIET=0 COOP_NOFOLLOW=1 COOP_STEPS=+3000:tp:-833,-348,10.5"
+	RUN -t 90 -h "COOP_QUIET=0 COOP_CLOCK=13 COOP_GOTO=street COOP_POPLOG=1" -g "COOP_QUIET=0 COOP_NOFOLLOW=1 COOP_POPLOG=1 COOP_STEPS=+3000:tp:-833,-348,10.5"
 	EXPECT host "$POP_BOTH [0-9]{4} m apart, linked 1" 3
+	POP_FLOORS host street; POP_FLOORS guest havana 0
 	REJECT host "CRASH|DESYNC"; REJECT guest "CRASH|DESYNC"
 }
 # ---- Vice City only (bikes and the player helis): under the III tree these pass at once
@@ -313,9 +315,9 @@ scn_shop_guest_hard(){	# the guest in the mall's hardware store (HARD2): leaving
 }
 scn_mall_guest_peds(){	# the guest inside the mall at 13:00, the host outside its door: the host's pass around the guest makes the mall's shoppers (hand test 2026-11-07: interior peds only came with the host),
 	VCONLY || return 0	# at most 40 there (at the density 2.4 the mall held 96, the guest's ped pool filled and its game crashed)
-	RUN -t 90 -h "COOP_QUIET=0 COOP_DENSITY=2.4,3.4 COOP_CLOCK=13 COOP_SETGLOBAL=1084:1 COOP_POPLOG=1 COOP_TELEPORT=455,975,18,0" -g "COOP_QUIET=0 COOP_AUDIT=1 COOP_TELEPORT=449.7,990,18.6,0 COOP_WALK=+4000 COOP_TELEPORT2=410,1120,19.5,0 COOP_TELEPORT2_AT=+15000"
+	RUN -t 90 -h "COOP_QUIET=0 COOP_CLOCK=13 COOP_SETGLOBAL=1084:1 COOP_POPLOG=1 COOP_TELEPORT=455,975,18,0" -g "COOP_QUIET=0 COOP_AUDIT=1 COOP_TELEPORT=449.7,990,18.6,0 COOP_WALK=+4000 COOP_TELEPORT2=410,1120,19.5,0 COOP_TELEPORT2_AT=+15000"
 	EXPECT guest "door: into mall \\(area 0 -> 4\\)"
-	EXPECT host "pop: .*guest 60 m (2[0-9]|3[0-9]|4[0-6]),.*players [0-9]{3,} m apart, linked 1"	# 10-11 (the street outside) before the paths were on; counted once the guest is deep inside (by the door the host's street counts too)
+	EXPECT host "pop: .*guest 60 m (1[2-9]|2[0-9]|3[0-9]|4[0-6]),.*players [0-9]{3,} m apart, linked 1"	# the game's own interior cap (24 within 120 m) leaves about 15 within 60 m; 10-11 (the street outside) before the paths were on; counted once the guest is deep inside (by the door the host's street counts too)
 	EXPECT host "pop: peds on foot within 60 m of the guest by type.* 5:[1-9]"	# shoppers (at night the mall's group is all criminals, VC's own pedgrp.dat)
 	REJECT host "pop: .*guest 60 m (4[7-9]|[5-9][0-9]|1[0-9][0-9]),.*players [0-9]{3,} m apart"
 	REJECT guest "no room for a mirror ped"
@@ -380,7 +382,7 @@ scn_cell_guest(){ VCONLY || return 0	# Tommy's cellphone rings (The Party done: 
 	REJECT host "cellphone: the host answers"
 }
 scn_rc_both(){ VCONLY || return 0	# the script gives the host an RC helicopter: the guest gets its own, flies it on its game; both climb, each sees the other's (the host's copy of the guest's is placed from its state)
-	RUN -f -t 60 -d "host:test: RC car [0-9]+ at .* (1[5-9]|[2-9][0-9])\\.[0-9] status#3;guest:test: RC car [0-9]+ at .* (1[5-9]|[2-9][0-9])\\.[0-9] status#3" -h "COOP_RCGIVE=+4000 COOP_RCFLY=+4500 COOP_AUDIT=1" -g "COOP_RCFLY=+4500 COOP_AUDIT=1"
+	RUN -f -t 60 -d "host:test: RC car [0-9]+ at .* (1[5-9]|[2-9][0-9])\\.[0-9] status#3;guest:test: RC car [0-9]+ at .* (1[5-9]|[2-9][0-9])\\.[0-9] status#3" -h "COOP_RCGIVE=+4000 COOP_RCFLY=+4500 COOP_RCFLYTO=18 COOP_AUDIT=1" -g "COOP_RCFLY=+4500 COOP_RCFLYTO=18 COOP_AUDIT=1"
 	EXPECT host "RC car [0-9]+ \\(model [0-9]+\\) made for the guest"
 	EXPECT guest "script gave me an RC car"
 	EXPECT host "owner: car [0-9]+ \\(model [0-9]+, made by 2\\) -> guest \\(requested\\)"
@@ -389,7 +391,8 @@ scn_rc_both(){ VCONLY || return 0	# the script gives the host an RC helicopter: 
 	EXPECT guest "test: RC car [0-9]+ \\(mine\\) at .* (1[5-9]|[2-9][0-9])\\.[0-9] status"
 	EXPECT host "test: RC car [0-9]+ at .* (1[5-9]|[2-9][0-9])\\.[0-9] status"	# the guest's, placed from its state
 	EXPECT guest "test: RC car [0-9]+ at .* (1[5-9]|[2-9][0-9])\\.[0-9] status"	# the host's mirror
-	REJECT host "refused to the guest|went silent"
+	REJECT host "refused to the guest"
+	grep -aq "the connection stalled" "$(LOG host)" "$(LOG guest)" || REJECT host "went silent"	# a game that stood still for a second (four pairs at once) loses the car by the rule; the lines above still want the guest's RC seen climbing
 	REJECT guest "did not grant|is gone"
 }
 scn_clothes_host(){ VCONLY || return 0	# the host takes Rafael's clothes (COOP_CLOTHESSHOPS opens it as The Party does): its outfit alone changes, its screen alone shows "Clean Clothes!!" (hand test 2026-11-07)
@@ -487,6 +490,29 @@ scn_player_lines(){	# each player's own lines reach the other game: the avatar s
 	EXPECT guest "the avatar says line (869[4-9]|87[0-9][0-9]|8[89][0-9][0-9]|9[0-9]{3}), [0-9]+ m away"
 	EXPECT host "the avatar says line (869[4-9]|87[0-9][0-9]|8[89][0-9][0-9]|9[0-9]{3}), [0-9]+ m away"
 }
+scn_wire_player_line(){	# the player line block (docs/WIRE.md in the core) with the feature on both sides: each player's line reaches the other game (the line as the audio reports it: a silent test game plays none)
+	VCONLY || return 0
+	RUN -t 40 -d "guest:the other player says line 8700;host:the other player says line 8701" -h "COOP_GOTO=flat COOP_SAYLINE=+3000 COOP_SAYLINE_SAMPLE=8700" -g "COOP_GOTO=flat,-2,7 COOP_SAYLINE=+6000 COOP_SAYLINE_SAMPLE=8701"
+	EXPECT host "wire: protocol [0-9]+ here \\(from [0-9]+\\), [0-9]+ there \\(from [0-9]+\\): talking [0-9]+; features here 00000001, there 00000001, both 00000001"
+	EXPECT guest "the other player says line 8700"
+	EXPECT host "the other player says line 8701"
+}
+scn_wire_older_features(){	# two "different" builds link: the guest advertises one protocol newer that still speaks this one, and none of the optional features; both talk the host's protocol and the player line block goes neither way (wire_player_line is the same with it)
+	VCONLY || return 0
+	RUN -t 40 -d "guest:test: my player says a pain line;host:test: my player says a pain line" -h "COOP_GOTO=flat COOP_SAYLINE=+3000 COOP_SAYLINE_SAMPLE=8700" -g "COOP_GOTO=flat,-2,7 COOP_SAYLINE=+6000 COOP_SAYLINE_SAMPLE=8701 COOP_WIREPROTO=1,0 COOP_WIREFEATURES=0"
+	EXPECT host "wire: protocol ([0-9]+) here \\(from [0-9]+\\), [0-9]+ there \\(from [0-9]+\\): talking [0-9]+; features here 00000001, there 00000000, both 00000000"
+	EXPECT guest "wire: protocol [0-9]+ here \\(from [0-9]+\\), [0-9]+ there \\(from [0-9]+\\): talking [0-9]+; features here 00000000, there 00000001, both 00000000"
+	EXPECT guest "guest entered host world"
+	REJECT host "the other player says line|VERSION MISMATCH"
+	REJECT guest "the other player says line|VERSION MISMATCH"
+}
+scn_wire_too_old(){	# a guest one protocol older than the host still speaks is refused as a version mismatch (the same message on screen), nothing links
+	VCONLY || return 0
+	RUN -t 45 -d "host:VERSION MISMATCH" -g "COOP_WIREPROTO=-1"
+	EXPECT host "VERSION MISMATCH: protocol theirs [0-9]+ \\(speaks from [0-9]+\\), mine [0-9]+ \\(speaks from [0-9]+\\)"
+	REJECT host "\[COOP\] linked"
+	REJECT guest "\[COOP\] linked"
+}
 scn_vc_heli_crash_smoke(){ VCONLY || return 0	# MAKE_HELI_COME_CRASHING_DOWN: the guest's mirror of the heli smokes on its way down (NpcVeh.vflags 128)
 	RUN -t 50 -d "guest:mirror heli [0-9]+ comes crashing down 1" -h "COOP_STEPS=+3000:spawn:maverick:103,-833,0,40;~2500:crashheli"
 	EXPECT guest "mirror heli [0-9]+ comes crashing down 1"
@@ -532,8 +558,8 @@ scn_vc_boat_driveby_guest(){ VCONLY || return 0	# the guest at a Speeder's wheel
 	EXPECT host "avatar shot from its seat on vehicle [0-9]+"
 	REJECT guest "avatar shot from its seat"
 }
-scn_vc_law_guest_vice(){ VCONLY || return 0	# three stars on the guest beside a clean host: the vice squad's Cheetah comes for it (its models were asked for the host's stars alone)
-	RUN -t 150 -d "host:police car [0-9]+ \\(vicechee\\) for the guest" -h "COOP_QUIET=0 COOP_GOTO=street COOP_GUESTWANTED=+2000 COOP_GUESTWANTEDLEVEL=3 COOP_KEEPWANTED=1 COOP_COPLOG=1" -g "COOP_QUIET=0 COOP_GOTO=street,0,4 COOP_KEEPWANTED=1"
+scn_vc_law_guest_vice(){ VCONLY || return 0	# three stars on the guest beside a clean host: the vice squad's Cheetah comes for it (its models were asked for the host's stars alone); on the pavement beside the street (on the road the traffic stood beside the players on the road, the stuck cars filled the cap of 7 and no police car came)
+	RUN -t 150 -d "host:police car [0-9]+ \\(vicechee\\) for the guest" -h "COOP_QUIET=0 COOP_GOTO=street,9,-5 COOP_GUESTWANTED=+2000 COOP_GUESTWANTEDLEVEL=3 COOP_KEEPWANTED=1 COOP_COPLOG=1" -g "COOP_QUIET=0 COOP_GOTO=street,9,-1 COOP_KEEPWANTED=1 COOP_GOD=1"
 	EXPECT host "police car [0-9]+ \\(vicechee\\) for the guest"
 }
 scn_vc_setpiece_guest(){ VCONLY || return 0	# the wanted guest on foot in the trigger of the script's first police set piece (two cop cars in an alley, 225..227 -1248..-1244), the host 420 m off: the host makes the ambush for it, the guest's game makes none
@@ -616,8 +642,9 @@ scn_vc_hooker_guest(){ VCONLY || return 0
 	EXPECT guest 'prostitute \(ped [0-9]+\) sits in my car'
 }
 # a follower that went over to the guest (the nearer player) goes for the ped the guest fights
+# (the guest punches that ped alone: its own follower stood nearer and took the blows)
 scn_vc_follower_defends(){ VCONLY || return 0
-	RUN -t 45 -d 'host:followers go for it' -h "COOP_STEPS=+3000:spawnped:male01:1:104,-830;~1500:leader;~4000:spawnped:bmybe:1:94,-833" -g "COOP_PUNCH=+10000 COOP_PUNCHUNTIL=+25000 COOP_GOD=1"
+	RUN -t 60 -d 'host:followers go for it' -h "COOP_STEPS=+3000:spawnped:male01:1:104,-830;~1500:leader;~4000:spawnped:bmybe:1:94,-833" -g "COOP_PUNCH=+10000 COOP_PUNCHMODEL=bmybe COOP_PUNCHLOG=1 COOP_GOD=1"
 	EXPECT host "now follows the guest's stand-in"
 	EXPECT host 'group: the guest fights ped [0-9]+: its followers go for it'
 }
@@ -772,8 +799,8 @@ _vc_door_guest(){	# name area outside in-spot out-spot
 }
 _vc_door_host(){	# name area outside in-spot out-spot
 	RUN -t 45 -d "host:script area $2 -> 0" -h "COOP_AUDIT=1 COOP_GOD=1 $_vc_door_globals COOP_STEPS=+4000:tp:$3;~3000:tp:$4;~8000:tp:$5" -g "COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1"
-	EXPECT host "script area 0 -> $2 at"
-	EXPECT host "script area $2 -> 0 at"
+	EXPECT host "script area 0 -> $2$"
+	EXPECT host "script area $2 -> 0$"
 	REJECT host "script area [0-9]+ is the guest's|DESYNC|CRASH"
 	REJECT guest "door: (into|out of)|^\\[COOP\\] area 0 -> |DESYNC|CRASH"	# the guest, far off, stays on the main map
 }
@@ -781,12 +808,12 @@ _vc_door_host(){	# name area outside in-spot out-spot
 # draws the other's avatar; apart (one inside, one out) neither does: peds are drawn in every area and the hotel's lobby lies on its own street's coordinates.
 _vc_door_both(){	# name area outside in-spot out-spot
 	RUN -t 60 -d "host:avatar hidden: its player is in area $2, I am in area 0" -h "COOP_AUDIT=1 COOP_GOD=1 $_vc_door_globals COOP_STEPS=+4000:tp:$3;~3000:tp:$4;~14000:tp:$5" -g "COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1 COOP_STEPS=+10000:tp:$3;~3000:tp:$4"
-	EXPECT host "script area 0 -> $2 at"
+	EXPECT host "script area 0 -> $2$"
 	EXPECT guest "avatar hidden: its player is in area $2, I am in area 0"	# the host inside, the guest still out
 	EXPECT guest "door: into $1 \\(area 0 -> $2\\)"
 	EXPECT guest "avatar shown again: its player is in area $2, I am in area $2"
 	EXPECT host "avatar shown again: its player is in area $2, I am in area $2"
-	EXPECT host "script area $2 -> 0 at"
+	EXPECT host "script area $2 -> 0$"
 	EXPECT host "avatar hidden: its player is in area $2, I am in area 0"	# the host out again, the guest still inside
 	REJECT guest "door: out of|^\\[COOP\\] area $2 -> |DESYNC|CRASH"	# the guest stays inside, in its area
 	REJECT host "script area [0-9]+ is the guest's|DESYNC|CRASH"
@@ -810,7 +837,7 @@ scn_vc_warp_area_oval(){ _vc_warp_area 16 -1420.86,1245.84,251.38; }	# Hotring (
 # their own scenarios) at 13:00 with the street's life on. With the host inside its own population makes them; with the guest inside alone the host's
 # pass around the guest does (its area, its paths: interiorPedRoads), and the guest gets the copies.
 _vc_door_peds_guest(){	# name area outside in-spot out-spot
-	RUN -t 75 -h "COOP_QUIET=0 COOP_DENSITY=2.4,3.4 COOP_CLOCK=13 COOP_POPLOG=2 COOP_AREALOG=1 COOP_AUDIT=1 $_vc_door_globals" -g "COOP_QUIET=0 COOP_AREALOG=1 COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1 COOP_STEPS=+4000:tp:$3;~3000:tp:$4;~3000:cambehind"
+	RUN -t 75 -h "COOP_QUIET=0 COOP_CLOCK=13 COOP_POPLOG=2 COOP_AREALOG=1 COOP_AUDIT=1 $_vc_door_globals" -g "COOP_QUIET=0 COOP_AREALOG=1 COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1 COOP_STEPS=+4000:tp:$3;~3000:tp:$4;~3000:cambehind"
 	EXPECT guest "door: into $1 \\(area 0 -> $2\\)"
 	EXPECT host "pass around the guest in its area $2, the host's is 0"
 	EXPECT host "pop: .*guest 60 m [1-9]"
@@ -825,8 +852,8 @@ _vc_door_peds_guest(){	# name area outside in-spot out-spot
 	REJECT guest "no room for a mirror ped|DESYNC|CRASH"
 }
 _vc_door_peds_host(){
-	RUN -t 75 -h "COOP_QUIET=0 COOP_DENSITY=2.4,3.4 COOP_CLOCK=13 COOP_POPLOG=2 COOP_AREALOG=1 COOP_AUDIT=1 COOP_GOD=1 $_vc_door_globals COOP_STEPS=+4000:tp:$3;~3000:tp:$4;~3000:cambehind" -g "COOP_QUIET=0 COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1"
-	EXPECT host "script area 0 -> $2 at"
+	RUN -t 75 -h "COOP_QUIET=0 COOP_CLOCK=13 COOP_POPLOG=2 COOP_AREALOG=1 COOP_AUDIT=1 COOP_GOD=1 $_vc_door_globals COOP_STEPS=+4000:tp:$3;~3000:tp:$4;~3000:cambehind" -g "COOP_QUIET=0 COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1"
+	EXPECT host "script area 0 -> $2$"
 	EXPECT host "pop: .*host 60 m [1-9]"
 	[ "$2" != 3 ] && EXPECT host "area: 0 peds of other interiors not drawn here.* [1-9][0-9]* of this interior drawn, I am in area $2"
 	[ "$2" = 12 ] && EXPECT host "pop: peds on foot within 60 m of the host by type.* 6:(1[5-9]|[2-9][0-9])"
@@ -921,7 +948,7 @@ scn_vc_door_police_peds_host(){ _vc_door peds_host police; }
 _vc_area_peds(){
 	VCONLY || return 0
 	local IFS='|'; set -- $1 $(_vc_doors $2); unset IFS	# $1 side, $2 name, $3 area, $4 outside, $5 in-spot, $6 out-spot
-	local in="+4000:tp:$4;~3000:tp:$5" out="+4000:tp:$4" env="COOP_QUIET=0 COOP_DENSITY=2.4,3.4 COOP_CLOCK=13 COOP_AREALOG=1 COOP_GOD=1"
+	local in="+4000:tp:$4;~3000:tp:$5" out="+4000:tp:$4" env="COOP_QUIET=0 COOP_CLOCK=13 COOP_AREALOG=1 COOP_GOD=1"
 	local inside=guest outside=host
 	[ "$1" = host ] && { inside=host; outside=guest; }
 	if [ "$1" = host ]; then
@@ -946,7 +973,7 @@ scn_vc_area_peds_mall_guest(){ _vc_area_peds guest mall1; }
 scn_vc_police_wanted_guest(){
 	VCONLY || return 0
 	local IFS='|'; set -- $(_vc_doors police); unset IFS
-	RUN -t 75 -h "COOP_QUIET=0 COOP_DENSITY=2.4,3.4 COOP_CLOCK=13 COOP_COPLOG=1 COOP_KEEPWANTED=1 $_vc_door_globals" -g "COOP_QUIET=0 COOP_COPLOG=1 COOP_KEEPWANTED=1 COOP_NOFOLLOW=1 COOP_STEPS=+4000:tp:$3;~3000:tp:$4;~20000:tp:384.0,-473.0,11.4" \
+	RUN -t 75 -h "COOP_QUIET=0 COOP_CLOCK=13 COOP_COPLOG=1 COOP_KEEPWANTED=1 $_vc_door_globals" -g "COOP_QUIET=0 COOP_COPLOG=1 COOP_KEEPWANTED=1 COOP_NOFOLLOW=1 COOP_STEPS=+4000:tp:$3;~3000:tp:$4;~20000:tp:384.0,-473.0,11.4" \
 		-d "guest:cops: .* [1-9][0-9]* in pursuit.*my wanted level 2"
 	EXPECT guest "cops: .* [1-9][0-9]* in pursuit.*my wanted level 2"	# and the station's officers (the guest's own to run) go for it
 	REJECT guest "cops: .* [1-9][0-9]* in pursuit.*my wanted level 0"
@@ -1105,3 +1132,110 @@ scn_vc_mission_by_script(){ VCONLY || return 0	# a mission started by the main s
 for _f in "$(dirname "${BASH_SOURCE[0]}")"/missions/*.sh; do [ -e "$_f" ] && source "$_f"; done; unset _f
 # the Vice City versions wrap the scenarios of core/tools/scenarios.sh written for III places (see missions/vc-repoint.sh): again, after everything
 [ -e "$(dirname "${BASH_SOURCE[0]}")/missions/vc-repoint.sh" ] && source "$(dirname "${BASH_SOURCE[0]}")/missions/vc-repoint.sh"
+
+# ---- Street life against one player alone (the user: always traffic and people round both players, wherever they are; never more than a single
+# player sees). POP_FLOORS (core/tools/scenarios.sh) checks each player's people on foot and moving traffic within 60 m against POP_FLOOR below:
+# about two thirds of the median a solo game (RUN -s: the host's game alone) measured at the same spot, 13:00, the game's own amounts
+# (gta3.ini absent: 0.6 of the exe's 25 street peds, 40 interior peds and 12 cars: 15, 24 and 7). The vc_pop_solo_* runs measure them again.
+POP_FLOOR(){	# spot peds|moving
+	local k="$1 $2"
+	case $k in	# solo medians 2026-12-08 (peds/moving): shop 9/2, shop2 8/1, street 8/1, vicepoint 9/0.5, havana 4/3, hand 8/3, drive 7.5/1;
+		# inside (4 runs each vary): mall 3-10, police station 6, bank 2-5, mansion 0-4, Malibu, hotel, strip club, cafe, downtown, area 11 none (no floor there)
+	"shop peds") echo 5;; "shop moving") echo 1;;
+	"shop2 peds"|"street peds"|"hand peds"|"drive peds") echo 4;;
+	"vicepoint peds") echo 5;;
+	"havana peds") echo 2;;	# moving traffic there and at the hand-test spot: some runs' median is 0, so no floor
+	"in_mall1 peds") echo 3;; "in_police peds") echo 3;; "in_bank peds") echo 2;;	# the mansion: one player alone met 0 to 4, no floor
+	*) ;;
+	esac
+}
+_vc_pop_area(){ local IFS='|'; set -- $(_vc_doors $1); echo "$2"; }
+_vc_pop_steps(){ local at=$1 IFS='|'; set -- $(_vc_doors $2); echo "+$at:tp:$3;~3000:tp:$4;~3000:cambehind"; }	# start-ms key: walk in by the door
+_vc_pop_solo(){ VCONLY || return 0	# spot host-env
+	RUN -s -t 90 -h "COOP_QUIET=0 COOP_CLOCK=13 COOP_POPLOG=1 COOP_GOD=1 $_vc_door_globals $2"
+	POP_FLOORS host $1 "${3:-0}"
+}
+scn_vc_pop_solo_shop2(){ _vc_pop_solo shop2 "COOP_GOTO=street2"; }
+scn_vc_pop_solo_vicepoint(){ _vc_pop_solo vicepoint "COOP_TELEPORT=450,300,12,0"; }	# where vc_pop_far_same_island puts the guest
+scn_vc_pop_solo_street(){ _vc_pop_solo street "COOP_GOTO=street"; }	# the host of vc_pop_far_same_island and vc_pop_cities_apart
+scn_vc_pop_solo_havana(){ _vc_pop_solo havana "COOP_TELEPORT=-833,-348,10.5,0"; }
+scn_vc_pop_solo_hand(){ _vc_pop_solo hand "COOP_TELEPORT=98,-837,11,0"; }
+scn_vc_pop_solo_drive(){ _vc_pop_solo drive "COOP_GOTO=street COOP_SPAWNCAR=+0 COOP_SPAWNAT=250,-590,11,330 COOP_SPAWNMODEL=taxi COOP_SPAWNONROAD=1 COOP_STEPS=+2500:enter COOP_AUTODRIVE=+5000 COOP_AUTOSPEED=20 COOP_FREECONTROLS=1"; EXPECT host "test: the traffic AI drives my car"; }
+scn_vc_pop_drive(){ VCONLY || return 0	# the guest drives through Ocean Beach, the host far off in Little Havana: traffic and people round the moving guest
+	RUN -t 90 -h "COOP_QUIET=0 COOP_CLOCK=13 COOP_POPLOG=1 COOP_GOTO=street COOP_SPAWNCAR=+0 COOP_SPAWNAT=250,-590,11,330 COOP_SPAWNMODEL=taxi COOP_SPAWNONROAD=1 COOP_STEPS=+6000:tp:-833,-348,10.5" -g "COOP_QUIET=0 COOP_POPLOG=1 COOP_NOFOLLOW=1 COOP_GOTO=street COOP_ENTERCAR=+2500 COOP_ENTERMODEL=taxi COOP_AUTODRIVE=+5000 COOP_AUTOSPEED=20"
+	EXPECT guest "test: the traffic AI drives my car"
+	POP_FLOORS guest drive 0; POP_FLOORS host havana 0
+}
+# Interiors (the doors of _vc_doors): one player alone inside (solo), the host inside and the guest on the street, the reverse, both inside, each in another
+_vc_pop_in(){ VCONLY || return 0	# mode key [key2]
+	local a b h="COOP_QUIET=0 COOP_CLOCK=13 COOP_POPLOG=1 COOP_GOD=1 $_vc_door_globals" g="COOP_QUIET=0 COOP_POPLOG=1 COOP_NOFOLLOW=1 COOP_GOD=1"
+	a=$(_vc_pop_area $2)
+	case $1 in
+	solo) RUN -s -t 90 -h "$h COOP_STEPS=$(_vc_pop_steps 4000 $2)"; POP_FLOORS host in_$2 $a;;
+	host) RUN -t 90 -h "$h COOP_STEPS=$(_vc_pop_steps 4000 $2)" -g "$g COOP_GOTO=street"; POP_FLOORS host in_$2 $a; POP_FLOORS guest street 0;;
+	guest) RUN -t 90 -h "$h COOP_GOTO=street" -g "$g COOP_STEPS=$(_vc_pop_steps 4000 $2)"; POP_FLOORS host street 0; POP_FLOORS guest in_$2 $a;;
+	both) RUN -t 90 -h "$h COOP_STEPS=$(_vc_pop_steps 4000 $2)" -g "$g COOP_STEPS=$(_vc_pop_steps 12000 $2)"; POP_FLOORS host in_$2 $a; POP_FLOORS guest in_$2 $a;;
+	split) b=$(_vc_pop_area $3)
+		RUN -t 90 -h "$h COOP_STEPS=$(_vc_pop_steps 4000 $2)" -g "$g COOP_STEPS=$(_vc_pop_steps 4000 $3)"; POP_FLOORS host in_$2 $a; POP_FLOORS guest in_$3 $b;;
+	esac
+	REJECT guest "no room for a mirror ped|DESYNC"
+}
+for _k in mall1 police bank malibu hotel strip mansion cafe downtown area11; do
+	for _m in solo host guest both; do eval "scn_vc_pop_in_${_k}_${_m}(){ _vc_pop_in $_m $_k; }"; done
+done; unset _k _m
+scn_vc_pop_in_split_mall_police(){ _vc_pop_in split mall1 police; }
+scn_vc_pop_in_split_malibu_bank(){ _vc_pop_in split malibu bank; }
+# the extras' interface (core/docs/PLUGINS.md) with the sample extra beside co-op (core/sample/coopsample.c: core/tools/asi-build.sh sample):
+# _plugin_sample both|host|guest puts it in those games; each that has it sends one event 3 s after the link
+_plugin_sample(){
+	local where=$1 s=$root/$BUILD/coopsample.asi
+	[ -f "$s" ] || { FAIL "no $s: build it with core/tools/asi-build.sh sample"; return 0; }
+	local -x ASI_HEXTRA= ASI_GEXTRA=
+	[ "$where" = guest ] || ASI_HEXTRA=$s
+	[ "$where" = host ] || ASI_GEXTRA=$s
+	if [ "$where" = both ]; then
+		RUN -t 40 -d "host:\\[coopsample\\] event in;guest:\\[coopsample\\] event in" -h "COOP_GOTO=flat COOPSAMPLE_EVENT=3000" -g "COOP_GOTO=flat,-2,7 COOPSAMPLE_EVENT=3000"
+		local x; for x in host guest; do
+			EXPECT $x "\\[COOP\\] plugins: coopsample.asi exports CoopPluginInit: called"
+			EXPECT $x "\\[COOP\\] plugin coopsample registered as 0 \\(interface 1; feature bit 31, block tag 255, event kinds 255..255\\)"
+			EXPECT $x "features here 80000001, there 80000001, both 80000001"
+			EXPECT $x "\\[COOP\\] plugin coopsample: the other player has it too"
+			EXPECT $x "\\[coopsample\\] frame point 1 first seen"
+			EXPECT $x "\\[coopsample\\] frame point 2 first seen"
+			EXPECT $x "\\[coopsample\\] frame point 3 first seen"
+			EXPECT $x "\\[coopsample\\] link event 1 \\(role [12], linked 0\\)"
+			EXPECT $x "\\[coopsample\\] link event 2 \\(role [12], linked 1\\)"
+			EXPECT $x "\\[coopsample\\] peer has me: 1 \\(players: local [0-9]+, other -?[0-9]+\\)"
+			EXPECT $x "\\[coopsample\\] block in: [0-9]+ \\(4 bytes, 3 blocks so far\\)"
+			EXPECT $x "\\[coopsample\\] event sent: 1"
+			REJECT $x "mods: differ|VERSION MISMATCH|coopsample.*not sent|plugin coopsample refused"
+		done
+		EXPECT host "\\[coopsample\\] event in: kind 255: from guest at [0-9]+ \\(28 bytes\\)"
+		EXPECT guest "\\[coopsample\\] event in: kind 255: from host at [0-9]+ \\(28 bytes\\)"
+		return 0
+	fi
+	local has=host lacks=guest; [ "$where" = guest ] && { has=guest; lacks=host; }
+	if [ "$where" = host ]; then
+		RUN -t 40 -d "host:\\[coopsample\\] event sent;guest:mods: differ" -h "COOP_GOTO=flat COOPSAMPLE_EVENT=3000" -g "COOP_GOTO=flat,-2,7"
+	else
+		RUN -t 40 -d "guest:\\[coopsample\\] event sent;host:mods: differ" -h "COOP_GOTO=flat" -g "COOP_GOTO=flat,-2,7 COOPSAMPLE_EVENT=3000"
+	fi
+	EXPECT guest "guest entered host world"
+	EXPECT $has "\\[COOP\\] plugin coopsample registered as 0"
+	EXPECT $has "features here 80000001, there 00000001, both 00000001"
+	EXPECT $lacks "features here 00000001, there 80000001, both 00000001"
+	EXPECT $has "\\[COOP\\] plugin coopsample: the other player lacks it: nothing of it crosses the link"
+	EXPECT $has "\\[coopsample\\] link event 2"
+	EXPECT $has "\\[coopsample\\] peer has me: 0"
+	EXPECT $has "\\[coopsample\\] event sent: 0"
+	EXPECT $has "\\[COOP\\] plugin coopsample: event of kind 255 not sent: not linked with a player who has it"
+	EXPECT $has "mods: differ from the other game's: only here \\[[^]]*coopsample.asi"
+	EXPECT $lacks "mods: differ from the other game's: only here \\[[^]]*\\], only there \\[[^]]*coopsample.asi"
+	EXPECT $lacks "\\[COOP\\] plugins: 0 extra\\(s\\) asked, 0 registered"
+	REJECT $has "\\[coopsample\\] (block|event) in|peer has me: 1"
+	REJECT $lacks "coopsample\\]|plugin coopsample|VERSION MISMATCH"
+	REJECT $has "VERSION MISMATCH"
+}
+scn_plugin_sample_both(){ VCONLY || return 0; _plugin_sample both; }	# both run the sample: its block and event cross both ways
+scn_plugin_sample_host(){ VCONLY || return 0; _plugin_sample host; }	# only the host has it: they link and play, it gets nothing, the mod warning names it
+scn_plugin_sample_guest(){ VCONLY || return 0; _plugin_sample guest; }	# only the guest has it: the same the other way

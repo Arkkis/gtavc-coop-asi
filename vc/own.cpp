@@ -149,19 +149,13 @@ CMatrix::CMatrix(void) {
 CColPoint::CColPoint(void) {}
 
 // variables the 1.0 exe does not have: no command sets them (FORCE_RAIN and IS_PLAYER_LIFTING_A_PHONE have no case in VC 1.0,
-// the bomb shop time is III's), the car cap is a constant, there is no ini; the fast-time cheat's flag (0xA10AB3) is declared in a
-// shared file, so ours is a variable of its own and the cheat does not carry over
+// the bomb shop time is III's); the fast-time cheat's flag (0xA10AB3) is declared in a shared file, so ours is a variable of its own and
+// the cheat does not carry over
 bool gbFastTime;
 static bool ownForceRain, ownPhoneMessage;
-// co-op's menu sliders: the exe has none (0x6DBA00, once taken for the ped one, is the ped cap's no-rain factor, a 1.0 other code reads
-// too)
-static float ownCarMultiplier = 1.0f, ownPedMultiplier = 1.0f;
-static int32 ownMaxCars = 12, ownBombTime;
+static int32 ownBombTime;
 bool &CWeather::bScriptsForceRain = ownForceRain;
 bool &CPhoneInfo::bDisplayingPhoneMessage = ownPhoneMessage;
-float &CIniFile::CarNumberMultiplier = ownCarMultiplier;
-float &CIniFile::PedNumberMultiplier = ownPedMultiplier;
-int32 &CCarCtrl::MaxNumberOfCarsInUse = ownMaxCars;
 int32 &CStats::BestTimeBombDefusal = ownBombTime;
 
 // streaming: an animation block is a streamed file after the models, texture and collision slots (7916 in VC); island LODs
