@@ -1,6 +1,8 @@
 // sync.cpp -- Vice City 1.0: the CCoop calls in engine code the other files here did not take yet (crimes, kills, saves, restarts,
 // run-overs, blasts, car hits, ...). Each block is one patch feature; addresses read from the exe (tools/asi-exe.py vc).
 #include <unordered_map>
+#include <intrin.h>
+#include <windows.h>
 #include "engine.h"
 #include "coop.h"
 #include "coop_game.h"
@@ -60,6 +62,64 @@ GenericSaveHook(int file)
 	if(ok) CCoop::OnGameSaved();
 	return ok;
 }
+
+// --- no game save or load for a linked guest (CCoop::GuestRefusesSave): at the exe's save function's entry, so a call from another mod
+// is caught too (it opens the slot's file for writing before it saves: refused there, the file would be left empty), and where WinMain
+// acts on the menu's restart and load flags, whoever set them
+typedef char (__thiscall *SaveSlotFn)(void *, int);
+// a refused save reads as one whose file could not be created: SAVESTATUS_ERR_SAVE_CREATE (plugin-sdk), the exe returning 0 then
+enum { SAVE_REFUSED_CODE = 1 };
+static SaveSlotFn saveSlot;
+// who called: the module holding the return address, with the exe's own address
+static void
+CallerName(const void *ret, char *out, size_t size)
+{
+	HMODULE m;
+	char path[MAX_PATH];
+	if(!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)ret, &m)
+		|| !GetModuleFileNameA(m, path, sizeof(path))){
+		snprintf(out, size, "code at %p", ret);
+		return;
+	}
+	const char *base = strrchr(path, '\\');
+	if(m == GetModuleHandleA(nil)) snprintf(out, size, "the game at %p", ret);
+	else snprintf(out, size, "%s", base ? base + 1 : path);
+}
+static char __fastcall
+SaveSlotHook(void *helper, void *, int slot)
+{
+	char who[MAX_PATH];
+	CallerName(_ReturnAddress(), who, sizeof(who));
+	char what[48];
+	snprintf(what, sizeof(what), "a game save in slot %d", (int8)slot + 1);
+	if(!CCoop::GuestRefusesSave(what, who)) return saveSlot(helper, slot);
+	PcSaveHelper.nErrorCode = (eSaveStatus)SAVE_REFUSED_CODE;
+	return 0;
+}
+// WinMain restarts the game when the menu's m_bWantToRestart is set, loading the menu's slot when m_bWantToLoad or
+// b_FoundRecentSavedGameWantToLoad is: a load is called off by clearing the three. Returns RsGlobal.quit for the compare it replaces
+static int32 __cdecl
+GuestLoadFlags(void)
+{
+	void *menu = (void *)ADDR_FrontEndMenuManager;
+	bool &found = *(bool *)ADDR_b_FoundRecentSavedGameWantToLoad;
+	if(MenuWantToLoad(menu) || found){
+		char what[48];
+		snprintf(what, sizeof(what), "loading the saved game in slot %d", FrontEndMenuManager.m_nCurrentSaveSlot + 1);
+		if(CCoop::GuestRefusesSave(what, "the menu's load flags (the menu or another mod)")){
+			MenuWantToLoad(menu) = false;
+			MenuWantToRestart(menu) = false;
+			found = false;
+		}
+	}
+	return *(int32 *)ADDR_RsGlobal_quit;
+}
+static __declspec(naked) void GuestLoadStub(void) { __asm {	// the flags of the original cmp: test of the same value (popad keeps them)
+	pushad
+	call GuestLoadFlags
+	test eax, eax
+	popad
+	ret } }
 
 // --- a restart (CGame::ShutDownForRestart, before CWorld::ClearForRestart): the stand-in is not in the world, it goes now
 typedef void (__cdecl *VoidFn)(void);
@@ -1751,6 +1811,10 @@ GuestCreditHooks(void)
 	// call to 0x61C420 in C_PcSave::SaveSlot (0x61D8B0)+0x4D
 	patch::Begin("the guest's profile at a save");
 	genericSave = (GenSaveFn)patch::Call(SITE_GenericSaveHook_call, GenericSaveHook);
+	patch::End();
+	patch::Begin("no game save or load for the guest");
+	saveSlot = (SaveSlotFn)patch::Detour(FN_C_PcSave_SaveSlot, SaveSlotHook, 5);	// movsx eax, byte [esp+4]
+	patch::CallAt(SITE_GuestLoadStub_call, GuestLoadStub, "\x83\x3D\xF0\x48\x9B\x00\x00", 7);
 	patch::End();
 	// call to CWorld::ClearForRestart in CGame::ShutDownForRestart (0x4A47B0)+0x53
 	patch::Begin("the stand-in at a restart");

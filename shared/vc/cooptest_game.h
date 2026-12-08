@@ -7,6 +7,7 @@ StepFnType Step_perk, Step_cambehind, Step_area, Step_bursttyre, Step_drunk, Ste
 	Step_counters, Step_listcounters, Step_proj, Step_throw, Step_listproj, Step_holdup, Step_cut, Step_gbursttyre, Step_crashheli,
 	Step_notarget, Step_gunship, Step_stunt, Step_storystats, Step_havoc, Step_worldflags, Step_garagewire, Step_vehgun, Step_bigflash,
 	Step_swatrope, Step_pedphone, Step_synced, Step_pilot, Step_stinger, Step_camera, Step_photo;
+HookFn Hook_COOP_GUESTSAVE, Hook_COOP_GUESTLOADFLAGS;
 HookFn Hook_COOP_ANSWERCELL, Hook_COOP_RCGIVE, Hook_COOP_RCFLY, Hook_COOP_RCBOMB, Hook_COOP_RCHIT, Hook_COOP_MANYBLIPS,
 	Hook_COOP_CLOTHESSHOPS, Hook_COOP_WORKERANIMS, Hook_COOP_WATERPROBE, Hook_COOP_NODEPROBE, Hook_COOP_BIKELOG, Hook_COOP_BIKEFALL;
 }	// namespace CoopTest
@@ -49,6 +50,8 @@ HookFn Hook_COOP_ANSWERCELL, Hook_COOP_RCGIVE, Hook_COOP_RCFLY, Hook_COOP_RCBOMB
 	{ "camera", Step_camera, "camera (either side)" }, \
 	{ "photo", Step_photo, "photo[:m=model] (either side)" },
 #define COOP_GAME_FRAME_HOOKS \
+	{ "COOP_GUESTSAVE", M_FRAME, Hook_COOP_GUESTSAVE }, \
+	{ "COOP_GUESTLOADFLAGS", M_FRAME, Hook_COOP_GUESTLOADFLAGS }, \
 	{ "COOP_ANSWERCELL", M_FRAME, Hook_COOP_ANSWERCELL }, \
 	{ "COOP_RCGIVE", M_FRAME, Hook_COOP_RCGIVE }, \
 	{ "COOP_RCFLY", M_FRAME, Hook_COOP_RCFLY }, \

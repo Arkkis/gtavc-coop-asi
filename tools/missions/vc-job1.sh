@@ -5,3 +5,12 @@ scn_mission_job_1(){ VCONLY || return 0; mission_run JOB_1 200 "COOP_STAGELOG=31
 scn_mission_job_1_guest(){ VCONLY || return 0
 	mission_run JOB_1 200 "COOP_STAGELOG=313,6303,6304,6305,6306 COOP_STEPS=+1000:launch:67;\$6306>=1:cue:1" "COOP_STEPS=@cue:1:tp:121,-1420,10;~2500:hitcar:3000:far:m=pizzaboy;~2000:hitcar:3000:far:m=pizzaboy;~2000:kill:1:far:m=15"
 }
+# JOB_1 with a settings file in the host's scripts/ alone: the mod warning names it cut to its end ("~mySettingsName.ini"), and that '~'
+# on screen made the exe's font read past the text: both games crashed under RenderScene as they were placed
+scn_mission_job_1_mods_differ(){ VCONLY || return 0
+	local d="$root/$SANDBOX/scn/files"; mkdir -p "$d"; [ -f "$d/mySettingsName.ini" ] || printf '[Settings]\nA=1\n' > "$d/mySettingsName.ini"
+	local -x ASI_HEXTRA="$d/mySettingsName.ini" ASI_GEXTRA=
+	scn_mission_job_1
+	EXPECT host "mods: differ from the other game's: only here \[~mySettingsName.ini\], only there \[\]"
+	EXPECT guest "mods: differ from the other game's: only here \[\], only there \[~mySettingsName.ini\]"
+}

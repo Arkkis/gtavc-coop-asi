@@ -12,6 +12,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Version check (game, data file sizes, session key) and a protocol handshake (core `docs/WIRE.md`): builds whose protocols overlap link, optional pieces (the player's spoken lines) go only when both builds have them (`wire_player_line`, `wire_older_features`, `wire_too_old`); different data files allowed with a warning; a model the other game lacks shows as a stock one; different mods or mod settings (other plugins, their .ini/.cfg/.toml) warn on both screens, naming them (`mods_differ`)
 - Shared frame rate (30 / 60)
 - A save loaded or a new game started by the host while linked: the link is made again; the guest's pause menu refuses both until it disconnects
+- A linked guest writes no game save and loads no saved game, whoever asks (its menu, a save point, another mod calling the game's save or setting the menu's load flags): refused with a word on screen; its co-op profile still saves when the host saves; after the link both work again (`vc_guest_no_save`, `guest_kill_save`)
 
 ### Players
 - The other player on the radar: an arrow turned the way it faces
@@ -95,7 +96,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Photos taken with the camera count (Martha's Mug Shot)
 - The guest's kills kept in a save
 - The guest's own money, weapons, armour and stats, saved on its side when the host saves
-- Saves by the guest at a safehouse
+- A save point reached by the guest opens no save menu (the guest cannot save or load a game while linked)
 - Garages: Pay 'n' Spray, bomb shop, hideouts (their camera and repair for the guest too)
 - Shops: Ammu-Nation, hardware stores, clothes shops for either player
 - Store holdups by the guest (its mouse-camera crosshair counts as aiming: the exe raises no arm)

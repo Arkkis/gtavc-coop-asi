@@ -1239,3 +1239,18 @@ _plugin_sample(){
 scn_plugin_sample_both(){ VCONLY || return 0; _plugin_sample both; }	# both run the sample: its block and event cross both ways
 scn_plugin_sample_host(){ VCONLY || return 0; _plugin_sample host; }	# only the host has it: they link and play, it gets nothing, the mod warning names it
 scn_plugin_sample_guest(){ VCONLY || return 0; _plugin_sample guest; }	# only the guest has it: the same the other way
+# a linked guest writes no game save and loads no saved game, whoever asks: here as another mod would, through the exe's save function
+# and by setting the menu's load flags; the link stays up, and no save file appears in the guest's User Files
+scn_vc_guest_no_save(){ VCONLY || return 0
+	RUN -t 50 -d "guest:test: still_linked" -h "COOP_GOTO=flat" \
+		-g "COOP_GOTO=flat,-2,7 COOP_GUESTSAVE=+2000,7 COOP_GUESTLOADFLAGS=+6000,1 COOP_STEPS=+10000:say:still_linked"
+	EXPECT guest "test: guest's save in slot 7 asked of the exe: not saved"
+	EXPECT guest "guest: a game save in slot 7 refused while linked \(asked by "
+	EXPECT guest "test: guest's load flags set for slot 1"
+	EXPECT guest "guest: loading the saved game in slot 1 refused while linked \(asked by the menu's load flags"
+	EXPECT guest "test: still_linked"
+	REJECT host "link lost"
+	REJECT guest "link lost"
+	local f="$root/$SANDBOX/wine-join$ASI_SLOT/drive_c/users/$USER/Documents/$USERFILES/GTAVCsf7.b"
+	[ ! -e "$f" ] || FAIL "guest: a save file was written: $f"
+}

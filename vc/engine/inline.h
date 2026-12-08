@@ -348,6 +348,8 @@ inline int32 &MenuCurrScreen(void *menu) { return AsiAt<int32>(menu, 0xF8); }	//
 inline int32 &MenuCurrOption(void *menu) { return AsiAt<int32>(menu, 0x30); }	// CMenuManager::m_nCurrOption
 inline bool &MenuGameNotLoaded(void *menu) { return AsiAt<bool>(menu, 0x6C); }	// CMenuManager::m_bGameNotLoaded
 inline bool &MenuShutDownFrontEndRequested(void *menu) { return AsiAt<bool>(menu, 0x11); }	// CMenuManager::m_bShutDownFrontEndRequested
+inline bool &MenuWantToRestart(void *menu) { return AsiAt<bool>(menu, 0x39); }	// CMenuManager::m_bWantToRestart (plugin-sdk)
+inline bool &MenuWantToLoad(void *menu) { return AsiAt<bool>(menu, 0x3C); }	// CMenuManager::m_bWantToLoad (plugin-sdk)
 inline bool &MenuActiveFlag(void *menu) { return AsiAt<bool>(menu, 0x38); }	// CMenuManager::m_bMenuActive
 inline bool &MenuMapActive(void *menu) { return AsiAt<bool>(menu, 0x35); }	// CMenuManager::m_bMenuMapActive
 inline uint16_t &PedNumNearPeds(void *ped) { return AsiAt<uint16_t>(ped, 0x594); }	// CPed::m_numNearPeds
