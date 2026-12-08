@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 url=${1:-../gta-coop-core}
 case $url in /*|*://*|git@*) src=$url;; *) src="$(cd "$(dirname "$url")" && pwd)/$(basename "$url")";; esac
 [ -d "$src" ] && { git -C "$src" rev-parse HEAD > /dev/null 2>&1 || { echo "core-submodule.sh: $src has no commit yet: commit it first" >&2; exit 1; }; }
-if [ -L core ]; then unlink core; elif [ -e core ]; then echo "core-submodule.sh: core/ is not the symlink (already a submodule?)" >&2; exit 1; fi
+if [ -L core ]; then unlink core; git rm -q --cached core 2> /dev/null || true; elif [ -e core ]; then echo "core-submodule.sh: core/ is not the symlink (already a submodule?)" >&2; exit 1; fi
 git -c protocol.file.allow=always submodule add "$src" core	# added from the absolute path: a relative url needs a remote this repo may not have yet
 [ "$src" = "$url" ] || git config -f .gitmodules submodule.core.url "$url"	# .gitmodules keeps the relative url for later clones
 git submodule sync core > /dev/null
