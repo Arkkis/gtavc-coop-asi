@@ -68,26 +68,30 @@ CloseHook(void *paths, int, CVector spot, uint8 type, CVector player)
 	return closeOrig(paths, player, type, spot);
 }
 
-// 5. A cutscene anim slot without its animation (its model not loaded here) has a nil hierarchy: the exe's
-// CAnimBlendAssocGroup::GetAnimation(name) (0x401190) read the name through it, and CCutsceneMgr::SetCutsceneAnim (0x4066A0) takes the
-// lookup's copy unchecked (guest crash 0x401212 from 0x4066CC). Own body for the lookup (the III plugin's
-// GetAnimHook); an anim not found is not set.
+// 5. A cutscene anim slot without its animation (its model not loaded here) has no hierarchy: nil, or (in The Party's cutscene, law_1b,
+// slot of wfyg1) a stale word of the heap. The exe's CAnimBlendAssocGroup::GetAnimation(name) (0x401190) read the name through it, and
+// CCutsceneMgr::SetCutsceneAnim (0x4066A0) takes the lookup's copy unchecked (guest crash 0x401212 from 0x4066CC). Own body for the lookup
+// (the III plugin's GetAnimHook); a hierarchy counts only inside CAnimManager::ms_aAnimations, and an anim not found is not set.
+static uintptr_t animLo = ADDR_CAnimManager_ms_aAnimations, animHi = ADDR_CAnimManager_ms_aAnimations + sizeof CAnimManager::ms_aAnimations;
 static void *__fastcall GetAnimHook(int *g, void *, const char *name)
 {
 	for(int i = 0; i < g[2]; i++){
 		uint8 *a = (uint8 *)g[1] + i*0x3C;
-		const char *h = *(const char **)(a + 0x14);
-		if(h && !_stricmp(h, name)) return a;
+		uintptr_t h = *(uintptr_t *)(a + 0x14);
+		if(h >= animLo && h < animHi && !_stricmp((const char *)h, name)) return a;
 	}
 	return nil;
 }
 // CopyAnimation(name) (0x401050), which SetCutsceneAnim calls after the lookup, walks the same slots: at 0x401086 (`mov ebp,[edi+eax+0x14];
-// jmp 0x4010D2`, the slot's hierarchy, whose name it compares) a nil hierarchy goes to the next slot (0x401100) (crash at 0x4010D2)
+// jmp 0x4010D2`, the slot's hierarchy, whose name it compares) a hierarchy outside the table goes to the next slot (0x401100) (crash at
+// 0x4010D2)
 static __declspec(naked) void CopySlotStub(void) { __asm {
 	add esp, 4
 	mov ebp, [edi + eax + 0x14]
-	test ebp, ebp
-	jz next
+	cmp ebp, animLo
+	jb next
+	cmp ebp, animHi
+	jae next
 	push SITE_unnamed_401010_plusC2	// in 0x401010+0xC2 (an unnamed function)
 	ret
 next:

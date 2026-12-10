@@ -5,6 +5,7 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+- The joined player's game no longer crashes now and then in a mission cutscene (seen in The Party's party scene) when a cutscene character's animation is missing on its side.
 - Cars, pedestrians and parked cars no longer appear right in front of one player because the other is near: with the joined player driving some way behind the host, traffic was made on the road just ahead of the host. Nothing is made where either player would see it appear up close.
 - Riding as a passenger while the other player drives is smoother: the car no longer twitches with every late or uneven packet (the shake per frame fell to about a quarter, less on a slow connection). The other player's car seen from the street moves more evenly too.
 - The host uploads less in traffic: the list of traffic cars is about 30 % smaller (the host's whole upload about a fifth), and on a narrow uplink the other player's view lags less.
