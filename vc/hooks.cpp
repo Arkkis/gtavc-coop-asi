@@ -1,4 +1,4 @@
-// hooks.cpp -- Vice City 1.0: the engine hooks. Addresses read from the exe (tools/asi-exe.py vc); III's file (asi/iii/hooks.cpp) is the
+// hooks.cpp -- Vice City 1.0: the engine hooks. Addresses read from the exe (tools/asi-exe.py vc); III's file (iii/hooks.cpp) is the
 // pattern: the same hooks, placed as each VC site is found.
 #include "engine.h"
 #include "coop.h"

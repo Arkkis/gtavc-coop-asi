@@ -1,5 +1,5 @@
 // veh.cpp -- Vice City 1.0: vehicles, garages and the law beside co-op (the CCoop calls in garages, cops, road blocks,
-// cars), as III's asi/iii/veh.cpp. Each block is one patch feature; addresses read from the exe (tools/asi-exe.py vc).
+// cars), as III's iii/veh.cpp. Each block is one patch feature; addresses read from the exe (tools/asi-exe.py vc).
 #include "engine.h"
 #include "coop.h"
 #include "../core/src/patch.h"

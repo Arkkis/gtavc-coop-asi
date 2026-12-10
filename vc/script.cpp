@@ -1,5 +1,5 @@
 // script.cpp -- Vice City 1.0: what the host's script commands tell the guest (the CCoop lines inside the command handlers of
-// Script*.cpp). Own code, as III's asi/iii/script.cpp: every command passes GameScriptCommand, which reads the command's number and
+// Script*.cpp). Own code, as III's iii/script.cpp: every command passes GameScriptCommand, which reads the command's number and
 // arguments at the script's position before the original handler runs, lets it run (or not) and records the event. A check's result
 // is changed through the compare hook (cmpFilter: the raw result before the NOT bit changes the value it hands UpdateCompareFlag).
 #include "engine.h"

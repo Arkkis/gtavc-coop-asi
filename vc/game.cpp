@@ -1,5 +1,5 @@
 // game.cpp -- Vice City: which gta-vc.exe this is, its addresses and the hooks in its frame. Addresses are the 1.0 exe's
-// (asi/vc/addr/*.tsv, checked with `tools/asi-exe.py vc`).
+// (vc/addr/*.tsv, checked with `tools/asi-exe.py vc`).
 #include <stdio.h>
 #include <windows.h>
 #include <stdlib.h>

@@ -10,7 +10,7 @@ Exe: the 1.0 `gta-vc.exe` (3,088,896 bytes, sha1 48e124b4..., read-only; `EXE` i
 ## Steps
 - [x] The tools take a game: `core/tools/asi_game.py` (iii|vc, first argument or `ASI_GAME`); `asi-addr`, `asi-headers`, `asi-opcodes`, `asi-exe` read it.
 - [x] `vc/addr`: `addr.tsv` (plugin-sdk VC: 1,560 functions, 362 globals), `own.tsv` and `fix.tsv` (rows plugin-sdk lacks or has wrong, each with its
-  source: a plugin-sdk line or exe evidence; see `docs/PLAN-clean.md` items 4 and 4b); own bodies for what the exe has in line in `vc/own.cpp`.
+  source: a plugin-sdk line or exe evidence); own bodies for what the exe has in line in `vc/own.cpp`.
 - [x] `vc/engine/base.h` (VC world bounds, pool allocators, side tables for the classes the co-op build made bigger), `inline.h` (header bodies),
   `engine.tsv` (the contract and class sizes plugin-sdk lacks, e.g. `tMessage` 0x2C). The shared files compile clean (`core/tools/asi-try.sh vc`).
 - [x] `vc/*.cpp`: `game.cpp` (build check, frame hooks, menu start, pools), `coopframe.cpp` (the `CGame::Process` call sites), `hooks.cpp`,

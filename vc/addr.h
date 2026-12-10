@@ -1,7 +1,7 @@
 // addr.h -- Vice City 1.0 exe: every address the plugin's code names, as a constant (own code, from the address tables
 // vc/addr/*.tsv and the exe; the generated engine.h carries the functions that have a thunk).
 //
-// THE NAMING SCHEME (the GTA III plugin follows the same; slice 16 of docs/PLAN-refactor-merged.md):
+// THE NAMING SCHEME (the GTA III plugin follows the same):
 //   FN_<Class>_<Function>    the entry of an exe function (`::` becomes `_`; a function the tables do not name: FN_unnamed_<address>)
 //   ADDR_<Class>_<member>    an exe global: .data/.bss/.rdata, a static member, a table, a flag (ADDR_<name> for a free variable)
 //   SITE_<Function>_<what>   a place inside a function: the call, instruction or branch a hook or patch sits on
