@@ -625,15 +625,16 @@ static __declspec(naked) void SolicitStub(void) { __asm {
 	push SITE_CPlayerPed_SetNearbyPedsToInteractWithPlayer_plus2A5	// in CPlayerPed::SetNearbyPedsToInteractWithPlayer (0x530FB0)+0x2A5
 on:	ret } }
 
-// --- a random car is not made where the guest sees it (CCarCtrl::GenerateOneRandomCar, CCoop::SpawnInGuestView: the on-screen test
-// is this game's camera's): its last collision test (CWorld::FindObjectsKindaColliding at 0x428D1F, on the new car's position) reports a hit
+// --- a random car is not made where the other player sees it nearer than its fade-in distance (CCarCtrl::GenerateOneRandomCar tests the
+// camera of the player it makes the car for, CCoop::CarSpawnInOtherView the other's): its last collision test (CWorld::FindObjectsKindaColliding
+// at 0x428D1F, on the new car's position) reports a hit
 typedef void (__cdecl *KindaFn)(const CVector *, float, bool, int16 *, int16, CEntity **, bool, bool, bool, bool, bool);
 static KindaFn kinda;
 static void __cdecl SpawnCollideHook(const CVector *pos, float r, bool flat, int16 *n, int16 max, CEntity **list, bool b, bool v, bool p,
 	bool o, bool d)
 {
 	kinda(pos, r, flat, n, max, list, b, v, p, o, d);
-	if(*n == 0 && CCoop::SpawnInGuestView((CEntity *)((char *)pos - 0x34))) *n = 1;	// the car's matrix position
+	if(*n == 0 && CCoop::CarSpawnInOtherView((CEntity *)((char *)pos - 0x34))) *n = 1;	// the car's matrix position
 }
 
 // --- the avatar's gait comes with its player's animation set (CPed::SetMoveAnim, 0x50CD50)

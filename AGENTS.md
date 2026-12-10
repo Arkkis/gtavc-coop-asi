@@ -8,9 +8,10 @@ Co-op for the original Vice City 1.0 exe as an ASI plugin (`coopvc.asi`), beside
 |---|---|
 | `core/` | the shared core (git submodule; on this machine the working copy is a symlink to the sibling checkout `../gta-coop-core`, so uncommitted core work builds at once: `tools/core-dev.sh link` sets that up, `tools/core-dev.sh pin` records the core's HEAD before this repo is committed, after the core is) |
 | `game.env` | this game's values for the core tools (plugin name, build and sandbox dirs, exe, Steam install, test spots) |
+| `local.env` | this machine's paths, read after `game.env` (untracked): `EXE`, `STEAM`, `LOADER`, `PLUGIN_SDK` |
 | `vc/` | the plugin's game directory: build detection, addresses (`addr/`), hooks, engine headers (`engine/`) |
 | `shared/vc/` | the game's own part of the shared co-op files (`coop_game.h/.cpp`, `coop_<area>_game.cpp`, the test hooks `cooptest_game.cpp` with their rows in `cooptest_game.h`), each `.cpp` compiled on its own beside `core/shared/` (`cooptest*` in a test build only) |
-| `tools/` | `scenarios.sh` (the scenarios only Vice City runs) and `missions/`, `asi-na.txt` (checks n/a on the original exe), `scn-tags.tsv`, `scn-game.sh` (MAPC/MAPE: the shared scenarios' III spots and names turned into VC's), `core-submodule.sh` |
+| `tools/` | `scenarios.sh` (the scenarios only Vice City runs) and `missions/` (the suite keeps only the missions `mission-cover.py` picks from a traced run: together they run every script command with a co-op rule; the rest are throw-away files in `missions/spare/`, run with `core/tools/asi-scn.sh tools/missions/spare/<file>.sh`), `asi-na.txt` (checks n/a on the original exe), `scn-tags.tsv`, `scn-game.sh` (MAPC/MAPE: the shared scenarios' III spots and names turned into VC's), `core-submodule.sh` |
 | `docs/` | `SYNC-VC.md` (what is synced: Verified only with a passing scenario), `PLAN-asi-vc.md` |
 | `build-vc/`, `build-vc-release/`, `dist/` | builds and release zips (ignored) |
 | `gameasivc/` | the test sandbox (ignored) |

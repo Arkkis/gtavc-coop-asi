@@ -45,6 +45,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - The guest's own vehicle: steering, pedals, bike lean, damage, dents, lost parts, lights; how smoothly it rides on the host
 - Doors, bonnet, boot, horn, siren, engine, alarm, tyres (flat on both screens)
 - Seats: driver, passengers, pillion, steal by holding the key, carjacks, boarding from a pier
+- How smoothly the other player's car moves: riding in it (`ride_host_drives`, `ride_guest_drives`, `ride_guest_drives_traffic`), watched from the street (`watch_host_drives`, `watch_guest_drives`)
 - Colours, variation parts, AI steering of mirrored vehicles
 - A fallen bike picked up rises on both screens
 - Fire truck cannon, police boat guns, Hunter rockets and gun, Sea Sparrow gun, helicopter guns, Voodoo hydraulics
@@ -57,19 +58,22 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 ### World
 - Host's pedestrians and traffic within range of either player
 - Street life around a guest far from the host (the host populates both places); each player's people and moving traffic within 60 m checked against a floor from one player alone at the same spot (`pop_*`, `vc_pop_*`)
+- Nothing is made where the other player would see it appear up close: traffic, people and parked cars made for one player are checked against the other's view
 - Peds flee from the guest; the guest's own police chase it
 - Peds' weapons in hand, shots, fire, burns, their lines, walk styles of mission characters, walking to and into cars
 - Mirrored cars' lights, taxi light, reverse lights, burning, scorched, wrecked
+- Boats near the guest and far from the host: an empty one keeps moving, a damaged one burns and blows up (`mission_hat_2_guest`)
 - Cars the guest's car rams, its own and the host's; street traffic it hits
 - Street car spawning's road test the right way round (the exe's spawn route test turned round)
 - Peds react to the guest's horn
 - Script objects (doors, the broken bridge): position, collision, visibility, flashing
-- Peds and vehicles the guest's game runs (handed over and back), with their state kept
+- Peds and vehicles the guest's game runs (handed over and back), with their state kept; a fireman stays the host's while a fire burns (`own_fireman_stays`)
 - Dead peds stay dead; a dropped weapon once
 - Passengers in vehicles (all seats), their talk; a ped holding a mobile phone
 - Clock, weather, rain, lightning
 - Traffic lights, airport planes, script-flown helicopters' blades
-- Pickups (first player to take one), fires, smoke, effects, explosions, breakables, loose objects
+- Pickups (first player to take one), fires, smoke, effects, explosions, breakables, loose objects; a lamp post the guest's own car topples falls in its own game (`breakables_guestcar`, `breakables_host_passenger`)
+- Mines: one a guest's car touches goes off once, the host's (`mine_guest`)
 - Angled garages
 - Cheats typed on the keyboard (shared; a cheat vehicle appears by whoever typed it)
 - Broken windows
@@ -79,7 +83,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 
 ### Police
 - Police near each player; one chase size for players together, own chases when apart
-- Police helicopters (seen, searchlight, shots), SWAT ropes, spike strips, police ambushes
+- Police helicopters (seen, searchlight on the nearer player `vc_heli_gun_light`, shots), SWAT ropes, spike strips, police ambushes
 - Ramming a police car gives a star
 
 ### Missions and scripts
@@ -97,6 +101,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - The guest's kills kept in a save
 - The guest's own money, weapons, armour and stats, saved on its side when the host saves
 - A save point reached by the guest opens no save menu (the guest cannot save or load a game while linked)
+- No replay while linked, on either side (`vc_replay_linked`)
 - Garages: Pay 'n' Spray, bomb shop, hideouts (their camera and repair for the guest too)
 - Shops: Ammu-Nation, hardware stores, clothes shops for either player
 - Store holdups by the guest (its mouse-camera crosshair counts as aiming: the exe raises no arm)
@@ -119,7 +124,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 
 ### Money and assets
 - One wallet for both players
-- Property prices, money waiting at owned businesses (one amount, whoever collects it)
+- Property prices, money waiting at owned businesses (one amount, whoever collects it); the guest buys a property at its own pickup (`buy_lnkvbuy_guest`)
 
 ## Not verified: no scenario on the plugin
 - Bus fares

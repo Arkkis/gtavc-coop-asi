@@ -13,9 +13,9 @@
 // the wire's protocol (docs/WIRE.md in the core): raised by hand when the fixed layout (the WIRE regions) or a rule both sides must
 // share changes; COOP_PROTOCOL_MIN the oldest this build still speaks; COOP_PROTOCOL_WIRE the layout's hash at this protocol (the build
 // refuses to compile when the WIRE regions no longer hash to it)
-#define COOP_PROTOCOL 74
-#define COOP_PROTOCOL_MIN 74
-#define COOP_PROTOCOL_WIRE 0x66e762c2u
+#define COOP_PROTOCOL 75
+#define COOP_PROTOCOL_MIN 75
+#define COOP_PROTOCOL_WIRE 0xd575c4c3u
 
 // WIRE BEGIN (hashed into COOP_WIRE_HASH, see coop_internal.h)
 // the misc packet carries this many script radar blips (III's NUMRADARBLIPS; VC's 75 do not fit one unfragmented packet and go as three
@@ -315,6 +315,7 @@ CoopGait(int ms)
 #define COOP_AVATAR_ID 107
 extern int coopAvatarModel;
 #define MI_COOPAVATAR coopAvatarModel
+extern uint32 coopScriptAreaMs;	// when a script's SET_AREA_VISIBLE last changed the host's area: GameScriptMovesHost leaves the area alone a second after
 #define COOP_GARAGE_MAXX(g) ((g).m_fSupX)
 #define COOP_GARAGE_MINY(g) ((g).m_fInfY)
 #define COOP_GARAGE_MAXY(g) ((g).m_fSupY)

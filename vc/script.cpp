@@ -170,6 +170,7 @@ static int32 cmpP[12];
 static bool cmpRaw, cmpSeen;
 bool GameCompareFilter(bool raw);	// hooks.cpp's CmpHook asks this
 bool IsPlayerCheckCommand(int32 c);	// hooks.cpp
+void WarpPlayerOutOfCar(CPlayerPed *ped);	// own.cpp
 static CVector
 Ground(const int32 *p)
 {
@@ -351,13 +352,19 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 			CPlayerPed *ped = CWorld::Players[P[0]].m_pPed;
 			CVector gpos;
 			bool gInVeh, gStopped;
-			if(ped->bInVehicle && CCoop::IsGuestCar(ped->m_pMyVehicle) && ped->m_pMyVehicle->pDriver != ped)
-				// the exe's handler takes a player out of its car itself
+			// the exe's handler moves a seated player's car with it: the host rides in the guest's car, or the guest stands at the
+			// contact on foot: the host goes alone
+			if(ped->bInVehicle && CCoop::IsGuestCar(ped->m_pMyVehicle) && ped->m_pMyVehicle->pDriver != ped){
 				printf("[COOP] script moves the host out of the guest's car to %.0f %.0f %.0f\n", pos.x, pos.y, pos.z);
+				WarpPlayerOutOfCar(ped);
+			}
 			else if(ped->bInVehicle && CCoop::PlayerCandidate(1, nil, &gpos, &gInVeh, &gStopped) && !gInVeh
 				&& (ped->m_pMyVehicle->GetPosition() - pos).MagnitudeSqr2D() > 25.0f
-				&& (gpos - pos).MagnitudeSqr2D() < (ped->m_pMyVehicle->GetPosition() - pos).MagnitudeSqr2D())
-				printf("[COOP] script moves the host to %.0f %.0f %.0f where the guest stands on foot\n", pos.x, pos.y, pos.z);
+				&& (gpos - pos).MagnitudeSqr2D() < (ped->m_pMyVehicle->GetPosition() - pos).MagnitudeSqr2D()){
+				printf("[COOP] script moves the host to %.0f %.0f %.0f where the guest stands on foot: the host leaves its car behind\n",
+					pos.x, pos.y, pos.z);
+				WarpPlayerOutOfCar(ped);
+			}
 			CCoop::ScriptMovesHost(pos);
 			break;
 		}
@@ -540,7 +547,10 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 			printf("[COOP] script area %d is the guest's: the host stays in %d\n", P[0], CGame::currArea);
 			skip = true;
 		}
-		else if(CCoop::IsLinked() && P[0] != CGame::currArea) printf("[COOP] script area %d -> %d\n", CGame::currArea, P[0]);
+		else if(CCoop::IsLinked() && P[0] != CGame::currArea){
+			printf("[COOP] script area %d -> %d\n", CGame::currArea, P[0]);
+			coopScriptAreaMs = CTimer::GetTimeInMilliseconds();
+		}
 		break;
 	case OP_SET_CHAR_ANSWERING_MOBILE: {
 		CPed *p = PedAt(P[0]);

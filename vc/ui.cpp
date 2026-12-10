@@ -51,10 +51,25 @@ void GameReadKeys(void)
 float AsiHudScaleX(void) { return CoreHudScaleX(RsGlobal.width, RsGlobal.height); }
 float AsiHudScaleY(void) { return CoreHudScaleY(RsGlobal.width, RsGlobal.height); }
 
+// ---- no replay while linked: F1 played this game's recording over the other player's world. CReplay::Update (0x624EC0, called
+// from CGame::Process+0x1B3) records a frame in mode 0 and takes F1 (TriggerPlayback 0x6209E0), F2, F3; while linked it logs the
+// ignored key and does not run: no recording either (co-op's frames outgrew III's record buffers, the same engine)
+static VoidFn replayUpdate;
+static void __cdecl
+ReplayUpdateHook(void)
+{
+	if(CCoop::IsLinked()){
+		if(*(uint8 *)ADDR_CReplay_Mode == 0 && CPad::GetPad(0)->GetFJustDown(0)) printf("[COOP] replay key ignored: linked\n");
+		return;
+	}
+	replayUpdate();
+}
+
 void
 GameUiHooks(void)	// part of the core feature (game.cpp): the co-op HUD lines, the only way to see hosting and joining
 {
 	drawFonts = (VoidFn)patch::Call(0x4A64F8, DrawFontsHook);	// call to CFont::DrawFonts in Render2dStuff (0x4A6190)+0x368
+	replayUpdate = (VoidFn)patch::Hook(0x624EC0, ReplayUpdateHook, 7);	// CReplay::Update: cmp byte [0xA10B63], 0 (7 bytes)
 }
 
 // menu > New Game: VC has no function of its own for it (CMenuManager::DoSettingsBeforeStartingAGame is in line in three menu

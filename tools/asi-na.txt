@@ -8,3 +8,9 @@ radio_passenger	radio: only the driver changes the station	a silent test game (n
 cutscene_player_playerp	Associated anim [Cc][Ss][Pp][Ll][Aa][Yy] with model	the exe prints no association line; the scenario's REJECT and crash checks still count
 avatar_id_taken	avatar model: coopav -> player(p|2)	the test outfit is put back at once (the player model is the outfit, TrackPlayerModel): only the claim of the free id is checked
 player_lines	the avatar says line (869[4-9]|87[0-9][0-9]|8[89][0-9][0-9]|9[0-9]{3}), [0-9]+ m away	a silent test game (no sound driver) plays no player lines, so none reaches the other game
+radio_in_step	radio 3 (in step with the host|re-seeked by -?[0-9]+ ms)	a silent test game (no sound driver) never runs the music service: no stream plays, there is no position to compare (see radio_passenger)
+radio_long_ride	radio 3 in step with the host	a silent test game: no stream plays, no position to compare (see radio_in_step)
+tank_mouse	turret (0\.[1-9]|[1-9])	the exe turns the turret with the pad's right stick or the car-gun keys only (CPad::GetCarGunLeftRight 0x4AAEB0 reads no mouse; TankControl 0x5865B8)
+tank_mouse	own car .* turret -?(0\.[1-9]|[1-9])	the mouse does not turn the exe's turret (see above)
+tank_mouse_host	own car .* turret -?(0\.[1-9]|[1-9])	the mouse does not turn the exe's turret (see tank_mouse)
+tank_mouse_host	car gun: the host works the gun of [0-9]+ \(a mirror\), its angle -?(0\.[1-9]|[1-9])	the mouse does not turn the exe's turret (see tank_mouse)

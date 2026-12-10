@@ -5,6 +5,21 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+- Cars, pedestrians and parked cars no longer appear right in front of one player because the other is near: with the joined player driving some way behind the host, traffic was made on the road just ahead of the host. Nothing is made where either player would see it appear up close.
+- Riding as a passenger while the other player drives is smoother: the car no longer twitches with every late or uneven packet (the shake per frame fell to about a quarter, less on a slow connection). The other player's car seen from the street moves more evenly too.
+- The host uploads less in traffic: the list of traffic cars is about 30 % smaller (the host's whole upload about a fifth), and on a narrow uplink the other player's view lags less.
+- A stutter of either game no longer makes the car you ride in, or the other player's car you watch, jump forward: it catches up over a few frames.
+- A boat the joined player wrecks far from the host (with an RC plane's bombs, say) burns and blows up as it should: an empty boat over 150 m from the host was held still and a damaged one only burned near the host's camera, so the boats of Bombs Away! never sank and the mission could not be passed.
+
+- The joined player's game no longer crashes when an RC mission hands out the next RC toy on the spot of the last one (the planes of Bombs Away!): the old toy is left for the game to clear away.
+- Lamp posts, bins and hydrants knocked over on the host fall on the joined player's screen too (none was sent at all), and one the joined player's own car hits topples in front of it instead of being thrown into the car.
+- A police helicopter's searchlight shines on the joined player's screen, on the player nearer to the helicopter.
+- A story mission that moves the host while it sits in a car no longer takes the car along: the host leaves it behind (and the joined player's car stays where it is).
+- The replay key does nothing while linked (it played a recording over the other player's world), and nothing is recorded for it.
+- A mine the joined player drives onto goes off once, where the host's game puts it (it could go off twice, once on each side).
+- A fireman on his way to a fire stays the host's: the joined player could be handed him and he left the fire.
+- A mission that puts the host into a car while the exit key is still held (the key that also skips the cutscene) keeps the host in the car until the key is let go: the host got straight back out.
+- The host walking out of an interior while the joined player stays inside comes out on the street: the host was pulled back into the interior and walked the pavement inside it, still seeing the joined player there.
 - The joined player cannot save or load a game while linked, whatever asks for it (also another mod, such as an autosave): the game says so instead. Its own co-op progress is still kept when the host saves.
 - The vice squad comes for a joined player with enough stars while the host has none: its cars no longer wait, often for minutes, until the squad's officers happen to load.
 - A follower of the joined player keeps fighting the joined player's attacker when one of the joined player's punches lands on the follower by mistake (it stood by for the rest of the fight).

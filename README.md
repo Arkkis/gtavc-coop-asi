@@ -7,7 +7,7 @@ game warns and names any that differ).
 ## Requirements
 
 - **The 1.0 exe** of Vice City: the co-op plugin only knows that build. Steam and other later releases ship a newer exe: downgrade it
-  first. Downgrade guide: [Vice City](https://www.google.com/search?q=gta+vice+city+downgrade+1.0)
+  first. Versions and downgrading: [PCGamingWiki](https://www.pcgamingwiki.com/wiki/Grand_Theft_Auto:_Vice_City)
 
   This project does not distribute game files or exes.
 - **ASI Loader**: download the [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases) by ThirteenAG.
@@ -15,7 +15,7 @@ game warns and names any that differ).
 
 ## Installation
 
-1. Download `GTAVC-Coop-<version>.zip`.
+1. Download `GTAVC-Coop-<version>.zip` from this repository's Releases page.
 2. Unzip it into the game folder (the one with the game exe and `dinput8.dll`). It adds a `scripts` folder (created if missing) holding
    the plugin `coopvc.asi` and `coopvc.ini.example` beside it; `README.txt`, `LICENSE.txt` and `CHANGELOG.txt` land in the game folder.
 3. Optional: copy `coopvc.ini.example` to `coopvc.ini` (same folder) to change the keys: `host`, `join`,

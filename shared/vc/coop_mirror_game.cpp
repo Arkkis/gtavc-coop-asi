@@ -97,6 +97,15 @@ CoopGuestRcAt(CVector *at)
 	return v != nil;
 }
 
+// the 2 s after an RC ends (m_bInRemoteMode, 0xD4): CPlayerInfo::Process then sets bRemoveFromWorld on m_pRemoteVehicle with no nil
+// check (0x4BDD4E): the car must live until then
+bool
+CoopRcEndHolds(CVehicle *v)
+{
+	CPlayerInfo &pl = CWorld::Players[0];
+	return v && v == pl.m_pRemoteVehicle && pl.m_bInRemoteMode;
+}
+
 static void
 RcPlaneBombRemove(void)
 {
@@ -198,6 +207,8 @@ RcGuestFrame(void)
 			return;
 		}
 		if(!m->owned && !RequestOwnVeh(m)) return;
+		// the engine's own 2 s ending of the last one still runs: at its end it removes whatever car the player flies then
+		if(pl.m_bInRemoteMode) return;
 		CVehicle *v = m->veh;
 		v->SetStatus(STATUS_PLAYER_REMOTE);
 		v->bIsLocked = true;

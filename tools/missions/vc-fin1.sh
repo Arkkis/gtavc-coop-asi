@@ -11,9 +11,10 @@ scn_fin1_cutscenes_skipped(){ VCONLY || return 0
 	EXPECT host 'stage: \$124 = [0-9]{5}'
 }
 # Interiors are areas: the guest shows the host's area (2, the mansion) through the host's cutscene, and takes the mansion's
-# from its floor when it stands inside (teleported in; the host's own mission puts the host there).
+# from its floor when it stands inside (teleported in; the host's own mission puts the host there). The scene's end takes the guest to the
+# host, into area 2 already: it is first put out on the street (area 0, 60 m from the host), then teleported in.
 scn_fin1_area_guest(){ VCONLY || return 0
-	RUN -t 90 -d "guest:area [0-9]+ -> 2 \\(the host's scene;guest:area [0-9]+ -> 2 \\(the floor" -h "COOP_MISSIONLOG=1 COOP_GOD=1 COOP_STEPS=+1000:launch:52" -g "COOP_GOD=1 COOP_NOFOLLOW=1 COOP_TELEPORT2=-378.4,-582.1,25.3 COOP_TELEPORT2_AT=+30000"
+	RUN -t 90 -d "guest:area [0-9]+ -> 2 \\(the host's scene;guest:area [0-9]+ -> 2 \\(the floor" -h "COOP_MISSIONLOG=1 COOP_GOD=1 COOP_STEPS=+1000:launch:52" -g "COOP_GOD=1 COOP_NOFOLLOW=1 COOP_STEPS=+24000:tp:95,-780,11 COOP_TELEPORT2=-378.4,-582.1,25.3 COOP_TELEPORT2_AT=+30000"
 	EXPECT guest "area [0-9]+ -> 2 \\(the host's scene"
 	EXPECT guest "area [0-9]+ -> 2 \\(the floor"
 	REJECT host "script area .* is the guest's"

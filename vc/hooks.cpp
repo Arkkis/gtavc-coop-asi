@@ -197,7 +197,12 @@ static bool Pickup(PickupFn fn, CPickup *pickup, CPlayerPed *player, CVehicle *v
 {
 	float revenue = pickup->m_fRevenue;
 	uint8 type = pickup->m_eType;
+	int money = CWorld::Players[CWorld::PlayerInFocus].m_nMoney;
 	bool taken = fn(pickup, player, vehicle, playerId);
+	// PICKUP_PROPERTY_FORSALE: the action key bought it (price m_nQuantity), the host's script runs the purchase; always on
+	if(taken && type == PICKUP_PROPERTY_FORSALE)
+		printf("[COOP] property for $%u: buy pressed (on a mission %d, money %d)\n", pickup->m_nQuantity,
+			(int)CTheScripts::IsPlayerOnAMission(), money);
 	if(taken) CCoop::PickupTaken(pickup->m_eModelIndex, pickup->m_vecPos);
 	else if(type == 16 && revenue > 0.0f && pickup->m_fRevenue == 0.0f){	// PICKUP_ASSET_REVENUE collected (one revenue for both players)
 		pickup->m_fRevenue = revenue;
@@ -425,6 +430,33 @@ FireSniperHook(CWeapon *w, void *, CEntity *shooter)
 }
 
 // --- cars
+// a script just warped the player into a car (CCoop::exitKeyHeldAtWarp) while the exit key, which also skips
+// cutscenes, is still down: the key is ignored until let go (else the host gets straight back out). CPlayerInfo::Process's two reads of it
+// (0x4BD730 ExitVehicleJustDown, 0x4BD743 GetExitVehicle)
+static bool ExitKeyFilter(bool down)
+{
+	if(!CCoop::exitKeyHeldAtWarp) return down;
+	CPad *p = CPad::GetPad(0);
+	if(!((bool (__thiscall *)(CPad *))FN_CPad_GetExitVehicle)(p) && !((bool (__thiscall *)(CPad *))FN_CPad_ExitVehicleJustDown)(p))
+		CCoop::exitKeyHeldAtWarp = false;
+	else if(down){
+		printf("[COOP] exit key still down from before the script's warp into the car: ignored\n");
+		down = false;
+	}
+	return down;
+}
+// CPad::ExitVehicleJustDown
+static bool __fastcall
+ExitJustDownHook(CPad *p)
+{
+	return ExitKeyFilter(((bool (__thiscall *)(CPad *))FN_CPad_ExitVehicleJustDown)(p));
+}
+// CPad::GetExitVehicle
+static bool __fastcall
+ExitHeldHook(CPad *p)
+{
+	return ExitKeyFilter(((bool (__thiscall *)(CPad *))FN_CPad_GetExitVehicle)(p));
+}
 // CPlayerInfo::Process, the enter key beside a car: the seat rule decides driver or passenger (its SetObjective(ENTER_CAR_AS_DRIVER) call)
 bool GameIsGuestTaxiMirror(CVehicle *v);	// own.cpp
 static void __fastcall EnterHook(CPed *ped, void *, int, void *v)
@@ -986,6 +1018,8 @@ GameCoreEngineHooks(void)
 	// unnamed function, called by CPed::SetEnterCar_AllClear and CPed::SetCarJack_AllClear, pushed (a callback) in
 	// CPed::SetEnterCar_AllClear
 	pedSetInCar = (SeatFn)patch::Hook(0x51B3A0, SeatHook, 7);
+	patch::Call(SITE_ExitJustDownHook_call, ExitJustDownHook);
+	patch::Call(SITE_ExitHeldHook_call, ExitHeldHook);
 	patch::Call(0x4BDC14, EnterHook);	// call to CPed::SetObjective in CPlayerInfo::Process (0x4BCA90)+0x1184
 	// call to CPed::SetSeekBoatPosition in CPlayerInfo::Process (0x4BCA90)+0xF19
 	seekBoat = (SeekBoatFn)patch::Call(0x4BD9A9, SeekBoatHook);
@@ -1266,6 +1300,7 @@ OneCarHook(void)
 	oneCar();
 	total = was + (total - mine);
 }
+#define COOP_PED_VIEW_RADIUS_M 1.0f	// a standing ped, for the view test of its spot
 typedef bool (__fastcall *PedCoorsFn)(void *, void *, float, float, float, float, float, float, CVector *, int *, int *, float *, void *);
 static PedCoorsFn pedCoors;
 static bool __fastcall
@@ -1283,7 +1318,10 @@ PedCoorsHook(void *paths, void *, float x, float y, float d1, float d2, float d3
 		passCursor = cursor;
 		cursor = hostCursor;
 	}
-	return found && !CoopPedSpotOutsideInterior(*out);
+	if(!found || CoopPedSpotOutsideInterior(*out)) return false;
+	// d1 is the nearest the exe makes a ped in view of the player it makes it for (40 m, 10 m while it fills an empty street; out of view
+	// from 15 m): a spot the other player sees nearer than that is refused
+	return !CCoop::SpawnInOtherView(*out, COOP_PED_VIEW_RADIUS_M, d1);
 }
 
 // who changes the stand-in's wanted level (always on, the stand-in only: CCoop::WantedTrace) CWanted

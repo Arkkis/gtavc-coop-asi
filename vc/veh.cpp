@@ -568,9 +568,117 @@ static __declspec(naked) void SteerZeroStub(void) { __asm {
 	popad
 	ret } }
 
+// mines: on the guest a mine its copy of a car touches does not explode; the host's does and its blast comes over (two explosions
+// otherwise). CPickup::Update (0x440030) tests the armed mines' explode flag at 0x44036E (cmp byte [esp+8], 0; the pickup in esi,
+// its object at +0x10); both armed types (10, 12) reach it (the type jump table at 0x6884C8). The flag is also set once the armed
+// mine's timer (+0x1C, armed + 10 s) has run out: an armed mine blows up on its own then
+static bool __cdecl MineGuest(char *pickup)
+{
+	if(!CCoop::IsGuest()) return true;
+	static uint32 said;
+	CVector *pos = (CVector *)(*(char **)(pickup + 0x10) + 0x34);
+	uint32 now = CTimer::GetTimeInMilliseconds();
+	if(!said || (int32)(now - said) > 2000){
+		said = now;
+		bool timedOut = (int32)(now - *(uint32 *)(pickup + 0x1C)) > 0;
+		printf("[COOP] mine at %.0f %.0f %s here: the host's explodes, not this copy\n", pos->x, pos->y, timedOut ? "timed out" : "touched");
+	}
+	return false;
+}
+static __declspec(naked) void MineStub(void) { __asm {
+	cmp byte ptr [esp+0xC], 0
+	je done
+	push eax
+	push ecx
+	push edx
+	push esi
+	call MineGuest
+	add esp, 4
+	test al, al
+	jnz keep
+	mov byte ptr [esp+0x18], 0
+keep:
+	pop edx
+	pop ecx
+	pop eax
+done:
+	cmp byte ptr [esp+0xC], 0
+	ret } }
+
+// --- the searchlight of a mirrored police heli: CHeli::ProcessControl (0x5AD4F0, CHeli vtable 0x69C21C slot 8) aims it near
+// FindPlayerCoors and lights it within 40-60 m (light X +0x2C4, Y +0x2C8, intensity +0x2DC, read by CHeli::PreRenderAlways); the
+// host's heli hunts the player it chases, which is not sent: after the exe's step the guest's copy follows the player nearer to it
+typedef void (__thiscall *HeliFn)(CVehicle *);
+static HeliFn heliControl;
+static void __fastcall
+HeliControlHook(CVehicle *h, void *)
+{
+	heliControl(h);
+	if(!CCoop::IsMirror(h) || h->GetModelIndex() != MI_CHOPPER) return;
+	float &lx = *(float *)((char *)h + 0x2C4), &ly = *(float *)((char *)h + 0x2C8), &li = *(float *)((char *)h + 0x2DC);
+	CVector at = FindPlayerCoors(), other, pos = h->GetPosition();
+	if(CCoop::OtherPlayerAt(&other) && (CVector2D(other) - CVector2D(pos)).MagnitudeSqr() < (CVector2D(at) - CVector2D(pos)).MagnitudeSqr())
+		at = other;
+	if(lx == 0.0f && ly == 0.0f){
+		lx = pos.x;
+		ly = pos.y;
+	}
+	float k = Min(1.0f, 0.02f * CTimer::GetTimeStep());
+	lx += (at.x - lx) * k;
+	ly += (at.y - ly) * k;
+	float d = (CVector2D(lx, ly) - CVector2D(pos)).Magnitude(), was = li;
+	bool noRain = ((bool (__cdecl *)(void))FN_CCullZones_PlayerNoRain)();	// CCullZones::PlayerNoRain: the exe's light stays off there too
+	li = noRain || d > 60.0f ? 0.0f : d < 40.0f ? 1.0f : 1.0f - (d - 40.0f) / 20.0f;
+	if(was < 0.5f && li > 0.5f) printf("[COOP] mirror police heli lights its searchlight, %.0f m from its target\n", d);
+}
+
+// a damaged boat's fire and blow-up: CBoat::ProcessControl (0x59FE90, CBoat vtable 0x69B0B4 slot 8) takes them only within 200 m of the
+// camera, measured from `mov edi,0x7E46B8` (TheCamera's position) at 0x5A068F; GameBoatBurnFrom picks the nearer of the two players'
+// cameras. The x87 stack holds the three fldz of 0x5A0651 there: dropped around the call, pushed again
+const CVector *GameBoatBurnFrom(CVehicle *boat);	// coop_game.cpp
+static __declspec(naked) void BoatBurnStub(void) { __asm {
+	fstp st(0)
+	fstp st(0)
+	fstp st(0)
+	pushad
+	push ebp
+	call GameBoatBurnFrom
+	add esp, 4
+	mov [esp], eax	// pushad's edi
+	popad
+	lea ebx, [ebp + 0x34]
+	fldz
+	fldz
+	fldz
+	ret } }
+// an abandoned boat over 150 m from FindPlayerCentreOfWorld_NoSniperShift (0x4BC020, called at 0x5A0416) is held still and skips the rest of
+// CBoat::ProcessControl (fire, sinking); GameBoatParkFrom picks the nearer of the two players' centres
+const CVector *GameBoatParkFrom(CVehicle *boat, const CVector *mine);	// coop_game.cpp
+static const CVector *
+BoatParkFrom(CVehicle *boat)
+{
+	return GameBoatParkFrom(boat, ((const CVector *(__cdecl *)(void))FN_FindPlayerCentreOfWorld_NoSniperShift)());
+}
+static __declspec(naked) void BoatParkStub(void) { __asm {
+	push ebp
+	call BoatParkFrom
+	add esp, 4
+	ret } }
+
 void
 GameVehHooks(void)
 {
+	patch::Begin("abandoned boats keep going near either player");
+	// in CBoat::ProcessControl (0x59FE90)+0x586: call FindPlayerCentreOfWorld_NoSniperShift
+	patch::CallAt(0x5A0416, BoatParkStub, "\xE8\x05\xBC\xF1\xFF", 5);
+	patch::End();
+	patch::Begin("damaged boats burn near either camera");
+	// in CBoat::ProcessControl (0x59FE90)+0x7FC: lea ebx,[ebp+0x34]; mov edi,0x7E46B8
+	patch::CallAt(0x5A068C, BoatBurnStub, "\x8D\x5D\x34\xBF\xB8\x46\x7E\x00", 8);
+	patch::End();
+	patch::Begin("mines: the host's explodes");
+	patch::CallAt(0x44036E, MineStub, "\x80\x7C\x24\x08\x00", 5);	// in CPickup::Update (0x440030)+0x33E
+	patch::End();
 	// in 0x593030+0xF7A (the function in slot 8 of the vtable CAutomobile::CAutomobile stores)
 	patch::Begin("mirror steering");
 	patch::CallAt(SITE_SteerZeroStub_call, SteerZeroStub, "\xC7\x85\xEC\x01\x00\x00\x00\x00\x00\x00", 10);
@@ -661,6 +769,9 @@ GameVehHooks(void)
 	// CCarCtrl::RemoveDistantCars (0x426640)+0xC4
 	centreOrig = (CentreFn)patch::Call(0x4266B0, CentreStub);
 	manCops = (ManFn)patch::Call(SITE_ManCops_call, ManCops);
+	patch::End();
+	patch::Begin("mirror police heli searchlight");
+	heliControl = (HeliFn)patch::Hook(0x5AD4F0, HeliControlHook, 10);	// CHeli::ProcessControl: push x4, sub esp, 1F0h (10 bytes)
 	patch::End();
 	patch::Begin("police");	// cops after either player, arrests of the guest
 	// in 0x428A50+0x482 (an unnamed function a table points to)

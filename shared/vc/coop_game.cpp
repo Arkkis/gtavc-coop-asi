@@ -1546,14 +1546,15 @@ GameSetCheatSwitches(uint32 b)
 // a script moved the host beside the guest, who is in an interior while the host is not: the host takes that area. The Shootist's
 // range is reached by the Ammu-Nation's door (main.scm INTERIO: SET_AREA_VISIBLE 10); the guest goes through it, the stand-in meets the script's
 // check inside, and the script puts the host on the range in area 0: the cutscene and the range would play with no range drawn on either game.
-// Not when the script set the area itself in this pass (SET_AREA_VISIBLE, Script7.cpp): a door's way out sets area 0 and puts the host on the
-// street a few metres from a guest still inside, and the host would take the interior back with it, the lobby drawn round it on the pavement
-uint32 coopScriptAreaFrame;
+// Not when the script set the host's area itself just before (SET_AREA_VISIBLE, vc/script.cpp): a door's way out sets area 0 and puts the host on
+// the street a few metres from a guest still inside a frame later, and the host would take the interior back with it, the lobby drawn round it
+// on the pavement
+uint32 coopScriptAreaMs;
 void
 GameScriptMovesHost(const CVector &pos)
 {
 	CVector g(remote.x, remote.y, remote.z);
-	if(coopScriptAreaFrame && coopScriptAreaFrame == CTimer::GetFrameCounter()) return;
+	if(coopScriptAreaMs && CTimer::GetTimeInMilliseconds() - coopScriptAreaMs < 1000) return;
 	// the range's floor is the main map's: the guest standing by is the sign
 	if(remote.area == AREA_MAIN_MAP || remote.area == CGame::currArea || (g - pos).Magnitude() > 20.0f) return;
 	printf("[COOP] script moves the host to %.0f %.0f %.0f, %.0f m from the guest in area %d: the host goes there from %d\n",
@@ -1765,6 +1766,46 @@ GameGuestOutOfPlayNow(void)
 		&& (remote.guestDead || remote.pedState == PED_ARRESTED || remote.pedState == PED_DIE || remote.pedState == PED_DEAD);
 }
 CVector GameGuestCoors(void) { return CVector(remote.x, remote.y, remote.z); }
+// the point a boat is measured from, handed back to CBoat::ProcessControl (GameBoatBurnFrom, GameBoatParkFrom)
+static CVector boatFrom;
+// host: CBoat::ProcessControl burns a boat under 250 health and blows it up only within 200 m (x and y) of the camera; linked, the guest's
+// camera counts too (the guest's RC plane bombed a boat 290 m from the host: health 0, never blown up, the mission never passed). The point
+// the boat is measured from: the nearer camera
+const CVector *
+GameBoatBurnFrom(CVehicle *boat)
+{
+	CVector &g = boatFrom;
+	static uint32 said;
+	const CVector *c = &TheCamera.GetPosition();
+	if(!CCoop::IsHostLinked() || !haveRemote) return c;
+	g = WireVec(remote.cam);
+	const CVector &p = boat->GetPosition();
+	float dc = Max(Abs(c->x - p.x), Abs(c->y - p.y)), dg = Max(Abs(g.x - p.x), Abs(g.y - p.y));
+	if(dg >= dc) return c;
+	if(dc >= 200.0f && dg < 200.0f && CoopEvery(said, 2000))
+		printf("[COOP] boat %d (health %.0f) burns by the guest's camera, %.0f m off (mine %.0f m)\n", CPools::GetVehicleRef(boat),
+			boat->m_fHealth, dg, dc);
+	return &g;
+}
+// host: CBoat::ProcessControl stops an abandoned boat over 150 m from the player's centre of the world (its RC toy, else the player) and skips
+// the rest, its fire and sinking too; linked, the guest's centre counts as well (the guest's RC plane bombed the jetmax 290 m from the host:
+// health 0, held still, never blown up). The point the boat is measured from: the nearer centre (mine is the exe's own, given)
+const CVector *
+GameBoatParkFrom(CVehicle *boat, const CVector *mine)
+{
+	CVector &g = boatFrom;
+	static uint32 said;
+	if(!CCoop::IsHostLinked() || !haveRemote) return mine;
+	CVehicle *rc = host.game.rcRef ? CPools::GetVehicle(host.game.rcRef) : nil;
+	g = rc && rc->GetStatus() != STATUS_WRECKED ? rc->GetPosition() : GameGuestCoors();
+	const CVector &p = boat->GetPosition();
+	float dm = (*mine - p).Magnitude(), dg = (g - p).Magnitude();
+	if(dg >= dm) return mine;
+	if(dm > 150.0f && dg <= 150.0f && CoopEvery(said, 2000))
+		printf("[COOP] abandoned boat %d (health %.0f) kept going by the guest's %s, %.0f m off (mine %.0f m)\n", CPools::GetVehicleRef(boat),
+			boat->m_fHealth, rc ? "RC toy" : "player", dg, dm);
+	return &g;
+}
 // host: the car the guest's avatar sits in (the ASI's ped removal measures by its speed)
 CVehicle *
 GameGuestCurVeh(void)

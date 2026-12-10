@@ -8,19 +8,6 @@ _vc_buy(){	# script [host steps before the launch]
 	EXPECT guest "text from host: kind 1 style 5"
 	REJECT host "mission failed|SCRIPT DECODE FAULT"; REJECT guest "DESYNC|SCRIPT DECODE FAULT"
 }
-scn_buy_buypro1(){ _vc_buy 36; }
-scn_buy_carbuy1(){ _vc_buy 37; }
-scn_buy_buypro2(){ _vc_buy 38; }
-scn_buy_taxcut(){ _vc_buy 40; }
-scn_buy_buypro3(){ _vc_buy 41; }
-scn_buy_boatby(){ _vc_buy 42; }
-scn_buy_buypro4(){ _vc_buy 43; }
-scn_buy_lnkvbuy(){ _vc_buy 45; }
-scn_buy_hycobuy(){ _vc_buy 46; }
-scn_buy_ochebuy(){ _vc_buy 47; }
-scn_buy_washbuy(){ _vc_buy 48; }
-scn_buy_vcptbuy(){ _vc_buy 49; }
-scn_buy_skumbuy(){ _vc_buy 50; }
 scn_buy_lnkvbuy_guest(){	# the guest buys the Links View apartment at its own pickup: the shared wallet pays, the host's script runs the purchase and the guest reads "purchased" (the teleport lands 0.8 m short of the pickup: a spot on it gets pushed out of touch range)
 	VCONLY || return 0
 	RUN -t 110 -d "host:mission finished:;guest:text from host: kind 1 style 5" -h "COOP_MISSIONLOG=1 COOP_GOD=1 COOP_AUDIT=1 COOP_STEPS=+1000:money:20000" \

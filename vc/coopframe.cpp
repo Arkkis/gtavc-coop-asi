@@ -106,7 +106,7 @@ SetPiecesFrame(Fn orig)
 		/* a call in CGame::Process (the macro names it) */ \
 	X(CarGens, SITE_CGame_Process_CarGens_call, if(Street() && !CCutsceneMgr::IsRunning()){ orig(); if(CCoop::PassBegin()){ \
 		/* a call in CGame::Process (the macro names it) */ \
-		uint8 &counter = *(uint8 *)0xA10B74, &close = *(uint8 *)0xA10B91, c = counter, e = close; \
+		uint8 &counter = *(uint8 *)0xA10B74, &close = *(uint8 *)ADDR_CTheCarGenerators_GenerateEvenIfPlayerIsCloseCounter, c = counter, e = close; \
 		/* ProcessCounter, GenerateEvenIfPlayerIsCloseCounter: the pass takes the same quarter as the host's call */ \
 		counter = (c + 3) % 4; close = e ? e + 1 : 0; orig(); counter = c; close = e; CCoop::PassEnd(); } }) \
 	X(Cranes, SITE_CGame_Process_Cranes_call, if(!CCoop::IsGuest()) orig();) /* call to CCranes::UpdateCranes in CGame::Process */ \
@@ -201,13 +201,20 @@ TimerBeat(void)
 	timerUpdate();
 }
 
-// test only (COOP_POPLOG, 's line): a car generator near the player, or the guest in its pass, at each try
+// CCarGenerator::DoInternalProcessing makes its parked car when the player comes within 110 m of it (times the generation distance; from
+// 90 m on, CCarGenerator::CheckIfWithinRangeOfAnyPlayers 0x5A6D00), in view or not: a generator the guest's pass reached stood its car a few
+// metres ahead of the host. One the other player sees nearer than those 90 m waits (CCoop::SpawnInOtherView); the exe's own "even if the
+// player is close" counter (a load, a mission's end) fills them all as it does alone.
+// test only (COOP_POPLOG): a car generator near the player, or the guest in its pass, at each try
+#define COOP_CARGEN_NEAR_M 90.0f	// the exe makes no parked car nearer its own player than this
+#define COOP_CARGEN_VIEW_RADIUS_M 3.0f	// a parked car, for the view test of its spot
+static const bool carGenLog = TestEnv("COOP_POPLOG") != nil;
 static void (__fastcall *carGenOrig)(void *);
 static void __fastcall CarGenHook(void *g)
 {
-	static bool popLog = TestEnv("COOP_POPLOG") != nil;
-	if(popLog){
-		CVector at = *(CVector *)((uint8 *)g + 4), pp;
+	CVector at = *(CVector *)((uint8 *)g + 4);
+	if(carGenLog){
+		CVector pp;
 		bool pass = CCoop::PassPos(&pp);
 		int mi = *(int32 *)g;
 		if(!pass) pp = FindPlayerCoors();
@@ -215,6 +222,10 @@ static void __fastcall CarGenHook(void *g)
 			printf("[COOP] car generator at %.0f %.0f %.0f: model %d loaded %d, pass %d, area %d\n",
 				at.x, at.y, at.z, mi, (int)CStreaming::HasModelLoaded(mi), (int)pass, CGame::currArea);
 	}
+	bool evenIfClose = *(uint8 *)ADDR_CTheCarGenerators_GenerateEvenIfPlayerIsCloseCounter != 0;
+	if(!evenIfClose
+	&& CCoop::SpawnInOtherView(at, COOP_CARGEN_VIEW_RADIUS_M, COOP_CARGEN_NEAR_M * TheCamera.GenerationDistMultiplier))
+		return;
 	carGenOrig(g);
 }
 
@@ -257,10 +268,7 @@ GameBeatHooks(void)	// own features, after the core's (game.cpp)
 	timerUpdate = (void (__cdecl *)(void))patch::Call(SITE_TimerBeat_call_4A5D87, TimerBeat);
 	patch::Call(SITE_TimerBeat_call_4A5C6A, TimerBeat);
 	patch::End();
-	// CCarGenerator::DoInternalProcessing
-	if(TestEnv("COOP_POPLOG")){
-		patch::Begin("test: car generator log");
-		carGenOrig = (void (__fastcall *)(void *))patch::Hook(FN_CCarGenerator_DoInternalProcessing, CarGenHook, 10);
-		patch::End();
-	}
+	patch::Begin("car generators and the other player's view");
+	carGenOrig = (void (__fastcall *)(void *))patch::Hook(FN_CCarGenerator_DoInternalProcessing, CarGenHook, 10);	// CCarGenerator::DoInternalProcessing
+	patch::End();
 }
