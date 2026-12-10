@@ -200,6 +200,15 @@ GameResetGuestLink(void)
 {
 	memset(&ropes, 0, sizeof(ropes));
 	for(int i = 0; i < COOP_MIRROR_PEDS; i++) ropes.whoseRef[i] = -1;
+	// set down beside the host: the host's area (the link's reset left 0). After the host loaded a save in the Ocean View hotel room (area
+	// 1) the guest stood on the room's spot in area 0, inside the hotel's outer walls, and the door there kept the floor probe off: no
+	// interior, no way out
+	if(haveRemote){
+		guest.link.game.floorArea = remote.area;
+		guest.link.game.floorOfHost = true;
+		guest.link.game.floorPos = FindPlayerCoors();
+		guest.link.game.floorAt = NowMs();
+	}
 }
 static void
 MirrorRopes(void)
