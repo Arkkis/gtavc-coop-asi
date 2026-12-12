@@ -4,6 +4,8 @@ Two-player co-op for the original PC version of Vice City, as an ASI plugin. One
 the other joins and plays in the same world. Works beside other ASI mods (both players need the same mods and settings: the
 game warns and names any that differ).
 
+Questions, bug reports and news: the [Discord server](https://discord.gg/hBREqxz3Sc), with a channel for each of the author's mods.
+
 ## Requirements
 
 - **The 1.0 exe** of Vice City: the co-op plugin only knows that build. Steam and other later releases ship a newer exe: downgrade it
