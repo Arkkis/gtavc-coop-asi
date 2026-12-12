@@ -5,6 +5,17 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.15.0
+
+The first release.
+
+### Known issues
+
+- Not yet checked in co-op: bus fares, map changes and gates opening, the adrenaline slow motion, screen tint, blur and game speed changes, the restart points a mission sets, and the song position of the radio.
+- Rainbomizer's weapon randomizer conflicts with co-op: turn it off in Rainbomizer's settings for co-op play. The rest of Rainbomizer works beside co-op.
+
+### Changes
+
 - A store holdup now gives its wanted stars only to the player who held up the clerk, and to both players when both hold up the same store: the stars of one player's holdup went to both, wherever the other player was.
 - The security desks at the golf club and the airport now take only the weapons of the player who walks through and lay them out for that player alone: the joined player's weapons were taken but never shown, so they were lost, and each player now sees only their own weapons there.
 - Each player now keeps the interior they stand in when the other walks in or out: with both in the Ocean View hotel after loading a save, the host walking out unloaded the hotel round the joined player too.
