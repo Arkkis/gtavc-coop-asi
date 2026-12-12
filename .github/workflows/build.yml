@@ -27,6 +27,11 @@ jobs:
           echo "$v" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$' \
             || { echo "::error file=VERSION::'$v' is not semver (MAJOR.MINOR.PATCH[-pre])"; exit 1; }
           echo "version=$v+g${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          # a development build (package.sh's draft: entries under Unreleased, or no heading for VERSION) says it is v<VERSION>-dev.<run>,
+          # the prerelease it goes out as, so the update check in the plugin compares the right versions
+          if [ -n "$(awk '/^## /{on = ($0 ~ /^## Unreleased/); next} on && NF' CHANGELOG-VC.md)" ] || ! grep -q "^## $v\b" CHANGELOG-VC.md; then
+            echo "COOP_VERSION_SUFFIX=-dev.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          fi
       - name: clang-cl and lld
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq clang-19 lld-19
@@ -59,18 +64,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(tr -d ' \r\n' < VERSION); zip=$(ls dist/*.zip)
+          # the plugin's update check downloads the .asi on its own and checks it against SHA256SUMS (core/docs/UPDATES.md)
+          cp build-vc-release/coopvc.asi coopvc.asi
+          ( cd dist && sha256sum "$(basename "$zip")" ) > SHA256SUMS; sha256sum coopvc.asi >> SHA256SUMS
           released=$(gh release view "v$v" --json tagName --jq .tagName 2>/dev/null || true)
           if [[ $zip != *-draft.zip ]]; then
             [ -z "$released" ] || { echo "v$v is already released"; exit 0; }
             awk -v v="$v" '$0 ~ "^## " v "( |$)" {on=1; next} /^## /{on=0} on' CHANGELOG-VC.md > notes.md
-            gh release create "v$v" "$zip" --title "Vice City co-op $v" --notes-file notes.md --target "$GITHUB_SHA" --latest
+            gh release create "v$v" "$zip" coopvc.asi SHA256SUMS --title "Vice City co-op $v" --notes-file notes.md --target "$GITHUB_SHA" --latest
           elif [ -n "$released" ]; then
             echo "::warning file=VERSION::v$v is already released: bump VERSION, a dev build of it would sort below the release"
           else
             t="v$v-dev.$GITHUB_RUN_NUMBER"
             { echo "Development build of $v (commit ${GITHUB_SHA::7}), not a release. Changes since the last release:"; echo
               awk '/^## Unreleased/{on=1; next} /^## /{on=0} on' CHANGELOG-VC.md; } > notes.md
-            gh release create "$t" "$zip" --prerelease --title "Vice City co-op $v-dev.$GITHUB_RUN_NUMBER" --notes-file notes.md --target "$GITHUB_SHA"
+            gh release create "$t" "$zip" coopvc.asi SHA256SUMS --prerelease --title "Vice City co-op $v-dev.$GITHUB_RUN_NUMBER" --notes-file notes.md --target "$GITHUB_SHA"
             gh release list --limit 100 --json tagName,isPrerelease --jq '.[] | select(.isPrerelease) | .tagName' \
               | grep -e '-dev\.' | grep -vx "$t" | while read -r old; do gh release delete "$old" --yes --cleanup-tag; done
           fi
