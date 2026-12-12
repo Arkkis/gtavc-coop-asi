@@ -6,7 +6,7 @@ namespace CoopTest {
 StepFnType Step_perk, Step_cambehind, Step_area, Step_bursttyre, Step_drunk, Step_asset, Step_forsale, Step_listpicks, Step_takeasset,
 	Step_counters, Step_listcounters, Step_proj, Step_throw, Step_listproj, Step_holdup, Step_cut, Step_gbursttyre, Step_crashheli,
 	Step_notarget, Step_gunship, Step_stunt, Step_storystats, Step_havoc, Step_worldflags, Step_garagewire, Step_vehgun, Step_bigflash,
-	Step_swatrope, Step_pedphone, Step_synced, Step_pilot, Step_stinger, Step_camera, Step_photo;
+	Step_swatrope, Step_pedphone, Step_synced, Step_pilot, Step_stinger, Step_camera, Step_photo, Step_avweapon;
 HookFn Hook_COOP_GUESTSAVE, Hook_COOP_GUESTLOADFLAGS;
 HookFn Hook_COOP_ANSWERCELL, Hook_COOP_RCGIVE, Hook_COOP_RCFLY, Hook_COOP_RCBOMB, Hook_COOP_RCHIT, Hook_COOP_MANYBLIPS,
 	Hook_COOP_CLOTHESSHOPS, Hook_COOP_WORKERANIMS, Hook_COOP_WATERPROBE, Hook_COOP_NODEPROBE, Hook_COOP_BIKELOG, Hook_COOP_BIKEFALL;
@@ -29,6 +29,7 @@ HookFn Hook_COOP_ANSWERCELL, Hook_COOP_RCGIVE, Hook_COOP_RCFLY, Hook_COOP_RCBOMB
 	{ "proj", Step_proj, "proj:teargas|remote (either side)" }, \
 	{ "throw", Step_throw, "throw:p (either side)" }, \
 	{ "listproj", Step_listproj, "listproj (either side)" }, \
+	{ "avweapon", Step_avweapon, "avweapon[:N] (either side)" }, \
 	{ "holdup", Step_holdup, "holdup (host)" }, \
 	{ "cut", Step_cut, "cut:type[:a[:id]] (host)" }, \
 	{ "gbursttyre", Step_gbursttyre, "gbursttyre:w (guest)" }, \

@@ -1533,6 +1533,14 @@ GameAfterPlacing(void)	// CCoop::PostWorld, after the avatar is placed: the bike
 
 void GameIntroEnded(void) {}
 
+// HostWaitFrame: the exe's own user pause, so the waiting screen never sees the world run
+void
+GameUserPause(bool on)
+{
+	if(on) CTimer::StartUserPause();
+	else CTimer::EndUserPause();
+}
+
 // the on/off cheats the other player copies (EV_GAME 150, SendCheatSwitches): the five both games have (VC's other switches, hover, nitro and
 // bCheat4..10, are still flipped by the replay alone)
 extern bool gbFastTime;

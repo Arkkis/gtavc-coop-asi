@@ -229,11 +229,48 @@ UserPauseHook(void)
 	if(!CCoop::IsLinked()) timerUserPause();
 }
 
+// COOP_AUDIT, linked: what the world step is about to read of the player's input (after a host's load neither player moved, the
+// controls enabled and a test's pad writes obeyed: the keys' way in is logged), each 5 s and at once (1/s) when keys are down and the
+// pad says nothing
+extern bool coopAudit;
+static void
+InputAudit(void)
+{
+	static uint32 last, lastStill;
+	if(!coopAudit || !CCoop::IsLinked()) return;
+	CPad *pad = CPad::GetPad(0);
+	int down = 0, first = -1;
+	for(int k = 0; k < 256; k++) if(CPad::NewKeyState.VK_KEYS[k]){
+		down++;
+		if(first < 0) first = k;
+	}
+	bool still = down && !pad->NewState.LeftStickX && !pad->NewState.LeftStickY;
+	uint32 now = GetTickCount();
+	if(!(now - last > 5000 || (still && now - lastStill > 1000))) return;
+	last = now;
+	if(still) lastStill = now;
+	Log("[COOP] input: keys down %d (first %d), stick %d %d, mouse x %.0f, key stick %d %d, replay flag %d, pad one to two %d, controls mask %d, mode %d, menu %d, foreground %d",
+		down, first, pad->NewState.LeftStickX, pad->NewState.LeftStickY, CPad::NewMouseControllerState.x, AsiAt<int16>(pad, 0x6C), AsiAt<int16>(pad, 0x6E), *(uint8 *)0xA10AF3, *(uint8 *)0xA10AE4,
+		pad->DisablePlayerControls, pad->Mode, (int)MenuActive(), (int)(GetForegroundWindow() != nil));
+	char keys[200] = "";
+	for(int a = 0; a < 12; a++) snprintf(keys + strlen(keys), sizeof(keys) - strlen(keys), " %d/%d", *(int *)(0x9B491C + 0xFF8 + a * 32),
+		*(int *)(0x9B491C + 0xFF8 + a * 32 + 8));
+	Log("[COOP] input: keys of the first actions%s", keys);
+	char txt[513];
+	for(int i = 0; i < 512; i++){
+		char c = ((char *)0x9B5800)[i];
+		txt[i] = c >= 32 && c < 127 ? c : '_';
+	}
+	txt[512] = 0;
+	Log("[COOP] input: at 0x9B5800 %s", txt);
+}
+
 static void (__fastcall *menuProcess)(void *);
 static void __fastcall
 MenuProcessHook(void *menu)	// CGame::Process: FrontEndMenuManager.Process, then the world's step
 {
 	menuProcess(menu);
+	InputAudit();
 	padHidden = MenuActive() && CCoop::IsLinked();
 	if(!padHidden) return;
 	char *pad = (char *)CPad::GetPad(0);

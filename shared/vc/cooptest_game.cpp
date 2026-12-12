@@ -187,6 +187,23 @@ Step_throw(CPed *me, const char *verb, char *args)
 	printf("[COOP] test: step throw: power %.2f (%s)\n", atoi(args)/100.0f, ok ? "thrown" : "not fired");
 }
 
+// avweapon[:N] (either side): N takes weapon N in hand first; what the other player's avatar holds here: its weapon and the model in its hand
+void
+Step_avweapon(CPed *me, const char *verb, char *args)
+{
+	int w = atoi(args);	// avweapon:N: this player takes weapon N in hand first
+	if(w > 0){
+		CStreaming::RequestModel(CWeaponInfo::GetWeaponInfo((eWeaponType)w)->m_nModelId, 0);
+		CStreaming::LoadAllRequestedModels(false);
+		TestGiveWeapon(FindPlayerPed(), (eWeaponType)w, 50);
+		TestInHand(FindPlayerPed(), w);
+	}
+	if(!proxy) return;
+	printf("[COOP] test: step avweapon: avatar weapon %d, model in hand %d (%s) at %.1f %.1f %.1f\n", (int)proxy->GetWeapon()->m_eWeaponType,
+		proxy->m_pWeaponModel ? proxy->m_wepModelID : -1, proxy->m_pWeaponModel ? "shown" : "none", proxy->GetPosition().x,
+		proxy->GetPosition().y, proxy->GetPosition().z);
+}
+
 // listproj (either side): this player's own remote grenades still lying
 void
 Step_listproj(CPed *me, const char *verb, char *args)

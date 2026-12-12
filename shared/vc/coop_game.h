@@ -13,9 +13,9 @@
 // the wire's protocol (docs/WIRE.md in the core): raised by hand when the fixed layout (the WIRE regions) or a rule both sides must
 // share changes; COOP_PROTOCOL_MIN the oldest this build still speaks; COOP_PROTOCOL_WIRE the layout's hash at this protocol (the build
 // refuses to compile when the WIRE regions no longer hash to it)
-#define COOP_PROTOCOL 75
-#define COOP_PROTOCOL_MIN 75
-#define COOP_PROTOCOL_WIRE 0xd575c4c3u
+#define COOP_PROTOCOL 79
+#define COOP_PROTOCOL_MIN 79
+#define COOP_PROTOCOL_WIRE 0x5f492d0cu
 
 // WIRE BEGIN (hashed into COOP_WIRE_HASH, see coop_internal.h)
 // the misc packet carries this many script radar blips (III's NUMRADARBLIPS; VC's 75 do not fit one unfragmented packet and go as three

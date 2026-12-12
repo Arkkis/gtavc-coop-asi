@@ -24,7 +24,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Controls held for both while the host's scene runs (cutscene, phone call)
 - The guest's ammo, for a mission's ammo checks
 - Health, armour, being on fire, hidden, drunk, held in place by a script
-- Weapons, aim, shots, thrown grenades, molotovs, tear gas, remote grenades (own detonator)
+- Weapons, aim, shots, thrown grenades, molotovs, tear gas, remote grenades (own detonator); the weapon in the avatar's hand, also after a car
 - Chainsaw and minigun sounds; hit reactions to blades, clubs, laser sniper, M60, minigun
 - Hits on either player, applied in the player's own game
 - The guest's punches on the host's peds (they react and flee; a mission ped punched dead)
@@ -40,6 +40,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - The guest walks into the mall through its door
 - Interior doors, colours, the way out (Ocean View, police stations, strip club, the mall)
 - Army base and golf club react to either player
+- The golf club's and the airport's security desks take only the weapons of the player who walks through, and lay them out for that player alone (each sees only their own): `tools/missions/spare/vc-golf-security.sh` (`golf_guest`, `golf_host`)
 
 ### Vehicles
 - The guest's own vehicle: steering, pedals, bike lean, damage, dents, lost parts, lights; how smoothly it rides on the host
@@ -78,7 +79,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Cheats typed on the keyboard (shared; a cheat vehicle appears by whoever typed it)
 - Broken windows
 - Gunmen shooting from cars (gangs, police, mission gunners)
-- A mission's letterbox and camera cleared on both
+- A mission's letterbox and camera cleared on both; the guest's letterbox (and hidden HUD) follows the host camera's own: kept after the guest's cutscene ends while the host has it, gone when the host's is
 - Prostitutes come to the guest's car
 
 ### Police
@@ -89,14 +90,14 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 ### Missions and scripts
 - Story missions run on the host; checks about "the player" pass for either player, a chain of checks asks one player
 - Either player can start a mission at its marker; the fade shows on both screens
-- Cutscenes, scripted cameras, mission gunships, muzzle flashes, helicopter dust
-- On-screen texts, help boxes, subtitles, big messages, each shown to the player it belongs to; timer texts
+- Cutscenes, scripted cameras, mission gunships, muzzle flashes, helicopter dust. A scripted camera brings the people, cars and pickups around it to the guest as a cutscene does, however far they are from the players (Four Iron's golfers 330 m off: `tools/missions/spare/vc-tex1-scene.sh`)
+- On-screen texts, help boxes, subtitles, big messages, each shown to the player it belongs to; timer texts. A text that comes or goes is sent that frame (the mission title at a contact's marker lives about 90 ms before the opening cutscene; checked with a throw-away scenario: the title reaches the guest and both HUDs show it over the same second)
 - Radar blips, markers, arrows over targets, checkpoint cylinders and lights
 - Mission clocks and up to three counters; timers that assume one player halved
 - Mission companions and followers (follow the nearer player; get into the driver's car; defend the guest, also after a blow of the guest landed on one of them)
 - Mission settings for the player: radar off, forced rain, health
 - Phnom Penh '86: the guest rides Lance's helicopter
-- Cellphone: either player answers
+- Cellphone: either player answers; every voice line of the call plays on the guest (a play arriving before its stream loaded is asked again: scn `cell_guest`)
 - Photos taken with the camera count (Martha's Mug Shot)
 - The guest's kills kept in a save
 - The guest's own money, weapons, armour and stats, saved on its side when the host saves
@@ -104,7 +105,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - No replay while linked, on either side (`vc_replay_linked`)
 - Garages: Pay 'n' Spray, bomb shop, hideouts (their camera and repair for the guest too)
 - Shops: Ammu-Nation, hardware stores, clothes shops for either player
-- Store holdups by the guest (its mouse-camera crosshair counts as aiming: the exe raises no arm)
+- Store holdups by the guest (its mouse-camera crosshair counts as aiming: the exe raises no arm); a holdup's stars go to the player who held up the clerk, to both when both do
 - Mission sounds, music, the mission-passed jingle, script radio channel, credits
 - Script particle effects, camera shake, controller rumble, on-screen pictures a mission draws
 - Hidden packages and unique stunt jumps found (the host's count)
@@ -133,6 +134,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Tint, blur, game speed
 - Restart points a mission sets
 - The song position of the radio (test games run without sound)
+- Cars and people near either player are not removed while out of view (a sharp turn made them vanish around the joined player); the street counts stay at the game's own level (`vc_pop_*` pass, none checks the removal itself)
 
 ## Not in the plugin
 - Skins and outfits from another image, a skin's voice lines; the cutscene partner (the other player shown beside the player in a cutscene)

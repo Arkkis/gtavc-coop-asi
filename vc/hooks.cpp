@@ -1188,6 +1188,16 @@ static void LawCountsHere(void)
 	lawCarsHere = p && p->m_pWanted ? CCoop::LawCarCount(p->m_pWanted) : *(int32 *)ADDR_CCarCtrl_NumLawEnforcerCars;	// CCarCtrl::NumLawEnforcerCars
 	copsHere = p && p->m_pWanted ? CCoop::CopCount(p->m_pWanted) : *(int32 *)0x94DDCC;	// CPopulation::ms_nNumCop
 }
+// the exe's out-of-view removal distances (CPopulation::ManagePopulation 0x694EB4, CCarCtrl::PossiblyRemoveVehicle 0x687138)
+#define COOP_PED_OUT_OF_VIEW_M 25.0f
+#define COOP_CAR_OUT_OF_VIEW_M 40.0f
+// what the exe would still hold near the pass's player: inside either player's view, or nearer than its out-of-view distance (co-op keeps
+// the rest too, and the population caps count only this)
+static bool
+SeenOrNear(CEntity *e, const CVector &centre, float nearM)
+{
+	return (e->GetPosition() - centre).MagnitudeSqr2D() < nearM * nearM || e->GetIsOnScreen() || CCoop::OnGuestScreen(e, true);
+}
 typedef void (__cdecl *AddPopFn)(float, float, float, float);
 static AddPopFn addPop;
 static void __cdecl
@@ -1202,11 +1212,15 @@ AddPopHook(float a, float b, float c, float d)
 		return;
 	}
 	CVector centre = *((CVector *(__cdecl *)(int))FN_FindPlayerCentreOfWorld)(0);	// FindPlayerCentreOfWorld(PlayerInFocus): the stand-in during the pass
-	int32 &total = *(int32 *)0xA1069C, mine = 0;	// CPopulation::ms_nTotalPeds
+	int32 &total = *(int32 *)0xA1069C, mine = 0, kept = 0;	// CPopulation::ms_nTotalPeds
 	for(int i = pool->GetSize() - 1; i >= 0; i--){
 		CPed *p = pool->GetSlot(i);
-		if(p && !p->IsPlayer() && (p->GetPosition() - centre).MagnitudeSqr() < 120.0f*120.0f && CoopPedCountsInArea(p)) mine++;
+		if(!p || p->IsPlayer() || (p->GetPosition() - centre).MagnitudeSqr() >= 120.0f*120.0f || !CoopPedCountsInArea(p)) continue;
+		kept++;
+		if(SeenOrNear(p, centre, COOP_PED_OUT_OF_VIEW_M)) mine++;
 	}
+	// a street keeps its people out of view (veh.cpp KeptNearPlayer): they count up to twice the game's cap
+	if(kept >= 2 * *(int32 *)ADDR_CPopulation_MaxNumberOfPedsInUse) return;
 	int8 area = *(int8 *)ADDR_CGame_currArea;	// CGame::currArea: the pass's
 	// co-op AddToPopulation: linked, an interior holds its own 40 whatever the density (the mansion around a lone guest held 111, the
 	// guest's mirror table overflowed)
@@ -1278,10 +1292,16 @@ OneCarHook(void)
 	CVector centre = *((CVector *(__cdecl *)(int))FN_FindPlayerCentreOfWorld)(0);	// FindPlayerCentreOfWorld(PlayerInFocus): the stand-in during the pass
 	int32 &total = *(int32 *)0xA1029C, mine = 0;	// CCarCtrl::NumRandomCars
 	CVehiclePool *pool = CPools::GetVehiclePool();
+	int32 kept = 0;
 	for(int i = pool->GetSize() - 1; i >= 0; i--){
 		CVehicle *v = pool->GetSlot(i);
-		if(v && v->VehicleCreatedBy == RANDOM_VEHICLE && (v->GetPosition() - centre).MagnitudeSqr2D() < 120.0f*120.0f) mine++;
+		if(!v || v->VehicleCreatedBy != RANDOM_VEHICLE || (v->GetPosition() - centre).MagnitudeSqr2D() >= 120.0f*120.0f) continue;
+		kept++;
+		if(SeenOrNear(v, centre, COOP_CAR_OUT_OF_VIEW_M)) mine++;
 	}
+	// cars kept out of view (veh.cpp KeptNearPlayer) leave the count to the street in view, up to twice the cars-in-use cap; and the pool
+	// keeps room for mission cars
+	if(kept >= 2 * cap || pool->GetNoOfUsedSpaces() > pool->GetSize() - 20) return;
 	// why the street has the cars it has
 	// data, used by CCarCtrl::GenerateOneRandomCar
 	// 0x978D88 CCarCtrl::NumParkedCars; 0x978734 data, used by CCarCtrl::UpdateCarCount; 0x978718 CCarCtrl::NumLawEnforcerCars
@@ -1485,8 +1505,10 @@ static void __fastcall KillPedsHook(CVehicle *v)
 	if(drv && CCoop::IsProxy(drv)) v->pDriver = nil;
 	for(int i = 0; i < 8; i++) if(pas[i] && CCoop::IsProxy(pas[i])) v->pPassengers[i] = nil;
 	killPeds(v);
-	v->pDriver = drv;
-	memcpy(v->pPassengers, pas, sizeof(pas));
+	// only the avatar's seats come back: the engine's deaths left their seats (dead peds removed from the car, or deleted), and a seat
+	// written back to them held a ped no reference nils when it is deleted (a later area clear deleted it again: a crash)
+	if(drv && CCoop::IsProxy(drv)) v->pDriver = drv;
+	for(int i = 0; i < 8; i++) if(pas[i] && CCoop::IsProxy(pas[i])) v->pPassengers[i] = pas[i];
 	CPed *seat[9] = { drv };
 	memcpy(seat + 1, pas, sizeof(pas));
 	for(CPed *p : seat) if(p && CCoop::IsProxy(p)){

@@ -495,6 +495,15 @@ OnScreenEither(CEntity *e)
 {
 	return onScreen(e) || CCoop::OnGuestScreen(e, true);
 }
+// host, linked: nothing is removed out of view near a player. The exe drops a car out of view past 40 m (a ped past 25 m, an abandoned car
+// past 22 m, a wreck past 6.5 m): a player turning fast saw the street behind it empty. Linked, these calls answer "in view", so only the
+// in-view distance from the nearer player (cars 120 m x GenerationDistMultiplier, peds 51-65 m) removes; the street's caps (hooks.cpp)
+// count what is kept out of view only up to twice the game's
+static bool __fastcall
+KeptNearPlayer(CEntity *e)
+{
+	return CCoop::IsHostLinked() || onScreen(e);
+}
 static CentreFn removeCentre;
 static CVector removeNear;
 static CVector *__cdecl RemoveCentre(int idx)
@@ -700,16 +709,21 @@ GameVehHooks(void)
 	// 0x426119 call to CEntity::GetIsOnScreen in CCarCtrl::PossiblyRemoveVehicle (0x426030)+0xE9; 0x426221 call to CEntity::GetIsOnScreen
 	// in CCarCtrl::PossiblyRemoveVehicle (0x426030)+0x1F1; 0x4262B5 call to CEntity::GetIsOnScreen in CCarCtrl::PossiblyRemoveVehicle
 	// (0x426030)+0x285
-	onScreen = (OnScrFn)patch::Call(0x426119, OnScreenEither);
+	// which distance applies: linked, the in-view one (KeptNearPlayer); the in-view car fades, the other goes at once
+	onScreen = (OnScrFn)patch::Call(0x426119, KeptNearPlayer);
 	patch::Call(SITE_OnScreenEither_call_426221, OnScreenEither);
-	patch::Call(SITE_OnScreenEither_call_4262B5, OnScreenEither);
+	// an abandoned car (0x4262B5) and a wreck out of view
+	patch::Call(SITE_OnScreenEither_call_4262B5, KeptNearPlayer);
+	// 0x4263E7 call to CEntity::GetIsOnScreen in CCarCtrl::PossiblyRemoveVehicle (0x426030)+0x3B7
+	patch::Call(0x4263E7, KeptNearPlayer);
 	patch::End();
 	// CPopulation::ManagePopulation: off the host's screen is not off the guest's (calls at 0x53D878, 0x53DF04)
 	patch::Begin("peds the guest sees stay");
 	// 0x53D878 call to CEntity::GetIsOnScreen in CPopulation::ManagePopulation (0x53D690)+0x1E8; 0x53DF04 call to CEntity::GetIsOnScreen in
 	// CPopulation::ManagePopulation (0x53D690)+0x874
 	patch::Call(0x53D878, OnScreenEither);
-	patch::Call(SITE_OnScreenEither_call_53DF04, OnScreenEither);
+	// the ped out of view past 25 m: linked, kept (KeptNearPlayer)
+	patch::Call(SITE_OnScreenEither_call_53DF04, KeptNearPlayer);
 	patch::End();
 	// in 0x611050+0xCED (an unnamed function a table points to)
 	patch::Begin("mirror bike lean");

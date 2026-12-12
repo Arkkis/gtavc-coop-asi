@@ -27,6 +27,8 @@ static const Cmd cmds[] = {	// the handlers with a co-op line (their argument co
 	2}, {OP_IS_PLAYER_TOUCHING_OBJECT, 2}, {OP_SET_PLAYER_AMMO, 3}, {OP_ADD_ONE_OFF_SOUND, 4}, {OP_ADD_CONTINUOUS_SOUND, 4},
 		{OP_REMOVE_SOUND, 1},
 	{OP_GIVE_WEAPON_TO_PLAYER, 3},
+	{OP_GET_CHAR_WEAPON_IN_SLOT, 2},
+	{OP_CREATE_PICKUP_WITH_AMMO, 6},
 	{OP_SET_PLAYER_CONTROL, 2},
 	{OP_SET_CURRENT_PLAYER_WEAPON, 2},
 	{OP_STORE_WANTED_LEVEL, 1},
@@ -38,6 +40,7 @@ static const Cmd cmds[] = {	// the handlers with a co-op line (their argument co
 	{OP_SET_CHAR_OBJ_ENTER_CAR_AS_PASSENGER, 2},
 	{OP_SET_CHAR_OBJ_ENTER_CAR_AS_DRIVER,
 	2}, {OP_SET_PLAYER_AS_LEADER, 2}, {OP_SET_CAR_HEAVY, 2}, {OP_SET_POLICE_IGNORE_PLAYER, 2, 2}, {OP_GENERATE_RANDOM_INT_IN_RANGE, 2},
+	{OP_SET_CHAR_OBJ_GOTO_COORD_ON_FOOT, 3},
 		{OP_TURN_CHAR_TO_FACE_CHAR,
 	2}, {OP_TURN_CHAR_TO_FACE_PLAYER, 2}, {OP_HAS_PICKUP_BEEN_COLLECTED, 1}, {OP_APPLY_BRAKES_TO_PLAYERS_CAR, 2}, {OP_SET_PLAYER_HEALTH, 2},
 		{OP_SET_CHAR_HEALTH,
@@ -214,6 +217,53 @@ static bool In(CPed *p, int kind)	// 0 any car, 1 boat, 2 heli, 3 plane, 4 polic
 		|| (kind == 4 && ((bool (__thiscall *)(CVehicle *))FN_CVehicle_IsLawEnforcementVehicle)(v));
 }
 
+// A store holdup (SHOP1-5, HARD3: IS_PLAYER_TARGETTING_CHAR $2 on the clerk) makes wanted whoever held the clerk up: the script's
+// ALTER_WANTED_LEVEL_NO_DROP $2 reached the host in the exe and the guest in the shared after-case, so a holdup by one player gave the
+// other the stars too, anywhere on the map. Both players on the same clerk: both. Kept per script until it asks of another clerk.
+struct Holdup {
+	CRunningScript *s;
+	char name[8];	// a script slot is reused: another script there starts clean
+	int32 clerk;
+	uint8 robbers;	// 1 the host, 2 the guest
+};
+static Holdup holdups[8];
+static Holdup *
+HoldupOf(CRunningScript *s, bool make)
+{
+	Holdup *free = nil;
+	for(Holdup &h : holdups){
+		if(h.s == s && memcmp(h.name, s->m_abScriptName, 8) == 0) return &h;
+		if((!h.s || h.s == s) && !free) free = &h;
+	}
+	if(free && make){
+		free->s = s;
+		memcpy(free->name, s->m_abScriptName, 8);
+		free->robbers = 0;
+	}
+	return make ? free : nil;
+}
+static void
+HoldupNote(CRunningScript *s, int32 clerk, bool host, bool guest)
+{
+	if(s->m_bIsMissionScript || !CCoop::IsHostLinked()) return;
+	Holdup *h = HoldupOf(s, host || guest);
+	if(!h) return;
+	if(h->clerk != clerk) h->robbers = 0;
+	h->clerk = clerk;
+	uint8 was = h->robbers;
+	h->robbers |= (host ? 1 : 0) | (guest ? 2 : 0);
+	if(h->robbers != was)	// always on, once per robber
+		printf("[COOP] %.8s: clerk %d held up by %s\n", s->m_abScriptName, clerk,
+			h->robbers == 3 ? "both players" : h->robbers == 2 ? "the guest" : "the host");
+}
+// the robbers of this script's holdup, 0 none (everyone's, as before)
+static uint8
+HoldupRobbers(CRunningScript *s)
+{
+	Holdup *h = s->m_bIsMissionScript ? nil : HoldupOf(s, false);
+	return h ? h->robbers : 0;
+}
+
 // the raw result of a check the original handler computed, changed handler changes its value
 bool
 GameCompareFilter(bool raw)
@@ -254,6 +304,13 @@ GameCompareFilter(bool raw)
 	case OP_IS_CHAR_DROWNING_IN_WATER:
 		raw = GameCellCheck(s, 1, PedAt(P[0]), raw);
 		break;
+	case OP_IS_PLAYER_TARGETTING_CHAR: {	// the host's own aim, or the guest's (both noted: a holdup's stars are its robbers')
+		CPed *p = PedAt(P[1]);
+		bool byGuest = p && GameGuestTargets(p);
+		HoldupNote(s, P[1], raw, byGuest);
+		raw = raw || byGuest;
+		break;
+	}
 	}
 	cmpRaw = raw;
 	return raw;
@@ -270,6 +327,56 @@ static void __fastcall SetObjectiveHook(CPed *p, void *, int obj, void *target)
 // GET_RANDOM_CHAR_IN_ZONE of a side job: the fare comes near its driver (CCoop::SideFareCentre)
 static bool fareNear;
 static CVector farePos;
+// the security desks (main script SECURI: the golf club, the airport) take the weapons of the player who passed their check and lay them
+// out as pickups, that player's alone: the guest's slots are read from its packets and their pickups made in its game; the host's are not
+// listed to the guest. Handled whole here (r: the command's result): the shared after-cases would take and give the other player's too
+static bool
+Confiscation(CRunningScript *s, int op, const int32 *P, uint32 ip, int8 (*run)(CRunningScript *), int8 *r)
+{
+	if(!CCoop::IsHostLinked() || !s->m_coop.player || _stricmp(s->m_abScriptName, "securi") != 0) return false;
+	bool forGuest = s->m_coop.player == 2;
+	switch(op){
+	case OP_GET_CHAR_WEAPON_IN_SLOT: {
+		if(!forGuest || PedAt(P[0]) != CWorld::Players[0].m_pPed || P[1] < 1 || P[1] > COOP_WEAPON_SLOTS) return false;
+		int32 v[3];
+		CCoop::GuestWeaponSlot(P[1] - 1, &v[0], &v[1]);
+		v[2] = v[0] > COOP_WEAPON_UNARMED ? CPickups::ModelForWeapon((eWeaponType)v[0]) : 0;
+		Store(s, &ip, 3, v);
+		s->m_nIp = ip;
+		*r = 0;
+		return true;
+	}
+	case OP_REMOVE_ALL_PLAYER_WEAPONS:
+		if(!forGuest){
+			*r = run(s);
+			return true;
+		}
+		CCoop::GuestWeaponsTaken();
+		break;
+	case OP_GIVE_WEAPON_TO_PLAYER:
+		if(!forGuest){
+			*r = run(s);
+			return true;
+		}
+		CCoop::CutEvent(CUT_GIVE_WEAPON, P[1], P[2]);
+		break;
+	case OP_CREATE_PICKUP_WITH_AMMO: {
+		if(!forGuest){
+			*r = run(s);
+			CCoop::HostOwnPickup(*VarAt(s, ip));
+			return true;
+		}
+		CCoop::CutEvent(CUT_OWN_PICKUP, P[1], P[0], P[2], (const CVector *)&P[3]);
+		int32 none = -1;	// REMOVE_PICKUP passes it by
+		Store(s, &ip, 1, &none);
+		break;
+	}
+	default: return false;
+	}
+	s->m_nIp = ip;
+	*r = 0;
+	return true;
+}
 static int cutModel = -1;	// CREATE_CUTSCENE_OBJECT's model while its handler runs (CutObjHook)
 
 int8
@@ -345,6 +452,8 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 	bool keyPut = false;
 	bool seatHeld = false;
 	CVehicle *seatCar = nil;
+	int8 own;
+	if(Confiscation(s, op, P, ip, run, &own)) return own;
 	switch(op){	// before the handler
 	case OP_SET_PLAYER_COORDINATES: {
 		CVector pos = Ground(P + 1);
@@ -373,6 +482,15 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		s->m_nIp = ip;
 		return 0;
 	}
+	case OP_SET_CHAR_OBJ_GOTO_COORD_ON_FOOT:
+		// the marker's short walk into a mission: a script the guest's own check started walks the guest's player, not the host's
+		if(CCoop::GuestScript() && PedAt(P[0]) == FindPlayerPed()){
+			CVector to(F(1), F(2), 0.0f);
+			printf("[COOP] script walks the guest to %.0f %.0f (its own check started this)\n", to.x, to.y);
+			CCoop::CutEvent(CUT_PLAYER_GOTO, 0, 0, 0, &to);
+			skip = true;
+		}
+		break;
 	case OP_SET_PLAYER_CONTROL:
 		if(CCoop::GuestScript()){
 			CCoop::guestOnlyHold = P[1] == 0;
@@ -456,9 +574,17 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 				: op == OP_IS_CHAR_IN_ANY_POLICE_VEHICLE ? 4 : 0);
 		break;
 	}
-	case OP_IS_PLAYER_TARGETTING_CHAR: {
-		CPed *p = PedAt(P[1]);
-		extra = p && GameGuestTargets(p);
+	case OP_ALTER_WANTED_LEVEL: case OP_ALTER_WANTED_LEVEL_NO_DROP: {	// a holdup's stars: its robbers' alone
+		uint8 robbers = P[0] == 0 && CCoop::IsHostLinked() ? HoldupRobbers(s) : 0;
+		if(!robbers) break;
+		// the handler's "player" is whoever passed the store's last check (the guest's stand-in when it did): the host's stars set here
+		skip = true;
+		CPlayerPed *hp = CCoop::RealHostPed();
+		if(robbers & 1 && hp){
+			if(op == OP_ALTER_WANTED_LEVEL) hp->SetWantedLevel(P[1]);
+			else hp->SetWantedLevelNoDrop(P[1]);
+		}
+		if(!(robbers & 2)) P[0] = -1;	// the shared after-case gives the guest none
 		break;
 	}
 	case OP_HAS_CHAR_SPOTTED_PLAYER: {

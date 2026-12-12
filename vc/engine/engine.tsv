@@ -1461,6 +1461,8 @@ method	CTimer::Resume	sdk:Resume()		thunk
 method	CTimer::SetTimeScale	-	static void SetTimeScale(float)	inline.h	HAND
 method	CTimer::Stop	sdk:Stop()		thunk	
 method	CTimer::Suspend	sdk:Suspend()		thunk	
+method	CTimer::StartUserPause	sdk:StartUserPause()		thunk	
+method	CTimer::EndUserPause	sdk:EndUserPause()		thunk	
 method	CTimer::Update	sdk:Update()		thunk	
 static	CTimer::m_FrameCounter	sdk		thunk	
 static	CTimer::m_snTimeInMilliseconds	sdk		thunk	

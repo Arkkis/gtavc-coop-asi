@@ -2769,6 +2769,8 @@ struct CTimer {
 	static auto SetTimeScale(float) -> void;
 	static auto Stop() -> void;
 	static auto Suspend() -> void;
+	static auto StartUserPause() -> void;
+	static auto EndUserPause() -> void;
 	static auto Update() -> void;
 	CTimer() {}
 };
@@ -4973,6 +4975,8 @@ inline float &CTimer::ms_fTimeStep = *(float *)A3(0x975424, 0x97542c, 0x97442c);
 inline void CTimer::Resume() { return AsiFn<void (__cdecl *)()>(A3(0x4d0e50, 0x4d0e70, 0x4d0d10))(); }
 inline void CTimer::Stop() { return AsiFn<void (__cdecl *)()>(A3(0x4d0db0, 0x4d0dd0, 0x4d0c70))(); }
 inline void CTimer::Suspend() { return AsiFn<void (__cdecl *)()>(A3(0x4d0ed0, 0x4d0ef0, 0x4d0d90))(); }
+inline void CTimer::StartUserPause() { return AsiFn<void (__cdecl *)()>(A3(0x4d0da0, 0x4d0dc0, 0x4d0c60))(); }
+inline void CTimer::EndUserPause() { return AsiFn<void (__cdecl *)()>(A3(0x4d0d90, 0x4d0db0, 0x4d0c50))(); }
 inline void CTimer::Update() { return AsiFn<void (__cdecl *)()>(A3(0x4d0f30, 0x4d0f50, 0x4d0df0))(); }
 inline uint8 CTrafficLights::LightForPeds() { return AsiFn<uint8 (__cdecl *)()>(A3(0x465be0, 0x465be0, 0x465ac0))(); }
 inline CPool<TxdDef> *&CTxdStore::ms_pTxdPool = *(CPool<TxdDef> **)A3(0x9b6a4c, 0, 0);

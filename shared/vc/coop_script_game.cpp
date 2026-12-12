@@ -875,10 +875,23 @@ GuestAreaFrame(void)
 	}
 	// an area I took from the host beside me follows the host's: its scene ended in the lawyer's office with me 7 m away, I took area 6, the script
 	// set the host's back to 0 a moment later and I kept the office's for good, the street not drawn (vc_cut_area_*)
+	// Not when my own floor is my area's: the host went through its door and I stayed (both in the Ocean View hotel room after a load, where
+	// the guest is set down with the host's area: the host's way out took mine with it, the room unloaded round me; and the other way, the
+	// host's way in drew the lobby round me on the street). By a door no probe runs above, so the floor is asked here.
 	if(guest.link.game.floorOfHost && guest.link.game.floorArea != remote.area
 		&& (FindPlayerCoors() - CVector(remote.x, remote.y, remote.z)).MagnitudeSqr() < 40.0f*40.0f){
-		printf("[COOP] the host beside me went from area %d to %d: mine too\n", (int)guest.link.game.floorArea, (int)remote.area);
-		guest.link.game.floorArea = remote.area;
+		CVector pos = FindPlayerCoors();
+		CColPoint cp;
+		CEntity *ent = nil;
+		if(CWorld::ProcessVerticalLine(pos + CVector(0.0f, 0.0f, 1.0f), pos.z - 3.0f, cp, ent, true, false, false, false, false, false, nil)
+			&& ent && ent->IsBuilding() && ent->m_area == guest.link.game.floorArea){
+			printf("[COOP] the host beside me went from area %d to %d: I stand on my area's floor, I stay\n",
+				(int)guest.link.game.floorArea, (int)remote.area);
+			guest.link.game.floorOfHost = false;
+		}else{
+			printf("[COOP] the host beside me went from area %d to %d: mine too\n", (int)guest.link.game.floorArea, (int)remote.area);
+			guest.link.game.floorArea = remote.area;
+		}
 	}
 	bool scene = CCutsceneMgr::IsRunning() || !TheCamera.m_bLookingAtPlayer;
 	// a scripted camera nearer this player than the host is this player's own (its stunt jump): the host inside an interior showed the
