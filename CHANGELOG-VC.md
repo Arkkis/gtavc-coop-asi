@@ -5,7 +5,7 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
-- Join by invite code: a host that hosts online gets a code like 3JR0E-43PK9-NBSQQ-G28T5 on its HUD, shown as stars until F7; Ctrl+C copies it, and the friend types it into the F10 box (an address still works there too). The code finds the host through the router when it can, and on the same network it finds the host directly (the HUD also shows the LAN address). The code is never written to a log. A router that changes ports for each destination is named on screen, since a friend may not get in by code then.
+- Join by invite code: a host that hosts online gets a code like 3JR0E-43PK9-NBSQQ-G28T5 on its HUD, shown as stars until F7; Ctrl+C copies it, and the friend pastes it into the F10 box with Ctrl+V (a whole chat line holding it pastes as the code alone) or types it (an address still works there too). The code finds the host through the router when it can, and on the same network it finds the host directly (the HUD also shows the LAN address). The code is never written to a log. A router that changes ports for each destination is named on screen, since a friend may not get in by code then.
 - REPORT BUG on the CO-OP page: either player can send a bug report with a short note, and both games send their logs (names, paths and addresses taken out) to the crash server under one id. SEND LOGS is gone, and this version links only with the same version.
 
 ## 0.15.0
