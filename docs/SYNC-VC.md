@@ -7,7 +7,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 ## Verified
 
 ### Connection
-- The guest sends its logs to the host (SEND LOGS)
+- REPORT BUG (the CO-OP page, either player): both games' logs reach the crash server under one id (`report_bug`)
 - Host / join (the CO-OP page in the main and pause menus, or F9 / F10), disconnect from that page, online hosting through the router, session key
 - Version check (game, data file sizes, session key) and a protocol handshake (core `docs/WIRE.md`): builds whose protocols overlap link, optional pieces (the player's spoken lines) go only when both builds have them (`wire_player_line`, `wire_older_features`, `wire_too_old`); different data files allowed with a warning; a model the other game lacks shows as a stock one; different mods or mod settings (other plugins, their .ini/.cfg/.toml) warn on both screens, naming them (`mods_differ`)
 - Shared frame rate (30 / 60)

@@ -5,6 +5,8 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+- REPORT BUG on the CO-OP page: either player can send a bug report with a short note, and both games send their logs (names, paths and addresses taken out) to the crash server under one id. SEND LOGS is gone, and this version links only with the same version.
+
 ## 0.15.0
 
 The first release.

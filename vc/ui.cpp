@@ -83,10 +83,10 @@ GameMenuCoopStart(int mode)
 }
 
 // ---- the CO-OP page of the menu. The main menu and the pause menu get a
-// CO-OP row before Quit, leading to the exe's unused save page 22: HOST, HOST ONLINE, JOIN, DISCONNECT, BACK. The three lead back to the page itself,
-// and CMenuManager::SwitchToNewScreen (0x4983EF, every row's page change) takes them there: from the main menu a co-op new game
-// (CCoop::MenuStart 1, 2, 3), from the pause menu the running game's F9, F11, F10 (CCoop::MenuKey) and the menu closes. The page's
-// way back is the row it was opened from (main or pause menu). A menu table another mod changed is left alone (logged).
+// CO-OP row before Quit, leading to the exe's unused save page 22: HOST, HOST ONLINE, JOIN, DISCONNECT, REPORT BUG, BACK.
+// The rows lead back to the page itself, and CMenuManager::SwitchToNewScreen (0x4983EF, every row's page change) takes them there:
+// from the main menu a co-op new game (CCoop::MenuStart 1, 2, 3), from the pause menu the running game's F9, F11, F10 (CCoop::MenuKey)
+// and the menu closes. The page's way back is the row it was opened from (main or pause menu). A menu table another mod changed is left alone (logged).
 #pragma pack(push, 1)
 struct MenuRow { int16 action; char name[8]; int8 slot, target; uint16 x, y; uint8 align, pad; };
 struct MenuPage { char name[8]; int8 prev, parent; MenuRow row[12]; };
@@ -116,6 +116,13 @@ SwitchScreenHook(void *menu, int, int8 to)
 		bool mainMenu = MenuGameNotLoaded(menu);
 		Log("[COOP] menu: CO-OP > DISCONNECT from the %s menu", mainMenu ? "main" : "pause");
 		CCoop::Disconnect();
+		if(!mainMenu) MenuShutDownFrontEndRequested(menu) = true;
+		return;
+	}
+	if(to == pageCoop && screen == pageCoop && option == 4){	// REPORT BUG: from the pause menu the note box once the menu has closed
+		bool mainMenu = MenuGameNotLoaded(menu);
+		Log("[COOP] menu: CO-OP > REPORT BUG from the %s menu", mainMenu ? "main" : "pause");
+		CCoop::ReportBug(!mainMenu);
 		if(!mainMenu) MenuShutDownFrontEndRequested(menu) = true;
 		return;
 	}
@@ -176,11 +183,12 @@ GameMenuPageHooks(void)
 		strcpy(c.name, "CO_MENU");
 		c.prev = pageNone;
 		c.parent = 2;
-		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "FEDS_TB" };
-		for(int i = 0; i < 5; i++){
-			c.row[i].action = i < 4 ? actChange : actBack;
+		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "FEDS_TB" };
+		const int back = ARRAY_SIZE(rows) - 1;
+		for(int i = 0; i < (int)ARRAY_SIZE(rows); i++){
+			c.row[i].action = i < back ? actChange : actBack;
 			strcpy(c.row[i].name, rows[i]);
-			c.row[i].target = i < 4 ? pageCoop : 0;
+			c.row[i].target = i < back ? pageCoop : 0;
 			c.row[i].align = 3;
 		}
 		c.row[0].x = 320;
