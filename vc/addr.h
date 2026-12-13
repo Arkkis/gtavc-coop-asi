@@ -258,6 +258,7 @@ constexpr uintptr_t ADDR_b_FoundRecentSavedGameWantToLoad = 0xA10B6E;	// CGame::
 constexpr uintptr_t ADDR_CTheCarGenerators_GenerateEvenIfPlayerIsCloseCounter = 0xA10B91;	// nonzero: a car generator makes its car however near the player
 
 // Places inside functions
+constexpr uintptr_t SITE_SkinsHook_call = 0x410723;	// the call SkinsHook replaces
 constexpr uintptr_t SITE_AllFramesHook_call_40487C = 0x40487C;	// the call AllFramesHook replaces
 constexpr uintptr_t SITE_AllFramesHook_call_40489E = 0x40489E;	// the call AllFramesHook replaces
 constexpr uintptr_t SITE_CutSkipStub_call = 0x406331;	// the instruction CutSkipStub replaces

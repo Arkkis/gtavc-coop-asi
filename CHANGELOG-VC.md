@@ -5,6 +5,8 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+- Player skins are part of co-op: put a skin in the game folder as players/<name>/ (its .dff and .txd) and set `skin=<name>` under `[player]` in coopvc.ini. Your player wears it, solo too, and the other player sees it when they have the same folder; without it they see the game's own player model. Skins are never sent between players.
+
 ## 0.16.0
 
 - **Both players must update: 0.16.0 cannot link with 0.15.0 or older.** The host and the joining friend need the same version.

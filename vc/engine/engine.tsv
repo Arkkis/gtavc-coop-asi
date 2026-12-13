@@ -573,6 +573,8 @@ class	CStreaming	CStreaming
 class	CStreamingInfo	CStreamingInfo			
 field	CStreamingInfo::m_loadState	m_nLoadState			
 field	CStreamingInfo::m_flags	m_nFlags			
+field	CStreamingInfo::cdPosn	m_nCdPosn			
+field	CStreamingInfo::cdSize	m_nCdSize			
 class	CText	CText			
 class	CTheCarGenerators	-	0x1		HAND size
 class	CTheScripts	CTheScripts			
@@ -1780,6 +1782,7 @@ enum	<anon@203>	-	int		HAND
 const	RADAR_TRACE_RED	-	0		HAND
 enum	<anon@204>	-	int		HAND
 const	STREAM_OFFSET_TXD	-	6500		HAND: txd streaming ids follow the 6500 model infos (plugin-sdk CModelInfo.h); `add reg, 0x1964` in 135 places of the exe's streaming code; ms_aInfoForModel 0x94DDD0 has 7951 entries of 0x14, ending at 0x974AFC
+const	MAX_CDIMAGES	-	8		HAND: exe: the image name table (0x6F7488, 64 bytes a name) ends at 0x6F7688, where the image handles follow; CdStreamAddImage (0x4081E0) indexes both by gNumImages
 enum	<anon@205>	-	int		HAND
 const	MI_PLAYER	-	0		HAND
 const	MI_COP	-	1		HAND
@@ -2338,3 +2341,5 @@ const	ZONE_INFO	sdk
 enum	tParticleType	tParticleType			
 const	PARTICLE_TEARGAS	sdk			
 const	MAX_PARTICLES	-	83		HAND
+func	CdStreamAddImage	-	bool CdStreamAddImage(const char *)	thunk	HAND: own.tsv
+global	gNumImages	-	int32 &	thunk	HAND: own.tsv

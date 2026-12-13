@@ -1032,6 +1032,16 @@ GameCoreEngineHooks(void)
 	patch::CallAt(SITE_AiStepEbp_call, AiStepEbp, "\x89\xD9\x8B\x29\xFF\x55\x20", 7);
 }
 
+// The co-op skins (players/<name>/, coop_skins.cpp) join the streaming's special models once its directory is read
+typedef void (*SkinsFn)(void);
+static SkinsFn skinsOrig;
+static void
+SkinsHook(void)
+{
+	skinsOrig();
+	CCoop::LoadSkins();
+}
+
 // What the game's start-up runs through: CGame::Initialise runs the main script once (the menu start's hold sits in it).
 void
 GameStartupEngineHooks(void)
@@ -1040,6 +1050,9 @@ GameStartupEngineHooks(void)
 	// 0x44FBE0 CRunningScript::ProcessOneCommand; 0x463F00 CRunningScript::UpdateCompareFlag
 	cmdOrig = (CmdFn)patch::Hook(FN_CRunningScript_ProcessOneCommand, CmdHook, 7);
 	cmpOrig = (CmpFn)patch::Hook(FN_CRunningScript_UpdateCompareFlag, CmpHook, 7);
+	patch::End();
+	patch::Begin("player skins");
+	skinsOrig = (SkinsFn)patch::Call(SITE_SkinsHook_call, SkinsHook);	// call to CStreaming::LoadCdDirectory in CStreaming::Init (0x4100A0)+0x683
 	patch::End();
 }
 

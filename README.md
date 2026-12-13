@@ -22,6 +22,8 @@ Questions, bug reports and news: the [Discord server](https://discord.gg/hBREqxz
    the plugin `coopvc.asi` and `coopvc.ini.example` beside it; `README.txt`, `LICENSE.txt` and `CHANGELOG.txt` land in the game folder.
 3. Optional: copy `coopvc.ini.example` to `coopvc.ini` (same folder) to change the keys: `host`, `join`,
    `online` (F1-F12, a letter or a digit; defaults F9, F10, F11) and `paste` (a letter or digit used with Ctrl; default V).
+4. Optional: a player skin. Put its `.dff` and `.txd` in `players/<name>/` in the game folder and set `skin=<name>` under
+   `[player]` in `coopvc.ini`. The other player sees your skin only if they have the same folder; otherwise the game's own model.
 
 Both players need the same plugin version, and the same other mods.
 
