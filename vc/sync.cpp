@@ -816,6 +816,22 @@ static bool __fastcall PedCommentHook(void *sm, void *, uint32 n)
 	printf("[COOP] voice: line %u in the skin's voice (%d bytes)\n", n, size);
 	return true;
 }
+// The PC game's hush after any comment said (cPedComments::Process 0x5DDB00: m_bDelay, this + 0x48B, loads nothing for 6 s) holds back
+// the players' lines too, so they were all but never heard: with a player's line at the queue's head the hush is lifted, as on PS2 and in
+// reVC (FIX_BUGS). Queue at this: 2 x 20 comments of 28 bytes, order lists at +0x460 (20 each), counts at +0x488, the active queue +0x48A.
+typedef void (__thiscall *CommentsProcessFn)(void *);
+static CommentsProcessFn commentsProcess;
+static void __fastcall CommentsProcessHook(void *q, void *)
+{
+	uint8 *b = (uint8 *)q;
+	uint8 active = b[0x48A];
+	if(active < 2 && b[0x488 + active]){
+		uint8 first = b[0x460 + active*20];
+		uint32 n = *(uint32 *)(b + (active*20 + first)*28);
+		if(first < 20 && n >= PLAYER_LINE_FIRST && n <= PLAYER_LINE_LAST) b[0x48B] = 0;
+	}
+	commentsProcess(q);
+}
 static void AvatarSpeaks(void)
 {
 	int32 line = CCoop::AvatarLine();
@@ -2012,6 +2028,7 @@ WorldSideHooks(void)
 	patch::End();
 	patch::Begin("skin voices");
 	pedCommentOrig = (PedCommentFn)patch::Hook(FN_cSampleManager_LoadPedComment, PedCommentHook, 7);	// cmp byte [0xA10B76],0
+	commentsProcess = (CommentsProcessFn)patch::Hook(FN_cPedComments_Process, CommentsProcessHook, 7);	// push ebx..ebp, sub esp,0x18
 	patch::End();
 }
 

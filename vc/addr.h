@@ -171,6 +171,7 @@ constexpr uintptr_t FN_cSampleManager_GetStreamedFilePosition = 0x5D5E70;
 constexpr uintptr_t FN_cSampleManager_StopStreamedFile = 0x5D5F80;
 constexpr uintptr_t FN_cSampleManager_StartStreamedFile = 0x5D5FD0;
 constexpr uintptr_t FN_cSampleManager_LoadPedComment = 0x5D6F00;	// hooked at its entry by PedCommentHook: thiscall (sample) -> bool, ret 4
+constexpr uintptr_t FN_cPedComments_Process = 0x5DDB00;	// hooked at its entry by CommentsProcessHook: thiscall, this = cPedComments (0x792258)
 constexpr uintptr_t FN_unnamed_5DDF10 = 0x5DDF10;	// hooked at its entry by CommentAddHook
 constexpr uintptr_t FN_cAudioManager_PlayerJustLeftCar = 0x5F2090;
 constexpr uintptr_t FN_cAudioManager_ComputeVolume = 0x5F7A20;	// member of AudioManager with (type, maxDistance, distance)
