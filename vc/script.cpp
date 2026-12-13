@@ -1044,7 +1044,7 @@ static TextGetFn textGet;
 static wchar *__fastcall
 TextGetHook(void *text, void *, const char *key)
 {
-	const unsigned short *m = CoreMenuText(key);
+	const unsigned short *m = key && !strcmp(key, "CO_SKIN") ? CCoop::SkinMenuText() : CoreMenuText(key);
 	return m ? (wchar *)m : CoopHalfText(key, textGet(text, key));
 }
 

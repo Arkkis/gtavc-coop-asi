@@ -775,6 +775,47 @@ static void __fastcall CommentAddHook(void *q, void *, AsiPedComment *c)
 	}
 	commentAdd(q, c);
 }
+// The speaker's skin's own voice for the player's lines (CCoop::VoiceOf/VoiceRead): cSampleManager::LoadPedComment reads the game's line
+// into the slot it fills as ever, then the skin's line takes its place from a buffer of that slot's own, its size in the sample table
+// until the line loads again. The speaker is the comment queue's first (what cPedComments::Process loads).
+typedef bool (__thiscall *PedCommentFn)(void *, uint32);
+static PedCommentFn pedCommentOrig;
+enum { PLAYER_LINE_FIRST = 8694, PLAYER_LINE_LAST = 9940, PED_SLOTS = 7 };
+static void *voiceBuf[PED_SLOTS];
+static uint32 voiceCap[PED_SLOTS];
+static uint32 gameSize[PLAYER_LINE_LAST - PLAYER_LINE_FIRST + 1];	// the game's own size of a line a skin's replaced (0: as the game's)
+static CEntity *CommentSpeaker(uint32 sample)
+{
+	// cPedComments: the queues [2][20] (28 bytes each), the order lists [2][20] at +1120, the counts [2] at +1160, the active queue at +1162
+	char *pc = (char *)ADDR_cPedComments;
+	uint8 active = *(uint8 *)(pc + 1162);
+	if(active > 1 || !*(uint8 *)(pc + 1160 + active)) return nil;
+	const AsiPedComment *head = (const AsiPedComment *)pc + active*20 + *(uint8 *)(pc + 1120 + active*20);
+	return head->sample == sample ? CommentPed(head) : nil;
+}
+static bool __fastcall PedCommentHook(void *sm, void *, uint32 n)
+{
+	bool line = n >= PLAYER_LINE_FIRST && n <= PLAYER_LINE_LAST;
+	uint32 *entry = (uint32 *)((char *)sm + 0x15C + n*20);	// m_aSamples[n]: offset, size, ...
+	if(line && gameSize[n - PLAYER_LINE_FIRST]){
+		entry[1] = gameSize[n - PLAYER_LINE_FIRST];
+		gameSize[n - PLAYER_LINE_FIRST] = 0;
+	}
+	uint8 slot = *(uint8 *)ADDR_nCurrentPedSlot;
+	if(!pedCommentOrig(sm, n)) return false;
+	if(!line || slot >= PED_SLOTS) return true;
+	// one copy of the line loaded: another slot may hold it in the other voice
+	int32 *slotSfx = (int32 *)ADDR_nPedSlotSfx;
+	for(int i = 0; i < PED_SLOTS; i++) if(i != slot && slotSfx[i] == (int32)n) slotSfx[i] = -1;
+	int voice = CCoop::VoiceOf(CommentSpeaker(n));
+	int32 size = voice ? CCoop::VoiceRead(voice, n, &voiceBuf[slot], &voiceCap[slot]) : -1;
+	if(size <= 0) return true;
+	gameSize[n - PLAYER_LINE_FIRST] = entry[1];
+	entry[1] = (uint32)size;
+	((uint32 *)ADDR_nPedSlotSfxAddr)[slot] = (uint32)(uintptr_t)voiceBuf[slot];
+	printf("[COOP] voice: line %u in the skin's voice (%d bytes)\n", n, size);
+	return true;
+}
 static void AvatarSpeaks(void)
 {
 	int32 line = CCoop::AvatarLine();
@@ -1968,6 +2009,9 @@ WorldSideHooks(void)
 	// cPedComments::Add: called with this = AudioManager + 0x4B40 at 0x5EB509
 	patch::Begin("the players' lines");
 	commentAdd = (CommentAddFn)patch::Hook(FN_unnamed_5DDF10, CommentAddHook, 5);
+	patch::End();
+	patch::Begin("skin voices");
+	pedCommentOrig = (PedCommentFn)patch::Hook(FN_cSampleManager_LoadPedComment, PedCommentHook, 7);	// cmp byte [0xA10B76],0
 	patch::End();
 }
 

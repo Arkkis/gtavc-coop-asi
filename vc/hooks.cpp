@@ -1041,6 +1041,15 @@ SkinsHook(void)
 	skinsOrig();
 	CCoop::LoadSkins();
 }
+// CStreaming::RequestSpecialModel: the player's model (MI_PLAYER) is the skin in the outfit the script asks for (CCoop::PlayerModelName)
+typedef void (*SpecialFn)(int, const char *, int);
+static SpecialFn specialOrig;
+static void
+SpecialHook(int mi, const char *name, int flags)
+{
+	if(mi == COOP_MODEL_PLAYER) name = CCoop::PlayerModelName(name);
+	specialOrig(mi, name, flags);
+}
 
 // What the game's start-up runs through: CGame::Initialise runs the main script once (the menu start's hold sits in it).
 void
@@ -1053,6 +1062,7 @@ GameStartupEngineHooks(void)
 	patch::End();
 	patch::Begin("player skins");
 	skinsOrig = (SkinsFn)patch::Call(SITE_SkinsHook_call, SkinsHook);	// call to CStreaming::LoadCdDirectory in CStreaming::Init (0x4100A0)+0x683
+	specialOrig = (SpecialFn)patch::Hook(FN_CStreaming_RequestSpecialModel, SpecialHook, 7);	// push ebx/esi/edi/ebp; sub esp,0x38
 	patch::End();
 }
 

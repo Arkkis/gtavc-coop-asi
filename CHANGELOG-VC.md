@@ -5,7 +5,7 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
-- Player skins are part of co-op: put a skin in the game folder as players/<name>/ (its .dff and .txd) and set `skin=<name>` under `[player]` in coopvc.ini. Your player wears it, solo too, and the other player sees it when they have the same folder; without it they see the game's own player model. Skins are never sent between players.
+- Player skins are part of co-op: put a skin in the game folder as players/<name>/ (its .dff and .txd) and pick it with the PLAYER row in the CO-OP menu (kept for the next start). Your player wears it, solo too, and the other player sees it when they have the same folder; without it they see the game's own player model. Skins are never sent between players. A skin can have its own outfits: players/<name>/<outfit>.dff and .txd (such as player2) are worn when the story changes the player's clothes. A skin's voice.sdt and voice.raw, when it has them, are its voice for the player's lines.
 
 ## 0.16.0
 

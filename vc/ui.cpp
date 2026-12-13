@@ -119,6 +119,10 @@ SwitchScreenHook(void *menu, int, int8 to)
 		if(!mainMenu) MenuShutDownFrontEndRequested(menu) = true;
 		return;
 	}
+	if(to == pageCoop && screen == pageCoop && option == 5){	// PLAYER: the next skin, the menu stays
+		CCoop::SkinMenuNext();
+		return;
+	}
 	if(to == pageCoop && screen == pageCoop && option == 4){	// REPORT BUG: from the pause menu the note box once the menu has closed
 		bool mainMenu = MenuGameNotLoaded(menu);
 		Log("[COOP] menu: CO-OP > REPORT BUG from the %s menu", mainMenu ? "main" : "pause");
@@ -183,7 +187,7 @@ GameMenuPageHooks(void)
 		strcpy(c.name, "CO_MENU");
 		c.prev = pageNone;
 		c.parent = 2;
-		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "FEDS_TB" };
+		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "CO_SKIN", "FEDS_TB" };
 		const int back = ARRAY_SIZE(rows) - 1;
 		for(int i = 0; i < (int)ARRAY_SIZE(rows); i++){
 			c.row[i].action = i < back ? actChange : actBack;

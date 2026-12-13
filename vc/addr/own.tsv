@@ -134,3 +134,8 @@ data	CCarCtrl::LastTimeMiamiViceGenerated	0x9751a8				exe: CCarCtrl::ChoosePolic
 data	CCarCtrl::MiamiViceCycle	0xa0fd6c				exe: CCarCtrl::ChoosePoliceCarModel (plugin-sdk 0x426850) switches on it (0..3, 0x42688E) for which pair of vice cop models must be loaded
 fn	CdStreamAddImage	0x4081e0				exe: cdecl (path) -> bool: opens one more stream image; CStreaming::Init (0x410876) calls it for gta3.img and its sibling caller (0x48DD9D) for a level's IMG line
 data	gNumImages	0x6f76c8				exe: the stream images open; CdStreamAddImage (0x4081E0) counts it up and indexes its name and handle tables with it (0x40820E)
+fn	cSampleManager::LoadPedComment	0x5d6f00				exe: thiscall (sample) -> bool, ret 4, this = SampleManager (0x983B90): reads m_aSamples[sample] (this+0x15C, 20 bytes each) into slot nCurrentPedSlot (0xA10B52), stores the slot's address in nPedSlotSfxAddr (0xA0D208) and the sample in nPedSlotSfx (0x9751D0)
+data	SampleManager	0x983b90				exe: the this of LoadPedComment's callers (0x5D6F00); its sample table m_aSamples at +0x15C
+data	nPedSlotSfx	0x9751d0				exe: int32[7], the line each ped comment slot holds: written by LoadPedComment (0x5D6F00), compared by IsPedCommentLoaded (0x5D6A05), reset to 0x26D6 at 0x5D7893
+data	nPedSlotSfxAddr	0xa0d208				exe: uint32[7], each ped comment slot's sound address: written by LoadPedComment (0x5D6F00)
+data	nCurrentPedSlot	0xa10b52				exe: uint8, the ped comment slot LoadPedComment (0x5D6F00) fills next: incremented and wrapped at 7 there
