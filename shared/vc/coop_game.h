@@ -357,6 +357,8 @@ extern uint32 coopScriptAreaMs;	// when a script's SET_AREA_VISIBLE last changed
 #define COOP_HELP_FOREVER CHud::m_HelpMessageDisplayForever	// the help text stays until cleared (PRINT_HELP_FOREVER)
 #define COOP_SET_HELP(text, quick, forever) CHud::SetHelpMessage(text, quick, forever)
 #define COOP_HUD_FONT FONT_STANDARD	// the co-op HUD lines and waiting screen: VC's FONT_BANK is the handwriting font (no "=")
+#define COOP_HUD_MASK 'X'	// a hidden address's or code's characters on the co-op screens (the HUD font's '*' is a small raised star)
+#define COOP_PANEL_LIFT 96.0f	// the co-op panel's bottom above the screen's margin, in 448-high HUD units: above VC's two-line centre messages
 #define COOP_STATIC_WAITING(e) (e)->bIsStaticWaitingForCollision
 
 // the keys: engine constants the shared files name, by co-op name (tools/coop-shared.sh check refuses a bare engine one there).

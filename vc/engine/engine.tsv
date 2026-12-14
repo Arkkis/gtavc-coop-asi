@@ -982,6 +982,7 @@ method	CFire::Extinguish	sdk:Extinguish()		thunk
 method	CFireManager::SetScriptFireAudio	-	void SetScriptFireAudio(int16, bool)	none	HAND
 method	CFireManager::StartFire	-	void StartFire(CVector, float, uint8)	thunk	exe ABI (the call as the shared files make it)
 method	CFireManager::StartFire	-	CFire *StartFire(CEntity *, CEntity *, float, uint8)	thunk	exe ABI (the call as the shared files make it)
+method	CFont::GetStringWidth	-	static float GetStringWidth(wchar *, bool)	thunk	HAND
 method	CFont::PrintString	-	static void PrintString(float, float, wchar *)	thunk	HAND
 method	CFont::SetBackgroundOff	sdk:SetBackgroundOff()		thunk	
 method	CFont::SetCentreOff	sdk:SetCentreOff()		thunk	

@@ -1667,6 +1667,7 @@ struct CFont {
 	union {
 		char _size[0x1];
 	};
+	static auto GetStringWidth(wchar *, bool) -> float;
 	static auto PrintString(float, float, wchar *) -> void;
 	static auto SetBackgroundOff() -> void;
 	static auto SetCentreOff() -> void;
@@ -4701,6 +4702,7 @@ inline void CFileMgr::SetDir(const char *dir) { return AsiFn<void (__cdecl *)(co
 inline void CFire::Extinguish() { return (this->*AsiFn<void (CFire::*)()>(A3(0x48e5d0, 0, 0)))(); }
 inline void CFireManager::StartFire(CVector a0, float a1, uint8 a2) { return (this->*AsiFn<void (CFireManager::*)(CVector, float, uint8)>(A3(0x48efe0, 0, 0)))(a0, a1, a2); }
 inline CFire *CFireManager::StartFire(CEntity * a0, CEntity * a1, float a2, uint8 a3) { return (this->*AsiFn<CFire *(CFireManager::*)(CEntity *, CEntity *, float, uint8)>(A3(0x48ec30, 0, 0)))(a0, a1, a2, a3); }
+inline float CFont::GetStringWidth(wchar * a0, bool a1) { return AsiFn<float (__cdecl *)(wchar *, bool)>(A3(0x550650, 0, 0))(a0, a1); }
 inline void CFont::PrintString(float a0, float a1, wchar * a2) { return AsiFn<void (__cdecl *)(float, float, wchar *)>(A3(0x551040, 0, 0))(a0, a1, a2); }
 inline void CFont::SetBackgroundOff() { return AsiFn<void (__cdecl *)()>(A3(0x5500d0, 0, 0))(); }
 inline void CFont::SetCentreOff() { return AsiFn<void (__cdecl *)()>(A3(0x550110, 0, 0))(); }
@@ -4848,7 +4850,7 @@ inline void CRestart::OverrideNextRestart(const CVector &point, float angle) { r
 inline bool CRopes::CreateRopeWithSwatComingDown(CVector a0) { return AsiFn<bool (__cdecl *)(CVector)>(A3(0x632550, 0, 0))(a0); }
 inline bool CRopes::RegisterRope(uintptr a0, CVector a1, bool a2) { return AsiFn<bool (__cdecl *)(uintptr, CVector, bool)>(A3(0x632db0, 0, 0))(a0, a1, a2); }
 inline void CRubbish::SetVisibility(bool bVisibility) { return AsiFn<void (__cdecl *)(bool)>(A3(0x567af0, 0x567b10, 0x5679e0))(bVisibility); }
-inline CoopScriptState &CRunningScript::Asi_m_coop() const { return AsiSide<CoopScriptState, 385>(this); }
+inline CoopScriptState &CRunningScript::Asi_m_coop() const { return AsiSide<CoopScriptState, 386>(this); }
 inline void CRunningScript::CollectParameters(uint32 * a0, int16 a1) { return (this->*AsiFn<void (CRunningScript::*)(uint32 *, int16)>(A3(0x451010, 0, 0)))(a0, a1); }
 inline char CRunningScript::ProcessOneCommand() { return (this->*AsiFn<char (CRunningScript::*)()>(A3(0x44fbe0, 0, 0)))(); }
 inline int &CScrollBar::TonightsEvent = *(int *)A3(0x978554, 0, 0);

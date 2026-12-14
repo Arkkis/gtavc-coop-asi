@@ -1044,6 +1044,11 @@ static TextGetFn textGet;
 static wchar *__fastcall
 TextGetHook(void *text, void *, const char *key)
 {
+	if(key && !strcmp(key, "CO_ONOF")){	// the CO-OP page's switch reads its state
+		static wchar onOff[16];	// style-ok: function-static, the game keeps the returned text
+		AsciiToUnicode(CCoop::off ? "CO-OP: OFF" : "CO-OP: ON", onOff);
+		return onOff;
+	}
 	const unsigned short *m = key && !strcmp(key, "CO_SKIN") ? CCoop::SkinMenuText() : CoreMenuText(key);
 	return m ? (wchar *)m : CoopHalfText(key, textGet(text, key));
 }

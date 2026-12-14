@@ -83,7 +83,7 @@ GameMenuCoopStart(int mode)
 }
 
 // ---- the CO-OP page of the menu. The main menu and the pause menu get a
-// CO-OP row before Quit, leading to the exe's unused save page 22: HOST, HOST ONLINE, JOIN, DISCONNECT, REPORT BUG, BACK.
+// CO-OP row before Quit, leading to the exe's unused save page 22: HOST, HOST ONLINE, JOIN, DISCONNECT, REPORT BUG, CO-OP: ON/OFF, BACK.
 // The rows lead back to the page itself, and CMenuManager::SwitchToNewScreen (0x4983EF, every row's page change) takes them there:
 // from the main menu a co-op new game (CCoop::MenuStart 1, 2, 3), from the pause menu the running game's F9, F11, F10 (CCoop::MenuKey)
 // and the menu closes. The page's way back is the row it was opened from (main or pause menu). A menu table another mod changed is left alone (logged).
@@ -128,6 +128,11 @@ SwitchScreenHook(void *menu, int, int8 to)
 		Log("[COOP] menu: CO-OP > REPORT BUG from the %s menu", mainMenu ? "main" : "pause");
 		CCoop::ReportBug(!mainMenu);
 		if(!mainMenu) MenuShutDownFrontEndRequested(menu) = true;
+		return;
+	}
+	if(to == pageCoop && screen == pageCoop && option == 6){	// CO-OP: ON/OFF, the menu stays open (the row's text follows)
+		Log("[COOP] menu: CO-OP > CO-OP %s", CCoop::off ? "ON" : "OFF");
+		CCoop::SetOff(!CCoop::off);
 		return;
 	}
 	if(to == pageCoop && screen == pageCoop && option >= 0 && option < 3){
@@ -187,7 +192,7 @@ GameMenuPageHooks(void)
 		strcpy(c.name, "CO_MENU");
 		c.prev = pageNone;
 		c.parent = 2;
-		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "CO_SKIN", "FEDS_TB" };
+		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "CO_SKIN", "CO_ONOF", "FEDS_TB" };
 		const int back = ARRAY_SIZE(rows) - 1;
 		for(int i = 0; i < (int)ARRAY_SIZE(rows); i++){
 			c.row[i].action = i < back ? actChange : actBack;
