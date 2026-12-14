@@ -5,6 +5,10 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+- Co-op now works beside Rainbomizer's weapon randomizer: the other player's avatar, the host's copies of people and the guest's mission weapons hold the gun they should. Beside it, the avatar kept its fists or its old gun whatever the other player held, the host's people on the guest's side kept theirs, and a player's own weapon switch could land on another slot.
+- The host's game no longer crashes when the joined player's outfit changes while they ride a bike, as Rainbomizer's player randomizer does at a fade: the host's copy of them now keeps its outfit until it is on foot.
+- Beside Rainbomizer, the rest works in co-op with these differences, each player's own: parked cars, traffic and people far from the host, pickups far from the host, HUD, marker and light colours, cutscene and mission voice lines, and the credits. The missions, their cars and people and the cars' colours are the host's on both screens.
+
 ## 0.17.0
 
 - **Both players must update: 0.17.0 cannot link with 0.16.0 or older.** The host and the joining friend need the same version.
@@ -28,7 +32,6 @@ The first release.
 ### Known issues
 
 - Not yet checked in co-op: bus fares, map changes and gates opening, the adrenaline slow motion, screen tint, blur and game speed changes, the restart points a mission sets, and the song position of the radio.
-- Rainbomizer's weapon randomizer conflicts with co-op: turn it off in Rainbomizer's settings for co-op play. The rest of Rainbomizer works beside co-op.
 
 ### Changes
 

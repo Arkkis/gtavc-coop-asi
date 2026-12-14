@@ -1143,7 +1143,7 @@ _plugin_sample(){
 		local x; for x in host guest; do
 			EXPECT $x "\\[COOP\\] plugins: coopsample.asi exports CoopPluginInit: called"
 			EXPECT $x "\\[COOP\\] plugin coopsample registered as 0 \\(interface 1; feature bit 31, block tag 255, event kinds 255..255\\)"
-			EXPECT $x "features here 80000001, there 80000001, both 80000001"
+			EXPECT $x "features here 80000003, there 80000003, both 80000003"
 			EXPECT $x "\\[COOP\\] plugin coopsample: the other player has it too"
 			EXPECT $x "\\[coopsample\\] frame point 1 first seen"
 			EXPECT $x "\\[coopsample\\] frame point 2 first seen"
@@ -1167,8 +1167,8 @@ _plugin_sample(){
 	fi
 	EXPECT guest "guest entered host world"
 	EXPECT $has "\\[COOP\\] plugin coopsample registered as 0"
-	EXPECT $has "features here 80000001, there 00000001, both 00000001"
-	EXPECT $lacks "features here 00000001, there 80000001, both 00000001"
+	EXPECT $has "features here 80000003, there 00000003, both 00000003"
+	EXPECT $lacks "features here 00000003, there 80000003, both 00000003"
 	EXPECT $has "\\[COOP\\] plugin coopsample: the other player lacks it: nothing of it crosses the link"
 	EXPECT $has "\\[coopsample\\] link event 2"
 	EXPECT $has "\\[coopsample\\] peer has me: 0"

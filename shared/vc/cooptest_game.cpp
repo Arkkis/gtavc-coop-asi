@@ -159,7 +159,7 @@ Step_proj(CPed *me, const char *verb, char *args)
 			CStreaming::LoadAllRequestedModels(false);
 		}
 		TestGiveWeapon(me, WEAPONTYPE_DETONATOR, 1);
-		me->SetCurrentWeapon(WEAPONTYPE_DETONATOR);
+		WeaponInHand(me, WEAPONTYPE_DETONATOR);
 	}
 	printf("[COOP] test: step proj: %s at %.1f %.1f %.1f\n", gas ? "tear gas" : "remote grenade", at.x, at.y, at.z);
 }
@@ -174,7 +174,7 @@ Step_throw(CPed *me, const char *verb, char *args)
 		CStreaming::LoadAllRequestedModels(false);
 	}
 	TestGiveWeapon(me, WEAPONTYPE_GRENADE, 5);
-	me->SetCurrentWeapon(WEAPONTYPE_GRENADE);
+	WeaponInHand(me, WEAPONTYPE_GRENADE);
 	// throw:arm first: the avatar must hold the grenade before the shot counts
 	if(!strcmp(args, "arm")){
 		printf("[COOP] test: step throw: grenades in hand\n");

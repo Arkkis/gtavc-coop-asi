@@ -37,14 +37,11 @@ StandBesideHost(const CutEv &e)
 {
 	CPlayerPed *me = FindPlayerPed();
 	if(!me || !CoopWeaponOK(e.a) || e.a <= WEAPONTYPE_UNARMED) return;
-	int mi = CWeaponInfo::GetWeaponInfo((eWeaponType)e.a)->m_nModelId;
-	if(mi > 0 && !CStreaming::HasModelLoaded(mi)){
-		CStreaming::RequestModel(mi, STREAMFLAGS_DONT_REMOVE);
-		CStreaming::LoadAllRequestedModels(false);
-	}
 	if(me->m_attachedTo) me->DettachPedFromEntity();
 	// the script's SET_PLAYER_AMMO that follows lands on it
-	if(me->GetWeapon(me->GetWeaponSlot((eWeaponType)e.a)).m_eWeaponType != e.a) me->GiveWeapon((eWeaponType)e.a, 0, true);
+	int slot = me->GetWeaponSlot((eWeaponType)e.a);
+	if(slot < 0 || me->GetWeapon(slot).m_eWeaponType != e.a) GiveExactWeapon(me, e.a, 0, false);
+	else LoadWeaponModels(e.a);
 	guest.game.standWant = true;
 	guest.game.standSince = NowMs();
 	guest.game.standWeapon = e.a;
@@ -141,13 +138,9 @@ GiveDriveByWeapon(const CutEv &e)
 			me->SetAmmo(me->GetWeapon(WEAPONSLOT_SUBMACHINEGUN).m_eWeaponType, e.a);
 	}
 	else{
-		if(!CStreaming::HasModelLoaded(MI_UZI)){
-			CStreaming::RequestModel(MI_UZI, STREAMFLAGS_DONT_REMOVE);
-			CStreaming::LoadAllRequestedModels(false);
-		}
-		me->GiveWeapon(WEAPONTYPE_UZI, e.a, true);
+		GiveExactWeapon(me, WEAPONTYPE_UZI, e.a, false);
 		if(me->m_storedWeapon == WEAPONTYPE_UNIDENTIFIED) me->m_storedWeapon = me->GetWeapon()->m_eWeaponType;
-		me->SetCurrentWeapon(WEAPONTYPE_UZI);
+		WeaponInHand(me, WEAPONTYPE_UZI);
 	}
 	printf("[COOP] script drive-by weapon for the guest (%d rounds)\n", e.a);
 }
