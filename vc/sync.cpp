@@ -58,7 +58,10 @@ static GenSaveFn genericSave;
 static bool __cdecl
 GenericSaveHook(int file)
 {
+	CCoop::BeforeGameSave();
+	CCoop::SkinOffForSave(true);
 	bool ok = genericSave(file);
+	CCoop::SkinOffForSave(false);
 	if(ok) CCoop::OnGameSaved();
 	return ok;
 }
@@ -92,7 +95,7 @@ SaveSlotHook(void *helper, void *, int slot)
 	CallerName(_ReturnAddress(), who, sizeof(who));
 	char what[48];
 	snprintf(what, sizeof(what), "a game save in slot %d", (int8)slot + 1);
-	if(!CCoop::GuestRefusesSave(what, who)) return saveSlot(helper, slot);
+	if(!CCoop::GuestRefusesSave(what, who, true)) return saveSlot(helper, slot);
 	PcSaveHelper.nErrorCode = (eSaveStatus)SAVE_REFUSED_CODE;
 	return 0;
 }
@@ -155,8 +158,29 @@ static void __cdecl BlastHook(const CVector *pos, float radius, float power, CEn
 	if(guestBlast) CCoop::GuestBlastEnd();
 }
 
+// --- the guest's fire deaths (CPed::InflictDamage): a ped burning from the guest's molotov or flame dies seconds later, the fire's
+// source (the stand-in, FireSource) the culprit, outside the blast's player swap: the exe registers no kill by the player, and a
+// rampage missed every one of the guest's burns (single player counts them: weapon 31 against a molotov frenzy is the exe's own rule)
+typedef bool (__thiscall *InflictFn)(CPed *, CEntity *, eWeaponType, float, ePedPieceTypes, uint8);
+static InflictFn inflictOrig;
+static bool __fastcall InflictDamageHook(CPed *p, void *, CEntity *culprit, eWeaponType weapon, float damage, ePedPieceTypes piece, uint8 dir)
+{
+	bool asGuest = culprit && CCoop::GuestDamageBegin(culprit);
+	bool r = inflictOrig(p, culprit, weapon, damage, piece, dir);
+	if(asGuest) CCoop::GuestDamageEnd();
+	return r;
+}
+
 // --- the car fire (CAutomobile::ProcessControl): only the side that owns the car blows it up after 5 s (the guest's copy of a host
 // car blew up and paid out every frame). At 0x598C62 the exe loads the BlowUpCar call (`mov ecx,ebp; mov eax,[ebp+0x5A4]; mov ebx,[ecx]`)
+// CFireManager::StartFire(target, source, ...): the guest's avatar setting a ped or car alight here starts the stand-in's fire (CCoop::FireSource),
+// as the guest's own flame hits are; the avatar's fire would hurt nobody (its attacks are harmless) and credit no one
+typedef void *(__thiscall *StartFireFn)(void *, CEntity *, CEntity *, float, uint8);
+static StartFireFn startFireOrig;
+static void *__fastcall StartFireHook(void *fm, void *, CEntity *target, CEntity *source, float strength, uint8 spread)
+{
+	return startFireOrig(fm, target, CCoop::FireSource(source), strength, spread);
+}
 static uint8 ownsFire;
 static bool __cdecl OwnsFireC(CVehicle *v) { return CCoop::OwnsCarFire(v); }
 static __declspec(naked) void CarFireStub(void) { __asm {
@@ -694,7 +718,8 @@ static void __fastcall PcCheatHook(void *pad, void *, char c)
 	if(kb[0] == ' ' && c != ' ') CCoop::CheatTyped(typed);	// a cheat matched (each one blanks the letter that completed it)
 }
 static const char *const ownCheats[] = { "ICANTTAKEITANYMORE", "STILLLIKEDRESSINGUP", "CHEATSHAVEBEENCRACKED", "LOOKLIKELANCE", "MYSONISALAWYER",
-	"LOOKLIKEHILARY", "ROCKANDROLLMAN", "WELOVEOURDICK", "ONEARMEDBANDIT", "IDONTHAVETHEMONEYSONNY", "FOXYLITTLETHING" };	// the suicide, the looks
+	"LOOKLIKEHILARY", "ROCKANDROLLMAN", "WELOVEOURDICK", "ONEARMEDBANDIT", "IDONTHAVETHEMONEYSONNY",
+	"FOXYLITTLETHING", "IWANTBIGTITS" };	// the suicide, the looks
 void
 CPad::CoopReplayCheat(const char *typed, bool buttons)
 {
@@ -835,7 +860,7 @@ static void __fastcall CommentsProcessHook(void *q, void *)
 static void AvatarSpeaks(void)
 {
 	int32 line = CCoop::AvatarLine();
-	if(line < 0) return;
+	if(line < 0 || line > PLAYER_LINE_LAST) return;	// (from the wire: the player's lines end the sample table, one past would read outside it)
 	CPedPool *pool = CPools::GetPedPool();
 	for(int i = pool->GetSize() - 1; i >= 0; i--){
 		CPed *p = pool->GetSlot(i);
@@ -1099,6 +1124,7 @@ static void *mgTop;
 static float mgAngle;
 static void __fastcall PedRenderHook(CPed *p)
 {
+	if(!p->m_rwObject) return;	// an undressed avatar seated on a bike has no clump while its model reloads
 	pedRender(p);
 	char *w = (char *)p->m_pWeaponModel;
 	if(!w || p->m_wepModelID != 290 || !CCoop::IsProxy(p)) return;
@@ -1671,13 +1697,15 @@ GameSyncFrame(void)
 		CVehicle *v = pool->GetSlot(i);
 		if(!v) continue;
 		float &rotor = *(float *)((char *)v + 0x4F4);	// CAutomobile::m_aWheelSpeed[1]
-		// a host heli with a pilot (a script's or the AI's: abandoned here) keeps its blades turning
-		if(CCoop::IsGuest() && CCoop::IsMirror(v) && v->pDriver && v->IsRealHeli() && v->GetStatus() != STATUS_PLAYER){
+		// a host heli with a pilot (a script's, the AI's, or the remote player's) keeps its blades turning
+		if(CCoop::IsLinked() && v->pDriver && v->IsRealHeli() && !CCoop::LocalPlayerDrives(v) && v->bEngineOn
+			&& (CCoop::IsMirror(v) || v->GetStatus() != STATUS_PLAYER)){
 			static uint32 rotorSaid;
 			if(CoopEveryAt(NowMs(), rotorSaid, 2000)){
-				printf("[COOP] mirror heli (model %d) with a pilot keeps its rotor turning\n", (int)v->GetModelIndex());
+				printf("[COOP] heli %d (model %d) with a pilot keeps its rotor turning\n",
+					CPools::GetVehicleRef(v), (int)v->GetModelIndex());
 			}
-			rotor = 0.22f;
+			if(rotor < 0.22f) rotor = 0.22f;
 		}
 		if(v->GetModelIndex() != 195 && v->GetModelIndex() != 231) continue;	// MI_RCRAIDER, MI_RCGOBLIN
 		if(rotor < 0.22f) rotor = 0.22f;
@@ -1891,6 +1919,13 @@ GuestDamageHooks(void)
 	// CWorld::TriggerExplosion
 	patch::Begin("the guest's blasts");
 	blastOrig = (BlastFn)patch::Hook(FN_CWorld_TriggerExplosion, BlastHook, 7);
+	patch::End();
+	// CPed::InflictDamage
+	patch::Begin("the guest's fire deaths");
+	inflictOrig = (InflictFn)patch::Hook(FN_CPed_InflictDamage, InflictDamageHook, 5);
+	patch::End();
+	patch::Begin("the guest's avatar's fires are the stand-in's");
+	startFireOrig = (StartFireFn)patch::Hook(FN_CFireManager_StartFire_entity, StartFireHook, 7);
 	patch::End();
 	// in 0x593030+0x5C32 (the function in slot 8 of the vtable CAutomobile::CAutomobile stores)
 	patch::Begin("car fires blow up on the owner's side");
@@ -2145,6 +2180,73 @@ SharedSightHooks(void)
 	patch::End();
 }
 
+// --- the other player's vehicle motor audio: cAudioManager::ProcessVehicle (0x5F5170) shifts gears from speed and restores grounded wheel
+// contact on remote cars/bikes; ProcessPlayersVehicleEngine (0x5F0EA0) uses CReplay::Mode = 1 (the vehicle's own m_fGasPedal/m_fBrakePedal
+// instead of pad 0); ProcessHeli (0x5F3DB0) and ProcessBoatEngine (0x5EE210) do the same when FindPlayerVehicle returns null for them
+typedef void (__thiscall *ProcVehFn)(void *, CVehicle *);
+typedef void (__thiscall *ProcPlayerEngFn)(void *, void *, CVehicle *);
+typedef CVehicle *(__cdecl *FindPlayerVehFn)(void);
+static ProcVehFn procVeh;
+static ProcPlayerEngFn procPlayerEng;
+static FindPlayerVehFn findPlayerVehOrig;
+static void __fastcall
+ProcVehHook(void *mgr, void *, CVehicle *v)
+{
+	bool isCar = v && v->IsCar() && !v->IsRealHeli() && !v->IsPlane();
+	bool isBike = v && v->IsBike();
+	if(!CCoop::IsLinked() || !v || v->GetStatus() != STATUS_PLAYER || CCoop::LocalPlayerDrives(v) || !v->bEngineOn || (!isCar && !isBike)){
+		procVeh(mgr, v);
+		return;
+	}
+	if(v->m_pHandlingData){
+		float fwd = DotProduct(v->m_vecMoveSpeed, v->GetForward());
+		((void (__thiscall *)(void *, float, uint8 *))FN_cTransmission_CalculateGearForSimpleCar)(
+			(char *)v->m_pHandlingData + 0x34, fwd, (uint8 *)v + 0x208);
+	}
+	uint8 *wheels = (uint8 *)v + (isBike ? 0x4DC : 0x5C4);
+	if(Abs(v->m_vecMoveSpeed.z) < 0.15f && wheels[1] == 0){
+		uint8 saved[3] = { wheels[0], wheels[1], wheels[2] };
+		wheels[0] = isBike ? 2 : 4;
+		wheels[1] = wheels[2] = isBike ? 1 : 2;
+		procVeh(mgr, v);
+		memcpy(wheels, saved, 3);
+		return;
+	}
+	procVeh(mgr, v);
+}
+static void __fastcall
+ProcPlayerEngHook(void *mgr, void *, void *params, CVehicle *v)
+{
+	if(!CCoop::IsLinked() || !v || CCoop::LocalPlayerDrives(v)){
+		procPlayerEng(mgr, params, v);
+		return;
+	}
+	uint8 &replayMode = *(uint8 *)ADDR_CReplay_Mode;
+	uint8 wasReplay = replayMode;
+	float wasBrake = v->m_fBrakePedal;
+	if(v->m_fGasPedal < -0.05f && v->m_fBrakePedal <= 0.05f) v->m_fBrakePedal = -v->m_fGasPedal;
+	replayMode = 1;
+	procPlayerEng(mgr, params, v);
+	replayMode = wasReplay;
+	v->m_fBrakePedal = wasBrake;
+}
+static CVehicle *__cdecl
+AudioDriverVehHook(void)
+{
+	CVehicle *v = findPlayerVehOrig();
+	return v && CCoop::IsLinked() && !CCoop::LocalPlayerDrives(v) ? nil : v;
+}
+static void
+VehAudioHooks(void)
+{
+	patch::Begin("the other player's vehicle audio");
+	procVeh = (ProcVehFn)patch::Call(0x5F57EC, ProcVehHook);	// call to cAudioManager::ProcessVehicle in cAudioManager::ProcessPhysical
+	procPlayerEng = (ProcPlayerEngFn)patch::Call(0x5F2194, ProcPlayerEngHook);	// call to cAudioManager::ProcessPlayersVehicleEngine in ProcessVehicleEngine
+	findPlayerVehOrig = (FindPlayerVehFn)patch::Call(0x5F3E53, AudioDriverVehHook);	// call to FindPlayerVehicle in cAudioManager::ProcessHeli
+	patch::Call(0x5EE390, AudioDriverVehHook);	// call to FindPlayerVehicle in cAudioManager::ProcessBoatEngine
+	patch::End();
+}
+
 void
 GameSyncHooks(void)	// hooks.cpp GameOptionalEngineHooks
 {
@@ -2157,4 +2259,5 @@ GameSyncHooks(void)	// hooks.cpp GameOptionalEngineHooks
 	MirrorWorldHooks();
 	GuestJobHooks();
 	SharedSightHooks();
+	VehAudioHooks();
 }

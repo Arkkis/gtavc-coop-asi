@@ -127,6 +127,19 @@ static void __cdecl DummyRoomHook(const CVector &at, float r, bool a, int16 *n, 
 	if(*n == 0 && CoopDummyPoolFull()) *n = 1;
 }
 
+// 4. CGarages::AddOne (0x434120) never checks NumGarages >= NUM_GARAGES: past 32 it writes aGarages over CHeli::pHelis (0x813D10).
+typedef int16 (__cdecl *AddGarageFn)(float, float, float, float, float, float, float, float, uint8, int32);
+static AddGarageFn addGarage;
+static int16 __cdecl
+AddGarageHook(float x1, float y1, float z1, float x2, float y2, float x3, float y3, float z2, uint8 type, int32 target)
+{
+	if(CGarages::NumGarages >= NUM_GARAGES){
+		printf("[COOP] fix: CGarages::AddOne refused at %u garages (table full)\n", (unsigned)CGarages::NumGarages);
+		return NUM_GARAGES - 1;
+	}
+	return addGarage(x1, y1, z1, x2, y2, x3, y3, z2, type, target);
+}
+
 void
 GameFixHooks(void)
 {
@@ -166,5 +179,8 @@ GameFixHooks(void)
 	cutAnimOrig = (CutAnimFn)patch::Hook(FN_CCutsceneMgr_SetCutsceneAnim, CutAnimHook, 5);
 	// in 0x401010+0x76 (an unnamed function)
 	patch::CallAt(0x401086, CopySlotStub, "\x8B\x6C\x07\x14\xEB\x46", 6);
+	patch::End();
+	patch::Begin("fix: garage table bounds");
+	addGarage = (AddGarageFn)patch::Hook(FN_CGarages_AddOne, AddGarageHook, 8);
 	patch::End();
 }

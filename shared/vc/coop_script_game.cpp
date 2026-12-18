@@ -31,6 +31,20 @@ LoadHostMissionText(const CutEv &e)
 	}
 }
 
+// host: a guest joining mid-mission takes the mission's text from the last LOAD_MISSION_TEXT, which a long mission pushes out of the cut ring
+void
+GameJoinerEvents(void)
+{
+	char now[8];
+	TheText.GetNameOfLoadedMissionText(now);
+	if(now[0]) CCoop::CutEvent(CUT_LOAD_MISSION_TEXT, 0, 0, 0, nil, now);
+}
+
+// guest: my own weapon in the slot the stand's gun took (the range's end gives back the host's stored pistol, not mine): put back
+// 2 s after I came off the stand, once that give has come
+static CWeapon standOwn;
+static int standOwnSlot = -1;
+static uint32 standOwnBackAt;
 // guest: the host's player was put on a stand: mine goes beside it with the same gun (GuestStandFrame places it)
 static void
 StandBesideHost(const CutEv &e)
@@ -40,6 +54,12 @@ StandBesideHost(const CutEv &e)
 	if(me->m_attachedTo) me->DettachPedFromEntity();
 	// the script's SET_PLAYER_AMMO that follows lands on it
 	int slot = me->GetWeaponSlot((eWeaponType)e.a);
+	int own = CWeaponInfo::GetWeaponInfo((eWeaponType)e.a)->m_nWeaponSlot;
+	if(standOwnSlot < 0 && own >= 0 && own < COOP_WEAPON_SLOTS){
+		standOwn = me->m_weapons[own];
+		standOwnSlot = own;
+		standOwnBackAt = 0;
+	}
 	if(slot < 0 || me->GetWeapon(slot).m_eWeaponType != e.a) GiveExactWeapon(me, e.a, 0, false);
 	else LoadWeaponModels(e.a);
 	guest.game.standWant = true;
@@ -64,7 +84,7 @@ RideBesideHost(const CutEv &e)
 	guest.game.rideSince = NowMs();
 	guest.game.rideWeapon = e.a;
 	guest.game.rideVeh = e.id;
-	guest.game.rideType = e.col;
+	guest.game.rideType = e.col == 1 ? 3 : e.col == 3 ? 1 : e.col;	// the attach type faces 0 front 1 left 2 back 3 right: the other side faces out too
 	guest.game.rideRot = e.tx;
 	guest.game.rideOff = CVector(-e.x, e.y, e.z);	// the other side of the vehicle
 	// always on
@@ -79,6 +99,7 @@ OffMyStand(void)
 	CPlayerPed *me = FindPlayerPed();
 	guest.game.standWant = false;
 	guest.game.rideWant = false;
+	if(standOwnSlot >= 0) standOwnBackAt = NowMs() | 1;
 	// off a flying vehicle: beside the host once the script has set it down (GuestRideFrame)
 	if(me && me->m_attachedTo && me->m_attachedTo->IsVehicle()) guest.game.rideLandAt = NowMs() | 1;
 	// always on
@@ -153,8 +174,12 @@ PlayerScreenPadEvent(const CutEv &e)
 		// SET_PLAYER_DRUNKENNESS
 		case CUT_DRUNKENNESS:
 			if(CPlayerPed *me = FindPlayerPed()){
-				me->m_nDrunkenness = Clamp(e.a, 0, 255);
-				me->m_nFadeDrunkenness = 0;
+				// 0: faded out, whose last step clears the blur (the script's own CMBlur::ClearDrunkBlur)
+				if(e.a <= 0 && me->m_nDrunkenness) me->m_nFadeDrunkenness = 1;
+				else{
+					me->m_nDrunkenness = Clamp(e.a, 0, 255);
+					me->m_nFadeDrunkenness = 0;
+				}
 			}
 			printf("[COOP] script drunkenness %d for the guest\n", e.a);
 			break;
@@ -300,6 +325,7 @@ GameRcEvent(const CutEv &e)
 		case CUT_CELLPHONE: {	// the cellphone call begins (a 1) or ends (a 0); id: who is on it (1 host, 2 me)
 			CPlayerPed *me = FindPlayerPed();
 			if(e.id == 2 && me){
+				guest.link.game.answeringMobile = e.a != 0;
 				if(e.a) me->SetAnswerMobile(); else me->ClearAnswerMobile();
 			}
 			if(!e.a) guest.game.cellSlot = 0;
@@ -477,6 +503,7 @@ OpenMainland(int n)
 	CStreaming::RequestModel(mi, STREAMFLAGS_DONT_REMOVE);
 	CStreaming::LoadAllRequestedModels(false);
 	CObject *o = new CObject(mi, false);
+	if(!o) return;	// the object pool is full
 	o->ObjectCreatedBy = MISSION_OBJECT;
 	o->SetPosition(CVector(-712.524f, -489.428f, 12.549f));
 	o->SetOrientation(0.0f, 0.0f, 0.0f);
@@ -574,7 +601,7 @@ struct DoorSpot {
 	float to[4];	// where it puts the player, heading in degrees (-1: kept)
 };
 struct InteriorDoor {
-	const char *name, *zone;	// zone: the script's IS_PLAYER_IN_ZONE beside $1084 (either opens the door; $1084 is 0 in normal play)
+	const char *name, *zone, *inKey;	// zone: IS_PLAYER_IN_ZONE beside $1084 and exit PRINT_BIG key; inKey: entry PRINT_BIG key
 	int area;
 	uint8 enterGates, exitGates;
 	DoorSpot in, out;	// in: the way in (outside) and the spot inside; out: the way out (inside) and the spot outside
@@ -582,28 +609,28 @@ struct InteriorDoor {
 #define LOC(x,y,z,rx,ry,rz) 0, { x, y, z, rx, ry, rz }
 #define BOX(x1,y1,z1,x2,y2,z2) 1, { x1, y1, z1, x2, y2, z2 }
 #define ANG(x1,y1,z1,x2,y2,z2,w) 2, { x1, y1, z1, x2, y2, z2, w }
-#define MALL(x,y,z,r,ix,iy,iz,ih,ox,oy,oz,oh) { "mall", "BEACH3", 4, DOOR_OPEN, DOOR_OPEN, \
+#define MALL(x,y,z,r,ix,iy,iz,ih,ox,oy,oz,oh) { "mall", "BEACH3", "MALL1", 4, DOOR_OPEN, DOOR_OPEN, \
 	{ LOC(x,y,z,r,r,3.0f), { ix, iy, iz, ih } }, { LOC(x,y,z,r,r,3.0f), { ox, oy, oz, oh } } }
 static const InteriorDoor interiorDoors[] = {	// read from main.scm (SHIT)
-	{ "strip club", "BEACH1", 5, DOOR_OPEN|DOOR_STRIP|DOOR_STRIP2, DOOR_OPEN|DOOR_STRIP2,
+	{ "strip club", "BEACH1", "STRIP", 5, DOOR_OPEN|DOOR_STRIP|DOOR_STRIP2, DOOR_OPEN|DOOR_STRIP2,
 	{ LOC(95.3f, -1468.3f, 9.5f, 1.5f, 1.5f, 3.0f), { 91.2f, -1460.9f, 10.0f, -1.0f } },
 	{ LOC(92.23f, -1463.1f, 9.5f, 1.5f, 1.5f, 3.0f), { 97.7f, -1472.2f, 9.7f, -1.0f } } },
-	{ "hotel", "BEACH1", 1, DOOR_OPEN, DOOR_OPEN,
+	{ "hotel", "BEACH1", "HOTEL", 1, DOOR_OPEN, DOOR_OPEN,
 	{ BOX(222.0f, -1274.0f, 11.0f, 229.0f, -1280.7f, 14.0f), { 225.0f, -1277.3f, 11.5f, -1.0f } },
 	{ BOX(235.0f, -1274.0f, 11.0f, 227.5f, -1280.7f, 16.0f), { 233.5f, -1278.45f, 11.0f, -1.0f } } },
-	{ "area 11", "BEACH1", 11, DOOR_OPEN, DOOR_OPEN,
+	{ "area 11", "BEACH1", "SCARF", 11, DOOR_OPEN, DOOR_OPEN,
 	{ LOC(26.95f, -1328.3f, 13.0f, 1.0f, 1.0f, 2.0f), { 27.19f, -1327.0f, 12.0f, -1.0f } },
 	{ LOC(26.73f, -1329.8f, 13.0f, 1.0f, 1.0f, 2.0f), { 27.33f, -1331.1f, 11.8f, -1.0f } } },
-	{ "malibu", "BEACH3", 17, DOOR_OPEN|DOOR_STRIP|DOOR_MALIBU, DOOR_OPEN|DOOR_MALIBU,
+	{ "malibu", "BEACH3", "MALIBU", 17, DOOR_OPEN|DOOR_STRIP|DOOR_MALIBU, DOOR_OPEN|DOOR_MALIBU,
 	{ LOC(491.0f, -77.7f, 10.4f, 1.5f, 1.5f, 3.0f), { 484.2f, -72.5f, 9.5f, -1.0f } },
 	{ LOC(488.6f, -75.4f, 10.4f, 1.5f, 1.5f, 3.0f), { 493.1f, -82.4f, 9.8f, -1.0f } } },
-	{ "cafe", "HAVANA", 7, DOOR_OPEN, DOOR_OPEN,
+	{ "cafe", "HAVANA", "UMBERTO", 7, DOOR_OPEN, DOOR_OPEN,
 	{ LOC(-1170.0f, -609.0f, 11.0f, 1.5f, 1.5f, 3.0f), { -1170.0f, -611.5f, 11.0f, -1.0f } },
 	{ LOC(-1170.0f, -606.5f, 11.0f, 1.5f, 1.5f, 3.0f), { -1170.0f, -605.0f, 11.0f, -1.0f } } },
-	{ "downtown", "DTOWN", 10, DOOR_OPEN, DOOR_OPEN,
+	{ "downtown", "DTOWN", "RANGE", 10, DOOR_OPEN, DOOR_OPEN,
 	{ LOC(-667.85f, 1211.9f, 11.0f, 1.5f, 1.5f, 3.0f), { -667.8f, 1221.0f, 10.3f, -1.0f } },
 	{ LOC(-667.8f, 1217.8f, 11.0f, 1.5f, 1.5f, 3.0f), { -667.8f, 1210.0f, 10.3f, -1.0f } } },
-	{ "bank", "HAVANA", 3, DOOR_OPEN|DOOR_BANK, DOOR_OPEN|DOOR_BANK,
+	{ "bank", "HAVANA", "BANKINT", 3, DOOR_OPEN|DOOR_BANK, DOOR_OPEN|DOOR_BANK,
 	{ LOC(-896.5f, -341.0f, 13.4f, 1.4f, 1.4f, 3.0f), { -903.0f, -341.0f, 12.5f, -1.0f } },
 	{ LOC(-900.0f, -340.9f, 13.4f, 1.5f, 1.5f, 3.0f), { -893.0f, -341.0f, 12.0f, -1.0f } } },
 	MALL(448.8f, 999.9f, 18.4f, 3.5f, 448.3f, 1006.0f, 18.0f, 0.0f, 449.7f, 992.2f, 17.0f, 180.0f),
@@ -613,16 +640,16 @@ static const InteriorDoor interiorDoors[] = {	// read from main.scm (SHIT)
 	MALL(380.6f, 1253.5f, 17.5f, 3.5f, 380.0f, 1246.7f, 18.0f, 180.0f, 378.0f, 1263.6f, 16.5f, 0.0f),
 	MALL(448.0f, 1253.0f, 19.2f, 3.0f, 448.5f, 1245.0f, 18.0f, 180.0f, 449.0f, 1263.0f, 16.5f, 0.0f),
 	MALL(474.5f, 1124.0f, 19.3f, 3.5f, 467.4f, 1123.7f, 17.0f, 90.0f, 482.0f, 1124.5f, 15.3f, 0.0f),
-	{ "mansion front", "STARI", 2, DOOR_OPEN|DOOR_MANSION|DOOR_MANSION_FRONT, DOOR_OPEN,
+	{ "mansion front", "STARI", "MANSION", 2, DOOR_OPEN|DOOR_MANSION|DOOR_MANSION_FRONT, DOOR_OPEN,
 	{ BOX(-382.0f, -558.5f, 18.537f, -375.0f, -554.5f, 24.537f), { -378.5f, -560.0f, 19.0f, 190.0f } },
 	{ BOX(-382.0f, -554.5f, 18.537f, -375.0f, -550.5f, 24.537f), { -377.06f, -545.43f, 16.0f, -1.0f } } },
-	{ "mansion roof", "STARI", 2, DOOR_OPEN|DOOR_MANSION, DOOR_OPEN,
+	{ "mansion roof", "STARI", "MANSION", 2, DOOR_OPEN|DOOR_MANSION, DOOR_OPEN,
 	{ BOX(-340.402f, -579.221f, 34.52f, -331.269f, -568.389f, 38.113f), { -329.24f, -582.5f, 34.5f, -1.0f } },
 	{ LOC(-330.1f, -578.9f, 34.5f, 2.0f, 2.0f, 3.0f), { -341.738f, -573.984f, 35.305f, -1.0f } } },
-	{ "mansion side", "STARI", 2, DOOR_OPEN|DOOR_MANSION, DOOR_OPEN,
+	{ "mansion side", "STARI", "MANSION", 2, DOOR_OPEN|DOOR_MANSION, DOOR_OPEN,
 	{ LOC(-354.0f, -580.6f, 11.0f, 1.5f, 1.5f, 3.0f), { -338.5f, -578.8f, 10.6f, 270.0f } },
 	{ LOC(-346.3f, -578.8f, 10.6f, 1.5f, 1.5f, 3.0f), { -354.0f, -586.0f, 10.6f, 180.0f } } },
-	{ "police station", "BEACH2", 12, DOOR_OPEN|DOOR_POLICE, DOOR_OPEN,
+	{ "police station", "BEACH2", "POL_HQ", 12, DOOR_OPEN|DOOR_POLICE, DOOR_OPEN,
 	{ ANG(399.0f, -474.5f, 11.0f, 394.3f, -470.8f, 14.5f, 2.5f), { 393.8f, -475.8f, 11.4f, 137.0f } },
 	{ ANG(399.3f, -472.9f, 11.0f, 394.8f, -469.3f, 14.5f, 1.5f), { 399.38f, -468.6f, 10.7f, 330.0f } } },
 };
@@ -719,6 +746,8 @@ DoorWarp(CPed *me, const InteriorDoor &d, bool in)	// the warp the door script d
 		me->m_fRotationCur = me->m_fRotationDest = DEGTORAD(go->to[3]);
 		me->SetHeading(DEGTORAD(go->to[3]));
 	}
+	const char *key = in ? d.inKey : d.zone;
+	if(key && key[0]) CMessages::AddBigMessage(TheText.Get(key), 3000, 2);
 }
 
 // guest: fading out at a door (as the script does, on this screen only): warp once black, then fade back in; true while a door warp runs
@@ -829,6 +858,21 @@ static void
 GuestAreaFrame(void)
 {
 	uint32 now = NowMs();
+	// my restart at a hospital or police station is on the main map: the area of the interior I was wasted or busted in was kept over the
+	// game's own reset, and by the police station's door no probe ran to drop it (the street not drawn, no door working). Beside the host
+	// the host's is right.
+	bool restarting = CWorld::Players[0].m_WBState != WBSTATE_PLAYING;
+	if(guest.link.game.restarting && !restarting){
+		CVector pos = FindPlayerCoors();
+		bool hostNear = (pos - CVector(remote.x, remote.y, remote.z)).MagnitudeSqr() < 30.0f*30.0f;
+		printf("[COOP] restarted: area %d -> %d\n", (int)guest.link.game.floorArea, hostNear ? (int)remote.area : AREA_MAIN_MAP);
+		guest.link.game.floorArea = hostNear ? remote.area : AREA_MAIN_MAP;
+		guest.link.game.floorOfHost = hostNear;
+		guest.link.game.floorPos = pos;
+		guest.link.game.floorAt = now;
+		guest.link.game.doorArmed = false;	// a restart on a door's spot goes nowhere until I step off it
+	}
+	guest.link.game.restarting = restarting;
 	// by a door no probe runs: the walk through it is no warp (the place of the last probe was over 10 m back once inside, and with the
 	// host by the door outside the guest took the host's area: the street drawn around it in the mall)
 	if(guest.link.game.doorNear) guest.link.game.floorPos = FindPlayerCoors();
@@ -930,13 +974,26 @@ void
 GameScriptLinkLost(void)
 {
 	CHud::m_HideRadar = false;
+	if(guest.link.game.maxWantedTaken){	// the host's SET_MAX_WANTED_LEVEL: my own cap again
+		*(int32 *)ADDR_CWanted_MaximumWantedLevel = guest.link.game.ownMaxWanted;
+		*(int32 *)ADDR_CWanted_nMaximumWantedLevel = guest.link.game.ownMaxWantedN;
+		guest.link.game.maxWantedTaken = false;
+		printf("[COOP] link lost: max wanted level %d again\n", guest.link.game.ownMaxWanted);
+	}
 	CHud::m_ItemToFlash = -1;
+	guest.game.cellSlot = 0;	// the host's call: its voice followed the host's avatar, and would on the next link
 	CTheScripts::bPlayerIsInTheStatium = false;
 	CWeather::bScriptsForceRain = false;
 	CSpecialFX::bVideoCam = CSpecialFX::bLiftCam = false;
 	CPad::GetPad(0)->SetDrunkInputDelay(0);
 	CRestart::CancelOverrideRestart();
 	DMAudio.ShutUpPlayerTalking(false);
+	DMAudio.ClearMissionAudio(0);
+	DMAudio.ClearMissionAudio(1);
+	if(guest.link.game.answeringMobile){
+		guest.link.game.answeringMobile = false;
+		if(CPlayerPed *me = FindPlayerPed()) me->ClearAnswerMobile();
+	}
 	if(guest.game.frozeMe){
 		guest.game.frozeMe = false;
 		if(CPlayerPed *me = FindPlayerPed()) me->bIsFrozen = false;
@@ -951,7 +1008,8 @@ enum {
 	PERK_DRIVEBY = 8,
 	PERK_DOOMAIM = 16,
 	PERK_TAXINITRO = 32,
-	PERK_RCNOCONTACT = 64
+	PERK_RCNOCONTACT = 64,
+	PERK_SPRINT = 128	// paramedic level 12 (CUT_NEVER_TIRED reaches only a guest linked when it was given)
 };
 
 static int
@@ -960,7 +1018,8 @@ PlayerPerks(const CPlayerInfo &pi)
 	return (pi.m_bFireproof ? PERK_FIREPROOF : 0) | (pi.m_bFastReload ? PERK_FASTRELOAD : 0)
 		| (pi.m_bGetOutOfHospitalFree ? PERK_FREEHEALTH : 0) |
 		(pi.m_bDriveByAllowed ? PERK_DRIVEBY : 0) | (pi.m_pPed && pi.m_pPed->bDoomAim ? PERK_DOOMAIM : 0) |
-		(CVehicle::bAllTaxisHaveNitro ? PERK_TAXINITRO : 0) | (CVehicle::bDisableRemoteDetonationOnContact ? PERK_RCNOCONTACT : 0);
+		(CVehicle::bAllTaxisHaveNitro ? PERK_TAXINITRO : 0) | (CVehicle::bDisableRemoteDetonationOnContact ? PERK_RCNOCONTACT : 0) |
+		(pi.m_bInfiniteSprint ? PERK_SPRINT : 0);
 }
 
 // The host's story stats on the guest's stats page (the story is shared: its numbers are the host's, as the missions passed already are).
@@ -1031,6 +1090,7 @@ GameFillMiscGame(MiscGame &gm)
 	gm.gameState[4] = (uint8)CScrollBar::TonightsEvent;	// the story's world flags the guest's own, idle script never set
 	gm.gameState[5] = (uint8)CTheScripts::RiotIntensity;
 	gm.gameState[6] = (CStats::PamphletMissionPassed ? 1 : 0) | (CTheScripts::bPlayerHasMetDebbieHarry ? 2 : 0);
+	gm.gameState[7] = (uint8)(Clamp(*(int32 *)ADDR_CWanted_MaximumWantedLevel, 0, 6) + 1);	// SET_MAX_WANTED_LEVEL (0: an older host)
 }
 
 // An interior's colours (SET_EXTRA_COLOURS: the script sets them as the host walks in). The guest runs no script: in the area the host
@@ -1091,6 +1151,7 @@ ApplyPlayerPerks(const MiscGame &gm)
 	pi.m_bFastReload = (perks & PERK_FASTRELOAD) != 0;
 	pi.m_bGetOutOfHospitalFree = (perks & PERK_FREEHEALTH) != 0;
 	pi.m_bDriveByAllowed = (perks & PERK_DRIVEBY) != 0;
+	pi.m_bInfiniteSprint = (perks & PERK_SPRINT) != 0;
 	if(pi.m_pPed) pi.m_pPed->bDoomAim = (perks & PERK_DOOMAIM) != 0;
 	CVehicle::bAllTaxisHaveNitro = (perks & PERK_TAXINITRO) != 0;
 	CVehicle::bDisableRemoteDetonationOnContact = (perks & PERK_RCNOCONTACT) != 0;
@@ -1211,11 +1272,43 @@ GameChecklistRow(int row, int *done, int *total, const char **where)
 	return nil;
 }
 
+// guest: the engine's mission clean-up turns the drunk blur and steering, the camera overlays, the HUD flash and the shut-up off on the host
+// without a script command, so no "off" came (a failed PHIL2 left the guest drunk all session): off here when the host's mission ends
+static bool hostWasOnMission;
+static void
+MissionEndOffs(const MiscGame &gm)
+{
+	if(hostWasOnMission && !gm.onMission){
+		// fading out: its last step clears the blur (CMBlur::ClearDrunkBlur), a plain 0 leaves it on
+		if(CPlayerPed *me = FindPlayerPed()) if(me->m_nDrunkenness) me->m_nFadeDrunkenness = 1;
+		CPad::GetPad(0)->SetDrunkInputDelay(0);
+		CSpecialFX::bVideoCam = CSpecialFX::bLiftCam = false;
+		CHud::m_ItemToFlash = -1;
+		DMAudio.ShutUpPlayerTalking(false);
+		printf("[COOP] the host's mission is over: my drunkenness, overlays, HUD flash and shut-up off\n");
+	}
+	hostWasOnMission = gm.onMission;
+}
+
 void
 GameApplyMiscGame(const MiscGame &gm)
 {
+	MissionEndOffs(gm);
 	guest.link.game.doorGates = gm.doorGates;
 	ApplyPlayerPerks(gm);
+	// the host's SET_MAX_WANTED_LEVEL: my HUD's copy of the stand-in's stars and my own crimes stop at the same cap (an early save's 4
+	// showed 4 while the stand-in had 6, and the level was set again every packet)
+	int32 &maxWanted = *(int32 *)ADDR_CWanted_MaximumWantedLevel;
+	if(gm.gameState[7] && gm.gameState[7] - 1 != maxWanted){
+		auto &lg = guest.link.game;
+		if(!lg.maxWantedTaken){
+			lg.maxWantedTaken = true;
+			lg.ownMaxWanted = maxWanted;
+			lg.ownMaxWantedN = *(int32 *)ADDR_CWanted_nMaximumWantedLevel;
+		}
+		CWanted::SetMaximumWantedLevel(gm.gameState[7] - 1);
+		printf("[COOP] max wanted level %d from the host\n", gm.gameState[7] - 1);
+	}
 	if(gm.gameStats[63] == 0x53544154){
 		int32 mine[64];
 		StatsWire(mine, false);
@@ -1285,7 +1378,8 @@ GuestRideFrame(void)
 			CStreaming::LoadAllRequestedModels(false);
 		}
 	}
-	me->AttachPedToEntity(m->veh, guest.game.rideOff, guest.game.rideType, DEGTORAD(-guest.game.rideRot), w);
+	// the script's angle is the turn limit either side of the facing (the exe takes it as given): a negative one flipped the aim each frame
+	me->AttachPedToEntity(m->veh, guest.game.rideOff, guest.game.rideType, DEGTORAD(guest.game.rideRot), w);
 	guest.game.rideWant = false;
 	// always on
 	printf("[COOP] attached to my copy of vehicle %d on its other side at %.1f %.1f %.1f, weapon %d\n",
@@ -1299,6 +1393,17 @@ static void
 GuestStandFrame(void)
 {
 	CPlayerPed *me = FindPlayerPed();
+	if(standOwnBackAt && (int32)(NowMs() - standOwnBackAt) > 2000){
+		if(me){
+			LoadWeaponModels(standOwn.m_eWeaponType);
+			me->m_weapons[standOwnSlot] = standOwn;
+			// always on
+			printf("[COOP] off the stand: my own weapon %d (ammo %d) back in slot %d\n", CoopLogWeapon(standOwn.m_eWeaponType),
+				(int)standOwn.m_nAmmoTotal, standOwnSlot);
+		}
+		standOwnSlot = -1;
+		standOwnBackAt = 0;
+	}
 	if(!guest.game.standWant || !me || me->m_attachedTo) return;
 	// always on
 	if((int32)(NowMs() - guest.game.standSince) > 15000){

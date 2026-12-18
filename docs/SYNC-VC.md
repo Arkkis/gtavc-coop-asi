@@ -40,12 +40,12 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - The guest walks into the mall through its door
 - Interior doors, colours, the way out (Ocean View, police stations, strip club, the mall)
 - Army base and golf club react to either player
-- The golf club's and the airport's security desks take only the weapons of the player who walks through, and lay them out for that player alone (each sees only their own): `tools/missions/spare/vc-golf-security.sh` (`golf_guest`, `golf_host`)
+- The golf club's and the airport's security desks take only the weapons of the player who walks through, and lay them out for that player alone (each sees only their own): `tools/missions/spare/vc-golf-security.sh` (`golf_guest`, `golf_host`); each player sees only their own Leaf Links golf entrance security camera
 
 ### Vehicles
 - The guest's own vehicle: steering, pedals, bike lean, damage, dents, lost parts, lights; how smoothly it rides on the host
-- Doors, bonnet, boot, horn, siren, engine, alarm, tyres (flat on both screens)
-- Seats: driver, passengers, pillion, steal by holding the key, carjacks, boarding from a pier
+- Doors, bonnet, boot, horn, siren, engine (and remote gear shifting/pedals for audio), alarm, tyres (flat on both screens)
+- Seats: driver, passengers, pillion (including cutscenes started while riding pillion), steal by holding the key, carjacks, boarding from a pier
 - How smoothly the other player's car moves: riding in it (`ride_host_drives`, `ride_guest_drives`, `ride_guest_drives_traffic`), watched from the street (`watch_host_drives`, `watch_guest_drives`)
 - Colours, variation parts, AI steering of mirrored vehicles
 - A fallen bike picked up rises on both screens
@@ -120,7 +120,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Vigilante: one target, either player's kill counts
 - Street races, RC races, Alloy Wheels of Steel, The Driver, Hotring: each player its own checkpoints and place
 - Odd jobs (pizza, ice cream, checkpoint jobs, chopper checkpoints with a second helicopter, the shooting range)
-- Rampages: shared; either player's death fails it
+- Rampages: shared (unlimited ammo for the guest too, including drive-by Uzi and in-vehicle starts); either player's death fails it
 - Either player's death or arrest fails the job for both
 
 ### Money and assets
@@ -133,7 +133,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Adrenaline slow motion
 - Tint, blur, game speed
 - Restart points a mission sets
-- The song position of the radio (test games run without sound)
+- The song position of the radio and audible playback of the other player's vehicle motor (test games run without sound)
 - Cars and people near either player are not removed while out of view (a sharp turn made them vanish around the joined player); the street counts stay at the game's own level (`vc_pop_*` pass, none checks the removal itself)
 
 ## Not in the plugin

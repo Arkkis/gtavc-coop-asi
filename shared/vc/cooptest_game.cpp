@@ -1078,6 +1078,74 @@ Hook_COOP_BIKEFALL(void)
 }
 
 bool
+Hook_COOP_BIKEKNOCK(void)
+{
+	static bool knocked;
+	// test only: the avatar pillion of the host's bike thrown the way CBike::KnockOffRider would, through the exe's entry (the
+	// plugin's hook spares it and tells its own game)
+	if(!getenv("COOP_BIKEKNOCK") || knocked || !isHost || frames < EnvFrame("COOP_BIKEKNOCK") || !FindPlayerPed()) return false;
+	knocked = true;
+	CVehicle *v = FindPlayerVehicle();
+	if(!v || !v->IsBike() || !proxy || proxy->m_pMyVehicle != v){
+		printf("[COOP] test: bike knock: no bike under me or no avatar riding it\n");
+		return false;
+	}
+	typedef void (__thiscall *KnockFn)(CVehicle *, int32, uint8, CPed *, bool);
+	((KnockFn)A3(0x613920, 0, 0))(v, 39, 0, proxy, false);	// CBike::KnockOffRider, RAMMEDBYCAR
+	printf("[COOP] test: bike knock on the avatar\n");
+	return false;
+}
+
+bool
+Hook_COOP_MELEEBLOW(void)
+{
+	static bool blown;
+	// test only: the exe's one-off blow sound at the host's feet, through its hooked entry (the plugin forwards it as an event)
+	if(!getenv("COOP_MELEEBLOW") || blown || !isHost || frames < EnvFrame("COOP_MELEEBLOW") || !FindPlayerPed()) return false;
+	blown = true;
+	const CVector &p = FindPlayerPed()->GetPosition();
+	((void (__cdecl *)(float, float, float, float))A3(0x5525D0, 0, 0))(p.x, p.y, p.z, 20.0f);
+	printf("[COOP] test: blow sound at the host's feet\n");
+	return false;
+}
+
+bool
+Hook_COOP_VEHAUDIO(void)
+{
+	static uint32 at;
+	// test only: the audio manager's per-entity block (manager 0x78D718, params 0x28 a piece from +0x1F10) of my car and of a
+	// mirror car near me, against the same for mine: what differs when the exe makes no engine sound for the mirror
+	if(!getenv("COOP_VEHAUDIO") || (at && (int32)(NowMs() - at) < 1000) || !FindPlayerPed()) return false;
+	at = NowMs();
+	CVehicle *mine = FindPlayerVehicle();
+	CVehicle *mirror = nil, *traffic = nil;
+	float bd = 30.0f;
+	for(int i = 0; i < CPools::GetVehiclePool()->GetSize() && !mirror; i++){
+		CVehicle *v = CPools::GetVehiclePool()->GetSlot(i);
+		if(!v || v == mine) continue;
+		float d = (v->GetPosition() - FindPlayerPed()->GetPosition()).Magnitude();
+		if(FindMirrorVeh(v)){
+			if(d < bd){
+				bd = d;
+				mirror = v;
+			}
+		}else if(!traffic && d < 30.0f) traffic = v;
+	}
+	for(int k = 0; k < 3; k++){
+		CVehicle *v = k == 0 ? mine : k == 1 ? mirror : traffic;
+		if(!v) continue;
+		int id = v->m_audioEntityId;
+		uint32 *blk = id >= 0 ? (uint32 *)(0x78D718 + 0x1f10 + id*0x28) : nil;
+		uint8 gear = *(uint8 *)((char *)v + 0x208);
+		printf("[COOP] test: %s car %d model %d status %d eng %d gear %u gas %.2f spd %.2f audio %d blk %08x %08x %08x %08x %08x %08x\n",
+			k == 0 ? "my" : k == 1 ? "mirror" : "traffic", CPools::GetVehicleRef(v), v->GetModelIndex(), v->GetStatus(),
+			(int)v->bEngineOn, (unsigned)gear, v->m_fGasPedal, v->m_vecMoveSpeed.Magnitude(), id,
+			blk ? blk[0] : 0, blk ? blk[1] : 0, blk ? blk[2] : 0, blk ? blk[3] : 0, blk ? blk[4] : 0, blk ? blk[5] : 0);
+	}
+	return false;
+}
+
+bool
 Hook_COOP_BIKELOG(void)
 {
 	static uint32 at;

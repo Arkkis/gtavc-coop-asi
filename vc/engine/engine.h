@@ -854,6 +854,7 @@ struct CBike : CVehicle {
 		struct { char _p13[0x1E4]; uint8 : 4; uint8 bIsStanding : 1; };
 	};
 	CBike(int, unsigned char);
+	auto Fix() -> void;
 	CBike() {}
 };
 
@@ -4532,6 +4533,7 @@ inline void CAutomobile::SetPanelDamage(int32 a0, ePanels a1, bool a2) { return 
 inline RwObject *CBaseModelInfo::GetRwObject() { return (this->*AsiFn<RwObject *(CBaseModelInfo::*)()>((uintptr_t)vtbl[5]))(); }
 inline float &CBike::Asi_m_coopLean() const { return AsiSide<float, 66>(this); }
 inline CBike::CBike(int modelIndex, unsigned char createdBy) { (this->*AsiFn<void (CBike::*)(int, unsigned char)>(A3(0x615740, 0, 0)))(modelIndex, createdBy); }
+inline void CBike::Fix() { return (this->*AsiFn<void (CBike::*)()>(A3(0x609f00, 0, 0)))(); }
 inline void CBoat::BlowUpCar(CEntity * a0) { return (this->*AsiFn<void (CBoat::*)(CEntity *)>((uintptr_t)vtbl[32]))(a0); }
 inline CBoat::CBoat(int modelIndex, unsigned char createdBy) { (this->*AsiFn<void (CBoat::*)(int, unsigned char)>(A3(0x5a6470, 0, 0)))(modelIndex, createdBy); }
 inline void CBuilding::ReplaceWithNewModel(int modelIndex) { return (this->*AsiFn<void (CBuilding::*)(int)>(A3(0x407db0, 0, 0)))(modelIndex); }
@@ -4611,7 +4613,7 @@ inline void CPed::SetDuck(uint32 a0, bool a1) { return (this->*AsiFn<void (CPed:
 inline void CPed::SetEvasiveDive(CPhysical *arg0, unsigned char arg1) { return (this->*AsiFn<void (CPed::*)(CPhysical *, unsigned char)>(A3(0x4f6a20, 0, 0)))(arg0, arg1); }
 inline void CPed::SetExitCar(CVehicle *vehicle, unsigned int arg1) { return (this->*AsiFn<void (CPed::*)(CVehicle *, unsigned int)>(A3(0x516c60, 0, 0)))(vehicle, arg1); }
 inline void CPed::SetFall(int a0, AnimationId a1, uint8 a2) { return (this->*AsiFn<void (CPed::*)(int, AnimationId, uint8)>(A3(0x4fd9f0, 0, 0)))(a0, a1, a2); }
-inline void CPed::SetFlee(const CVector2D &arg0, int arg1) { return (this->*AsiFn<void (CPed::*)(const CVector2D &, int)>(A3(0x4fb820, 0, 0)))(arg0, arg1); }
+inline void CPed::SetFlee(const CVector2D &arg0, int arg1) { return (this->*AsiFn<void (CPed::*)(const CVector2D &, int)>(A3(0x4fba90, 0, 0)))(arg0, arg1); }
 inline void CPed::SetFlee(CEntity *arg0, int arg1) { return (this->*AsiFn<void (CPed::*)(CEntity *, int)>(A3(0x4fb820, 0, 0)))(arg0, arg1); }
 inline void CPed::SetIdle() { return (this->*AsiFn<void (CPed::*)()>(A3(0x4fdfd0, 0, 0)))(); }
 inline void CPed::SetInvestigateEvent(eEventType eventType, CVector2D arg1, float arg2, unsigned short arg3, float arg4) { return (this->*AsiFn<void (CPed::*)(eEventType, CVector2D, float, unsigned short, float)>(A3(0x527490, 0, 0)))(eventType, arg1, arg2, arg3, arg4); }
@@ -4850,7 +4852,7 @@ inline void CRestart::OverrideNextRestart(const CVector &point, float angle) { r
 inline bool CRopes::CreateRopeWithSwatComingDown(CVector a0) { return AsiFn<bool (__cdecl *)(CVector)>(A3(0x632550, 0, 0))(a0); }
 inline bool CRopes::RegisterRope(uintptr a0, CVector a1, bool a2) { return AsiFn<bool (__cdecl *)(uintptr, CVector, bool)>(A3(0x632db0, 0, 0))(a0, a1, a2); }
 inline void CRubbish::SetVisibility(bool bVisibility) { return AsiFn<void (__cdecl *)(bool)>(A3(0x567af0, 0x567b10, 0x5679e0))(bVisibility); }
-inline CoopScriptState &CRunningScript::Asi_m_coop() const { return AsiSide<CoopScriptState, 386>(this); }
+inline CoopScriptState &CRunningScript::Asi_m_coop() const { return AsiSide<CoopScriptState, 387>(this); }
 inline void CRunningScript::CollectParameters(uint32 * a0, int16 a1) { return (this->*AsiFn<void (CRunningScript::*)(uint32 *, int16)>(A3(0x451010, 0, 0)))(a0, a1); }
 inline char CRunningScript::ProcessOneCommand() { return (this->*AsiFn<char (CRunningScript::*)()>(A3(0x44fbe0, 0, 0)))(); }
 inline int &CScrollBar::TonightsEvent = *(int *)A3(0x978554, 0, 0);

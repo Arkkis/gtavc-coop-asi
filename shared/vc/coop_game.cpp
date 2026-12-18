@@ -260,6 +260,15 @@ MirrorRopes(void)
 static void
 CellFrame(void)
 {
+	// host: the answerer wasted or busted mid-call (the cell script skips its SET_CHAR_ANSWERING_MOBILE 0) or the link dropped: the
+	// call is over, or later mission dialogue kept following the other player
+	uint8 who = host.game.cellTalk;
+	if(!CCoop::IsGuest() && who && (!CCoop::IsHostLinked() || (who == 2 ? GuestOutOfPlay() : CWorld::Players[0].m_WBState != WBSTATE_PLAYING))){
+		host.game.cellTalk = host.game.cellBy = 0;
+		host.game.cellSlot = 0;
+		if(CCoop::IsHostLinked()) CCoop::CutEvent(CUT_CELLPHONE, 0, who);
+		printf("[COOP] cellphone: the %s's call ended with its death, arrest or the link\n", who == 2 ? "guest" : "host");	// always on
+	}
 	int8 slot = CCoop::IsGuest() ? guest.game.cellSlot : CCoop::IsHostLinked() ? host.game.cellSlot : 0;
 	CVector at;
 	if(slot && CCoop::OtherPlayerAt(&at)) DMAudio.SetMissionAudioLocation(slot - 1, at.x, at.y, at.z);
@@ -558,7 +567,7 @@ NewSpare(int model)
 	if(CoopHeliModel(model)) return new CHeli(model, MISSION_VEHICLE);
 	if(CModelInfo::IsBikeModel(model)){
 		CBike *b = new CBike(model, MISSION_VEHICLE);
-		b->bIsStanding = true;
+		if(b) b->bIsStanding = true;
 		return b;
 	}
 	return new CAutomobile(model, MISSION_VEHICLE);
@@ -635,6 +644,7 @@ SpareVehicle(int model)
 		return;
 	}
 	CVehicle *v = NewSpare(model);
+	if(!v) return;	// the vehicle pool is full
 	at.z += v->GetDistanceFromCentreOfMassToBaseOfModel();
 	v->SetPosition(at);
 	v->SetHeading(hv->GetForward().Heading());
@@ -717,6 +727,7 @@ ParkedBike(void)
 		}
 		if(taken) continue;
 		CBike *b = new CBike(model, PARKED_VEHICLE);
+		if(!b) break;	// the vehicle pool is full
 		b->bIsStanding = true;
 		b->bIsStatic = false;
 		b->bEngineOn = false;
@@ -1184,7 +1195,8 @@ PillionAim(void)
 	CPad *pad = CPad::GetPad(0);
 	// degrees off the bike's nose, left positive, or "cam": the crosshair's; held aimed (and firing with COOP_PILLIONFIRE)
 	const char *test = TestEnv("COOP_PILLIONAIM");
-	bool ok = coopState == COOP_LINKED && b && PillionArmed(me) && !pad->ArePlayerControlsDisabled();
+	bool ok = coopState == COOP_LINKED && b && PillionArmed(me) && !pad->ArePlayerControlsDisabled()
+		&& !CCutsceneMgr::IsRunning() && !CCutsceneMgr::IsCutsceneProcessing() && TheCamera.m_bLookingAtPlayer;
 	bool fire = ok && (pad->GetCarGunFired() || TestEnv("COOP_PILLIONFIRE"));
 	if(!ok || !(pad->NewMouseControllerState.RMB || fire || test)){
 		if(on){
@@ -1235,7 +1247,9 @@ bool GamePillionAiming(void) { return coopLink.game.pillionAims && PillionBike(F
 bool
 GamePillionCam(void)
 {
-	return coopState == COOP_LINKED && PillionBike(FindPlayerPed()) && PillionArmed(FindPlayerPed());
+	return coopState == COOP_LINKED && PillionBike(FindPlayerPed()) && PillionArmed(FindPlayerPed())
+		&& !CCutsceneMgr::IsRunning() && !CCutsceneMgr::IsCutsceneProcessing()
+		&& TheCamera.m_bLookingAtPlayer && !TheCamera.pToGarageWeAreIn && !TheCamera.m_bWideScreenOn;
 }
 bool GameSeatAims(CPed *p) { return coopLink.game.pillionAims && PillionBike(p); }
 
@@ -1248,6 +1262,189 @@ GamePillionShotTarget(CEntity *shooter, const CVector &from, CVector &target, fl
 	PillionBarrel((CPed*)shooter, m, d);
 	target = from + d*range;
 	return true;
+}
+
+// --- a right-seat car passenger's drive-by: the exe's right lean (DRIVEBY_R) is the driver's, out past the passenger. A passenger in
+// a right seat (front or rear) gets the left lean mirrored instead, built once from the loaded DRIVEBY_L: each bone's rotation reflected
+// across the body's middle (L and R bones trade sequences). Mirrored whole, the gun hand would stay on the wheel and the empty hand go
+// to the window, so the right arm has keys of its own: solved on player.dff's skeleton to put the right hand where the mirror puts the
+// left, with its grip reflected. Bikes and boats keep their own anims.
+struct AnimSeq {	// CAnimBlendSequence
+	void *vtbl;
+	int32 type;
+	char name[24];
+	int32 numFrames;
+	int16 boneTag;
+	float *keys;
+	int16 *packed;
+};
+struct AnimHier {	// CAnimBlendHierarchy
+	char name[24];
+	AnimSeq *seqs;
+	int16 numSeqs;
+	bool compressed, keepCompressed;
+	float totalLength;
+	void *link;
+};
+struct AnimNode {	// CAnimBlendNode
+	float theta, invSin;
+	int32 frameA, frameB;
+	float remaining;
+	AnimSeq *seq;
+	void *assoc;
+};
+static_assert(sizeof(AnimSeq) == 0x30 && sizeof(AnimHier) == 0x28 && sizeof(AnimNode) == 0x1C, "the exe's anim layouts");
+
+static AnimHier rightLean;
+static CAnimBlendHierarchy *rightLeanSrc;	// the exe's right lean it stands in for: the anim sync names that one
+static int rightLeanBuilt;	// 0 not yet, 1 built, -1 failed
+struct ArmKeys {
+	const char *bone;
+	float q[3][4];
+};
+static AnimSeq rightLeanSeqs[32];
+
+// the bone a name's mirror is: "L x" and "R x" trade (also inside "Bip01 L Clavicle"); the middle bones are their own
+static void
+MirrorBone(const char *name, char *out)
+{
+	strncpy(out, name, 23);
+	out[23] = '\0';
+	for(char *c = out; *c; c++){
+		bool word = (c == out || c[-1] == ' ') && c[1] == ' ';
+		if(word && (*c == 'L' || *c == 'R')){
+			*c = *c == 'L' ? 'R' : 'L';
+			break;
+		}
+	}
+}
+
+// a sequence's keys as floats: rotation x y z w, the time since the last key, and (KF_TRANS) a translation
+static float *
+SeqKeys(const AnimSeq *s, int &stride)
+{
+	stride = s->type & 2 ? 8 : 5;
+	float *k = new float[s->numFrames*stride];
+	for(int i = 0; i < s->numFrames; i++){
+		float *d = k + i*stride;
+		if(s->keys){
+			memcpy(d, s->keys + i*stride, stride*sizeof(float));
+			continue;
+		}
+		const int16 *p = s->packed + i*(s->type & 2 ? 8 : 5);	// compressed: rotation /4096, time /60, translation /128
+		for(int j = 0; j < 4; j++) d[j] = p[j]/4096.0f;
+		d[4] = p[4]/60.0f;
+		for(int j = 5; j < stride; j++) d[j] = p[j]/128.0f;
+	}
+	return k;
+}
+
+static bool
+BuildRightLean(void)
+{
+	if(rightLeanBuilt) return rightLeanBuilt > 0;
+	rightLeanBuilt = -1;
+	CAnimBlendAssociation *base = CAnimManager::GetAnimAssociation(ASSOCGRP_STD, ANIM_STD_CAR_DRIVEBY_LEFT);
+	AnimHier *src = base ? (AnimHier *)base->hierarchy : nil;
+	if(!src || !src->seqs || src->numSeqs <= 0 || src->numSeqs > 32){
+		printf("[COOP] right-seat drive-by: no left lean to mirror, the exe's right lean stays\n");
+		return false;
+	}
+	// the right arm's own keys (rotations as the engine keeps them: x y z w), at 1/30 and 2/30 s and the lean's end (1/10 s)
+	static const float armT[3] = { 1.0f/30.0f, 2.0f/30.0f, 0.1f };
+	static const ArmKeys arm[] = {
+		{ "R UpperArm", { { 0.0041f, -0.0190f, -0.6372f, 0.7705f }, { 0.2971f, 0.0094f, -0.1971f, 0.9342f },
+			{ 0.0961f, -0.1453f, 0.0724f, 0.9820f } } },
+		{ "R Forearm", { { 0.0f, 0.0f, -0.4452f, 0.8954f }, { 0.0f, 0.0f, -0.8410f, 0.5411f }, { 0.0f, 0.0f, -0.8512f, 0.5249f } } },
+		{ "R Hand", { { 0.7507f, 0.5407f, -0.1188f, 0.3605f }, { 0.3719f, 0.7374f, 0.2085f, 0.5239f },
+			{ 0.5941f, 0.7651f, -0.0086f, 0.2481f } } },
+	};
+	snprintf(rightLean.name, sizeof(rightLean.name), "driveby_r_seat");
+	rightLean.seqs = rightLeanSeqs;
+	rightLean.numSeqs = src->numSeqs;
+	for(int i = 0; i < src->numSeqs; i++){
+		AnimSeq &d = rightLeanSeqs[i];
+		const AnimSeq *from = nil;
+		char want[24];
+		MirrorBone(src->seqs[i].name, want);
+		for(int j = 0; j < src->numSeqs && !from; j++)
+			if(!_stricmp(src->seqs[j].name, want)) from = &src->seqs[j];
+		d.vtbl = src->seqs[i].vtbl;
+		d.boneTag = src->seqs[i].boneTag;
+		memcpy(d.name, src->seqs[i].name, sizeof(d.name));
+		if(!from || from->numFrames <= 0) continue;
+		int stride;
+		float *k = SeqKeys(from, stride);
+		for(int f = 0; f < from->numFrames; f++){	// a bone's frame reflects across its own z, the body's side to side
+			float *q = k + f*stride;
+			q[0] = -q[0];
+			q[1] = -q[1];
+			if(stride == 8) q[7] = -q[7];
+		}
+		float len = 0.0f;
+		for(int f = 0; f < from->numFrames; f++) len += k[f*stride + 4];
+		rightLean.totalLength = Max(rightLean.totalLength, len);
+		d.type = from->type & 3;
+		d.numFrames = from->numFrames;
+		d.keys = k;
+		d.packed = nil;
+		for(const auto &a : arm){
+			if(_stricmp(d.name, a.bone) || stride == 8) continue;	// (an arm has no translation in the stock anims)
+			// from the mirror's first key (the arm at rest) up to the window
+			float *r = new float[4*5];
+			memcpy(r, k, 4*sizeof(float));
+			r[4] = 0.0f;
+			for(int j = 0; j < 3; j++){
+				float *q = r + (j + 1)*5, *last = q - 5, dot = 0.0f;
+				memcpy(q, a.q[j], 4*sizeof(float));
+				for(int c = 0; c < 4; c++) dot += q[c]*last[c];
+				if(dot < 0.0f) for(int c = 0; c < 4; c++) q[c] = -q[c];	// the short way round
+				q[4] = armT[j] - (j ? armT[j - 1] : 0.0f);
+			}
+			delete[] k;
+			d.keys = r;
+			d.numFrames = 4;
+			d.type = 1;
+		}
+	}
+	// (a compressed anim's own length is not worked out until it first plays: the keys give it)
+	if(fabsf(rightLean.totalLength - armT[2]) > 0.02f){
+		printf("[COOP] right-seat drive-by: the left lean is %.2f s, not the %.2f s the arm's keys were made for: the exe's right lean stays\n",
+			rightLean.totalLength, armT[2]);
+		return false;
+	}
+	rightLeanBuilt = 1;
+	printf("[COOP] right-seat drive-by: the left lean mirrored (%d bones, %.2f s)\n", src->numSeqs, rightLean.totalLength);
+	return true;
+}
+
+// the right lean the exe (or the avatar's copy) just started on p, a passenger in a car's right seat: the mirrored left lean instead
+void
+GameSeatDriveByPose(CPed *p)
+{
+	CVehicle *v = p->m_pMyVehicle;
+	if(!p->bInVehicle || !v || !v->IsCar() || !p->m_rwObject || (v->pPassengers[0] != p && v->pPassengers[2] != p)) return;
+	CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation(p->GetClump(), ANIM_STD_CAR_DRIVEBY_RIGHT);
+	if(!a || (AnimHier *)a->hierarchy == &rightLean || !BuildRightLean()) return;
+	int n = AsiAt<int16>(a, 0xC);
+	AnimNode *nodes = AsiAt<AnimNode *>(a, 0x10);
+	for(int i = 0; i < n; i++){
+		if(!nodes[i].seq) continue;
+		AnimSeq *to = nil;
+		for(int j = 0; j < rightLean.numSeqs && !to; j++)
+			if(!_stricmp(rightLeanSeqs[j].name, nodes[i].seq->name)) to = &rightLeanSeqs[j];
+		nodes[i].seq = to && to->numFrames > 0 ? to : nil;
+	}
+	rightLeanSrc = a->hierarchy;
+	a->hierarchy = (CAnimBlendHierarchy *)&rightLean;
+	a->SetCurrentTime(a->currentTime);
+}
+
+// the hierarchy an anim plays from as its group lists it: the mirrored lean goes on the wire as the exe's right lean (the other side mirrors it too)
+CAnimBlendHierarchy *
+GameAnimSource(CAnimBlendHierarchy *h)
+{
+	return h == (CAnimBlendHierarchy *)&rightLean && rightLeanSrc ? rightLeanSrc : h;
 }
 
 // AvatarDriveBy: the other player rides pillion here: its gun follows its aim (sent as on foot), the legs keep the ride anim
@@ -1385,10 +1582,48 @@ ShowVehGun(const EvGame &g)
 }
 
 
+// The local player's blow landed (FightStrike or CWeapon::FireMelea called the exe's one-off blow sound, 0x5525D0): the exe plays
+// it only for FindPlayerPed, so the other player heard none. Its copy plays it if its player is near enough (the helper checks).
+void
+CCoop::MeleeBlow(const CVector &at, float radius)
+{
+	if(coopState != COOP_LINKED) return;
+	CoopEvent e = {};
+	e.kind = EV_GAME;
+	e.game.what = EVG_MELEEBLOW;
+	e.game.f[0] = at.x;
+	e.game.f[1] = at.y;
+	e.game.f[2] = at.z;
+	e.game.i[0] = *(int32 *)&radius;
+	QueueEvent(e);
+	if(coopAudit) printf("[COOP] my blow's sound goes to the other player at %.1f %.1f %.1f (radius %.1f)\n", at.x, at.y, at.z, radius);
+}
+
+// A pickup's collect sound (cDMAudio::PlayFrontEndSound out of CPickups::GivePlayerGoodiesWithPickUpMI: the hidden package's and
+// the rest): only the finder's game played it.
+void
+CCoop::PickupSound(int sound)
+{
+	if(coopState != COOP_LINKED) return;
+	CoopEvent e = {};
+	e.kind = EV_GAME;
+	e.game.what = EVG_PICKUPSOUND;
+	e.game.i[0] = sound;
+	QueueEvent(e);
+}
+
 void
 GameEvent(const EvGame &g)
 {
 	if(CoopCheatEvent(g)) return;
+	if(g.what == EVG_MELEEBLOW){
+		GameMeleeBlow(g);
+		return;
+	}
+	if(g.what == EVG_PICKUPSOUND){
+		GamePickupSound(g);
+		return;
+	}
 	if(g.what == EVG_VEHGUN){
 		if(!isHost) ShowVehGun(g);
 		return;
@@ -1464,11 +1699,50 @@ GameGuestStunt(int32 *p)
 
 static void AreaLog(void);
 static void CopLog(void);
+// SECURI's golf entrance security camera run per player while linked (main.scm shares one global across both; script's confiscation stays as is)
+static void
+GolfSecurityCam(void)
+{
+	uint8 &cam = coopLink.game.golfCam;
+	CPlayerPed *me = FindPlayerPed();
+	bool canView = coopState == COOP_LINKED && me && CGame::currArea == 0 && !CCutsceneMgr::IsRunning()
+		&& !CCutsceneMgr::IsCutsceneProcessing() && !TheCamera.pToGarageWeAreIn && !TheCamera.m_bWideScreenOn;
+	bool inBox = false;
+	CVector p;
+	if(me){
+		p = me->GetPosition();
+		inBox = Abs(p.x - 95.0f) <= 8.0f && Abs(p.y - 267.7f) <= 8.0f && Abs(p.z - 21.0f) <= 3.0f;
+	}
+	if(!cam && canView && inBox && TheCamera.m_bLookingAtPlayer){
+		cam = p.y < 267.7f ? 1 : 2;
+		TheCamera.SetCamPositionForFixedMode(cam == 1 ? CVector(99.0f, 257.0f, 24.4f) : CVector(90.3f, 277.6f, 24.5f),
+			CVector(0.0f, 0.0f, 0.0f));
+		TheCamera.TakeControlNoEntity(CVector(95.0f, 267.7f, 21.0f), 2, CAMCONTROL_SCRIPT);
+		CSpecialFX::bVideoCam = true;
+		printf("[COOP] golf club security camera %d on\n", (int)cam);
+	}else if(cam && (!canView || !inBox)){
+		uint8 prev = cam;
+		cam = 0;
+		CSpecialFX::bVideoCam = false;
+		if(!CCutsceneMgr::IsRunning() && !CCutsceneMgr::IsCutsceneProcessing() && !TheCamera.pToGarageWeAreIn){
+			TheCamera.RestoreWithJumpCut();
+			if(me){
+				float h = RADTODEG(me->m_fRotationCur);
+				while(h < 0.0f) h += 360.0f;
+				while(h >= 360.0f) h -= 360.0f;
+				if((prev == 1 && h > 155.0f && h < 245.0f) || (prev == 2 && (h > 290.0f || h < 110.0f)))
+					TheCamera.SetCameraDirectlyInFrontForFollowPed_CamOnAString();
+			}
+		}
+		printf("[COOP] golf club security camera %d off\n", (int)prev);
+	}
+}
 // CCoop::Process, first: the riders as the last frame drew them; a call's voice where its answerer stands; Malibu's crowd for a guest
 // inside
 void
 GameFrameStart(void)
 {
+	GolfSecurityCam();
 	AreaLog();
 	CopLog();
 	GuestStuntFrame();
@@ -1541,6 +1815,19 @@ GameUserPause(bool on)
 	else CTimer::EndUserPause();
 }
 
+bool
+GameCheatIsWanted(const char *typed)
+{
+	static const char *const wanted[] = { "ENOLAEMEVAEL", "EVILAEMEKATTNOWUOY" };	// LEAVEMEALONE, YOUWONTTAKEMEALIVE (reversed)
+	for(const char *w : wanted) if(!strncmp(w, typed, strlen(w))) return true;
+	return false;
+}
+int
+GamePedModelRoom(void)
+{
+	// CStore<CPedModelInfo, PEDMODELSIZE 130>: its count first
+	return 130 - *(int32*)A3(0x75ca70, 0, 0);
+}
 // the on/off cheats the other player copies (EV_GAME 150, SendCheatSwitches): the five both games have (VC's other switches, hover, nitro and
 // bCheat4..10, are still flipped by the replay alone)
 extern bool gbFastTime;
@@ -1841,6 +2128,13 @@ GameBurstTyre(CVehicle *v, int wheel)
 {
 	if(v->IsBike() && wheel > 1) wheel -= 2;
 	v->BurstTyre(wheel, true);
+}
+float GameMaxArmour(void) { return CWorld::Players[CWorld::PlayerInFocus].m_nMaxArmour; }
+
+void
+GameFixBike(CVehicle *v)
+{
+	((CBike*)v)->Fix();
 }
 void
 GameCarFlag(CVehicle *v, int flag, int value)

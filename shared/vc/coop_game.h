@@ -13,9 +13,9 @@
 // the wire's protocol (docs/WIRE.md in the core): raised by hand when the fixed layout (the WIRE regions) or a rule both sides must
 // share changes; COOP_PROTOCOL_MIN the oldest this build still speaks; COOP_PROTOCOL_WIRE the layout's hash at this protocol (the build
 // refuses to compile when the WIRE regions no longer hash to it)
-#define COOP_PROTOCOL 81
-#define COOP_PROTOCOL_MIN 81
-#define COOP_PROTOCOL_WIRE 0xe1f25026u
+#define COOP_PROTOCOL 84
+#define COOP_PROTOCOL_MIN 84
+#define COOP_PROTOCOL_WIRE 0x665789bdu
 
 // WIRE BEGIN (hashed into COOP_WIRE_HASH, see coop_internal.h)
 // the misc packet carries this many script radar blips (III's NUMRADARBLIPS; VC's 75 do not fit one unfragmented packet and go as three
@@ -93,6 +93,9 @@ struct CoopGuestGame {
 	int16 raceLaps; int8 racePos, raceFlags; uint32 raceAt; bool raceHud;
 };
 struct CoopGuestLinkGame {
+	// the host's SET_MAX_WANTED_LEVEL took over mine: my own cap (stars, chaos points) as it was, put back at link loss
+	bool maxWantedTaken;
+	int32 ownMaxWanted, ownMaxWantedN;
 	// ApplyPlayerPerks: the host's player perks arrived once in this link (a later rise of max health or armour is a reward given now)
 	bool perksSeen;
 	// GuestDoorFrame: the host's open doors; armed once I stand outside every door's spot (a mall door's one sphere is its way in and out)
@@ -102,6 +105,8 @@ struct CoopGuestLinkGame {
 	bool floorOfHost;
 	int8 floorArea; uint32 floorAt;	// GuestAreaFrame: the area of the last floor I stood on (an interior's own), and when it was probed
 	bool sceneWas;	// GuestAreaFrame: a host scene showed here last frame
+	bool restarting;	// GuestAreaFrame: I was wasted or busted last frame (my restart resets my area)
+	bool answeringMobile;	// CUT_CELLPHONE: guest ped entered PED_ANSWER_MOBILE, cleared on link loss
 	uint32 doorAt;	// GuestDoorFrame: when it last warped me through a door (an audit line 2 s after)
 	// GuestDoorFrame: the door (index+1) I fade out at, which way, and when the fade began: the warp waits for the black
 	int8 doorGo; bool doorGoIn; uint32 doorGoAt;
@@ -126,6 +131,7 @@ struct CoopLinkGame {
 	// AvatarMinigun: the other player's shot count last seen, and when it last rose
 	uint8 minigunShots;
 	uint32 minigunShotAt;
+	uint8 golfCam;	// GolfSecurityCam: local golf club entrance camera (0 off, 1 south, 2 north)
 };
 
 // ped states in the logs carry III's numbers, so the scenarios' regexes (state 52 = entering a car) read the same in both trees: VC's enum
@@ -402,6 +408,7 @@ extern uint32 coopScriptAreaMs;	// when a script's SET_AREA_VISIBLE last changed
 #define COOP_WEAPON_UNARMED WEAPONTYPE_UNARMED
 #define COOP_WEAPON_UNIDENTIFIED WEAPONTYPE_UNIDENTIFIED
 #define COOP_WEAPON_UZI WEAPONTYPE_UZI
+#define COOP_WEAPON_UZI_DRIVEBY ((eWeaponType)42)	// plugin-sdk has the enum constant but not vc/engine/engine.h
 #define COOP_MODEL_ARMY MI_ARMY
 #define COOP_MODEL_BARRACKS MI_BARRACKS
 #define COOP_MODEL_COOPAVATAR MI_COOPAVATAR
@@ -493,7 +500,9 @@ extern uint32 coopScriptAreaMs;	// when a script's SET_AREA_VISIBLE last changed
 // a blow (a hit's kind 1: the hit player defends or falls): VC's fists, clubs and blades
 #define CoopWeaponIsMelee(w) ((w) >= WEAPONTYPE_UNARMED && (w) <= WEAPONTYPE_CHAINSAW)
 #define CoopMoveOK(ms) ((ms) >= PEDMOVE_STILL && (ms) <= PEDMOVE_SPRINT)	// a move state off the wire
-#define CoopMoveOfGait(g) (PEDMOVE_STILL + (g))	// CoopGait's inverse
+// CoopGait's inverse: idle, walk, run, sprint. Not PEDMOVE_STILL + g: VC's eMoveState has PEDMOVE_JOG between walk and run (no gait
+// of its own), so run came out as JOG and sprint as RUN (a host ped sprinting in PED_ATTACK ran on the guest)
+#define CoopMoveOfGait(g) ((g) == 0 ? PEDMOVE_STILL : (g) == 1 ? PEDMOVE_WALK : (g) == 2 ? PEDMOVE_RUN : PEDMOVE_SPRINT)
 // a seated ped a script made safe from shots (VC: SET_CHAR_CAN_BE_SHOT_IN_VEHICLE 0); the seat list carries it
 #define CoopOccShielded(p) (!(p)->bCanBeShotInVehicle)
 #define CoopOccShield(p, on) do{ if((p)->bCanBeShotInVehicle == (on)){ (p)->bCanBeShotInVehicle = !(on); \
@@ -506,6 +515,7 @@ extern uint32 coopScriptAreaMs;	// when a script's SET_AREA_VISIBLE last changed
 // an object no script made that the world list carries all the same: a police spike strip's segments (the guest saw none)
 #define CoopWorldObjToo(o) ((o)->ObjectCreatedBy == CONTROLLED_SUB_OBJECT && (o)->GetModelIndex() == MI_PLC_STINGER)
 #define COOP_ONSCN_MORE 2	// on-screen counters past the first (TextHeader.more): the engine has three
+#define COOP_WEATHER_MAX 6	// extra sunny (4), hurricane (5), extra colours (6)
 #define COOP_ONSCN_COUNTER_N(i) (CUserDisplay::OnscnTimer.m_sCounters[1 + (i)])
 #define CoopOwnCounters() (guest.game.raceHud)	// Hotring shows the guest its own laps and place in counters 2 and 3 (GuestRaceFrame)
 // WorldObj.flags bits 8-13: the area a script object shows in (SET_OBJECT_AREA_VISIBLE: the guest's copy showed in every area)

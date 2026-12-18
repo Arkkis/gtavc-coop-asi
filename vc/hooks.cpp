@@ -3,6 +3,7 @@
 #include "engine.h"
 #include "coop.h"
 #include "coop_game.h"
+#include "coop_packets.h"	// CutEv
 #include "coop_rules.h"	// the time compares on the NowMs clock (CoopEveryAt)
 #include "opcodes.h"
 #include "../core/src/patch.h"
@@ -37,7 +38,7 @@ bool IsPlayerCheckCommand(int32 c)
 		OP_IS_PLAYER_STOPPED_IN_ANGLED_AREA_IN_CAR_3D, OP_IS_PLAYER_SHOOTING_IN_AREA, OP_IS_CURRENT_PLAYER_WEAPON, OP_IS_PLAYER_IN_TAXI,
 		OP_IS_PLAYER_SITTING_IN_CAR, OP_IS_PLAYER_SITTING_IN_ANY_CAR, OP_IS_PLAYER_ON_FOOT,
 		OP_IS_PLAYER_IN_ANY_BOAT, OP_IS_PLAYER_IN_ANY_HELI, OP_IS_PLAYER_IN_ANY_PLANE, OP_IS_PLAYER_IN_FLYING_VEHICLE,
-		OP_IS_PLAYER_IN_INFO_ZONE, OP_CHECK_FOR_PED_MODEL_AROUND_PLAYER,
+		OP_IS_PLAYER_ON_ANY_BIKE, OP_IS_PLAYER_IN_INFO_ZONE, OP_CHECK_FOR_PED_MODEL_AROUND_PLAYER,
 	};
 	for(uint16 o : checks) if(o == c) return true;
 	return false;
@@ -46,7 +47,7 @@ bool IsPlayerCheckCommand(int32 c)
 bool IsPlayerKindCommand(int32 c)	// what the player rides in: asked of one player, not of either (RunKindCheck)
 {
 	return c == OP_IS_PLAYER_IN_ANY_BOAT || c == OP_IS_PLAYER_IN_ANY_HELI || c == OP_IS_PLAYER_IN_ANY_PLANE
-		|| c == OP_IS_PLAYER_IN_FLYING_VEHICLE;
+		|| c == OP_IS_PLAYER_IN_FLYING_VEHICLE || c == OP_IS_PLAYER_ON_ANY_BIKE;
 }
 
 typedef int8 (__fastcall *CmdFn)(CRunningScript *, void *);
@@ -90,17 +91,94 @@ CmpHook(CRunningScript *s, void *, int flag)
 
 // --- damage (the top of CPed::InflictDamage, PedFight.cpp, and CVehicle::InflictDamage, Vehicle.cpp)
 uint32 NowMs(void);
-// test only (COOP_DAMAGETRACE): the local player's fist strike and the ped it hits
+// CPed::FightStrike: a ped's blow lands where CPed::Fight found its fist, foot or head (TransformToNode, PedFight.cpp). A skinned ped's
+// frame, pose and bones follow only when it is drawn: a ped fighting the guest behind the host's camera struck from where it was last
+// drawn (melee-guest 20 and 40 m behind the host: the touch point 23 and 44 m from the avatar, 0 hits in 704 blows), and with only its
+// frame brought along, from its last drawn pose (0.9 m off, fist never out: 0 hits in 406), so no ped's fists ever hurt a guest who
+// fought out of the host's view. Its frame, its pose at this moment of the anim (RpAnimBlendClumpUpdateAnimations 0x404690 with no
+// time step: the times stay, only the limbs are set) and its bones are brought to it first, and the touch point taken again; the same
+// for the peds it may strike. Only for the peds the host does not draw.
+// And test only (COOP_DAMAGETRACE): the local player's fist strike and the ped it hits
 typedef bool (__thiscall *FightStrikeFn)(CPed *, CVector *, bool);
 static FightStrikeFn fightStrike;
 typedef void (__thiscall *FightHitFn)(CPed *, CPed *, CVector *, CVector *, int16);
 static FightHitFn fightHit;
+static bool damageTrace;
+static bool avatarStruck;	// FightHitPed landed on the guest's avatar (FightHitHook), within one FightStrike
+// a skinned ped's frame, its pose at this moment of its anims and its bones, as if it were drawn
+static void
+PoseNow(CPed *p)
+{
+	p->GetMatrix().UpdateRW();
+	p->UpdateRwFrame();
+	if(RpAnimBlendClumpGetFirstAssociation(p->GetClump()))
+		((void (__cdecl *)(RpClump *, float, bool))FN_RpAnimBlendClumpUpdateAnimations)(p->GetClump(), 0.0f, true);
+	p->UpdateRpHAnim();
+}
 static bool __fastcall FightStrikeHook(CPed *p, void *, CVector *at, bool weapon)
 {
 	// m_fightState, m_numNearPeds (m_nearPeds at 0x56C)
 	uint8 *b = (uint8 *)p;
-	int state = b[0x521], n = *(uint16 *)(b + 0x594);
+	int state = (int8)b[0x521], n = *(uint16 *)(b + 0x594);
+	if(!p->IsPlayer() && p->m_rwObject && !p->GetIsOnScreen()){	// one the host draws keeps the engine's touch point (melee-guest beside the
+		CVector was = *at;	// host, posed again anyway: fist 0.95 m from the avatar against 0.53 m, hits 0-43 a run against 30-40)
+		PoseNow(p);
+		// and those it may strike: the hit test takes their limbs' spheres from their bones (AnimatePedColModelSkinnedWorld), the avatar
+		// 40 m behind the host's camera stale too (touch point 0.25 m off, 0 hits in 321)
+		for(int i = 0; i < n; i++)
+			if(CPed *q = ((CPed **)(b + 0x56C))[i]) if(!q->IsPlayer() && q->m_rwObject && !q->GetIsOnScreen()) PoseNow(q);
+		// the node CPed::Fight takes for m_curFightMove (PedFight.cpp; FIGHTMOVE_KNEE 4 .. FIGHTMOVE_GROUNDKICK 17)
+		int node;
+		switch(*(int32 *)(b + 0x518)){
+		case 4: node = 11; break;	// knee: PED_LOWERLEGR
+		case 5: case 6: node = 5; break;	// hook, jab: PED_HANDL
+		case 8: case 9: case 10: case 15: case 17: node = 10; break;	// kicks: PED_FOOTR
+		case 11: node = 2; break;	// forward right: PED_HEAD
+		case 12: case 13: node = 9; break;	// back kick, back flip: PED_FOOTL
+		case 14: node = 3; break;	// back left: PED_UPPERARML
+		default: node = PED_HANDR; break;
+		}
+		CVector touch(0.0f, 0.0f, 0.0f);
+		p->TransformToNode(touch, node);
+		*at = touch;
+		if((was - touch).MagnitudeSqr() > 4.0f){
+			static uint32 lastSaid;
+			if((int32)(NowMs() - lastSaid) > 2000){
+				lastSaid = NowMs();
+				printf("[COOP] ped %d strikes out of the host's view: its blow moved %.1f m to where it stands\n", CPools::GetPedRef(p),
+					(was - touch).Magnitude());
+			}
+		}
+	}
+	avatarStruck = false;
 	bool r = fightStrike(p, at, weapon);
+	// a ped fighting the guest (its target the stand-in or the avatar) whose blow is in the avatar's body and missed its limbs: it lands.
+	// The engine tests the blow against the avatar's limb spheres from its bones, which not every body hit meets: tested against its body
+	// instead, a column about its position, as the spheres would stand
+	CPed *t = p->m_pedInObjective;
+	// (-1: FIGHTSTATE_JUST_ATTACKED)
+	if(!p->IsPlayer() && !CCoop::IsMirrorPed(p) && state != -1 && !avatarStruck && t
+		&& (CCoop::IsSensor(t) || CCoop::IsProxy(t))){
+		CPed *av = nil;
+		for(int i = 0; i < n; i++) if(CCoop::IsProxy(((CPed **)(b + 0x56C))[i])) av = ((CPed **)(b + 0x56C))[i];
+		if(av && av->bUsesCollision && av->m_fHealth > 0.0f){
+			CVector c = av->GetPosition(), d = c - *at, out = *at - p->GetPosition();
+			float side = Sqrt(d.x*d.x + d.y*d.y), up = at->z - c.z;
+			// limb sphere 0.25 + strike radius 0.34 (fistfite.dat), the blow out toward it, from the feet to above the head
+			if(side < 0.55f && up > -1.0f && up < 0.9f && out.x*(c.x - p->GetPosition().x) + out.y*(c.y - p->GetPosition().y) > 0.0f){
+				int16 piece = up > 0.45f ? 6 : up > -0.3f ? 0 : 5;	// PEDPIECE_HEAD, PEDPIECE_TORSO, PEDPIECE_RIGHTLEG
+				CVector dir(d.x, d.y, 0.0f);
+				fightHit(p, av, at, &dir, piece);
+				static uint32 lastSaid;
+				if(damageTrace || (int32)(NowMs() - lastSaid) > 2000){
+					lastSaid = NowMs();
+					printf("[COOP] ped %d's blow (move %d) is in the avatar's body, %.2f m from its middle, %.2f up: it lands (piece %d)\n",
+						CPools::GetPedRef(p), *(int32 *)(b + 0x518), side, up, (int)piece);
+				}
+			}
+		}
+	}
+	if(!damageTrace) return r;
 	if(p == FindPlayerPed()){
 		CPed *n0 = n ? *(CPed **)(b + 0x56C) : nil;
 		printf("[COOP] fight strike by the player: weapon %d state %d, %d near, first %p mirror %d col %d at %.2f m from the touch point -> %d\n",
@@ -111,10 +189,47 @@ static bool __fastcall FightStrikeHook(CPed *p, void *, CVector *at, bool weapon
 			*(int32 *)(b + 0x518), at->x, at->y, at->z, me.x, me.y, me.z, f.x, f.y, n0 ? n0->GetPosition().x : 0.0f,
 			n0 ? n0->GetPosition().y : 0.0f, n0 ? n0->GetPosition().z : 0.0f);
 	}
+	// host: a ped fighting the guest (its target the stand-in or the avatar): whether the avatar is among its near peds and where its blow lands
+	if(p != FindPlayerPed() && t && (CCoop::IsSensor(t) || CCoop::IsProxy(t))){
+		CPed *av = nil;
+		for(int i = 0; i < n; i++) if(CCoop::IsProxy(((CPed **)(b + 0x56C))[i])) av = ((CPed **)(b + 0x56C))[i];
+		printf("[COOP] fight strike by ped %p at the %s: move %d state %d, %d near, avatar among them %d (col %d, %.2f m from the touch point), target %.2f m off -> %d\n",
+			(void *)p, CCoop::IsSensor(t) ? "stand-in" : "avatar", *(int32 *)(b + 0x518), state, n, av != nil, av ? (int)av->bUsesCollision : -1,
+			av ? (av->GetPosition() - *at).Magnitude() : -1.0f, (t->GetPosition() - p->GetPosition()).Magnitude(), (int)r);
+		if(av){	// where the blow is against the striker and the avatar: whether the fist is out, at what height, facing it
+			CVector d = *at - p->GetPosition(), f = p->GetForward(), toAv = av->GetPosition() - p->GetPosition(), c = av->GetBoundCentre();
+			float fl = Sqrt(f.x*f.x + f.y*f.y), tl = Sqrt(toAv.x*toAv.x + toAv.y*toAv.y);
+			printf("[COOP] fight strike geometry: fist %.2f m ahead %.2f aside %.2f up of the ped, ped faces the avatar %.2f (cos), avatar %.2f m off "
+				"(%.2f up), its bound centre %.2f m from the fist (radius %.2f), ped onscreen %d avatar onscreen %d\n",
+				(d.x*f.x + d.y*f.y)/fl, (d.x*f.y - d.y*f.x)/fl, d.z, (toAv.x*f.x + toAv.y*f.y)/(fl*tl), tl, toAv.z, (c - *at).Magnitude(),
+				av->GetBoundRadius(), (int)p->GetIsOnScreen(), (int)av->GetIsOnScreen());
+			// the limb spheres the hit test uses (AnimatePedColModelSkinnedWorld, world space from the bones): the nearest to the fist
+			uint8 *cm = ((uint8 *(__thiscall *)(void *, RpClump *))FN_CPedModelInfo_AnimatePedColModelSkinnedWorld)
+				(CModelInfo::ms_modelInfoPtrs[av->GetModelIndex()], av->GetClump());
+			int ns = *(int16 *)(cm + 0x28), best = -1;
+			float bd = 1e9f;
+			uint8 *sp = *(uint8 **)(cm + 0x34);
+			for(int i = 0; i < ns; i++){ CVector sc = *(CVector *)(sp + i*0x14); float dd = (sc - *at).Magnitude(); if(dd < bd){ bd = dd; best = i; } }
+			if(best >= 0){
+				CVector sc = *(CVector *)(sp + best*0x14);
+				printf("[COOP] fight strike spheres: %d, nearest %d %.2f m from the fist (radius %.2f), at %.2f %.2f %.2f, avatar at %.2f %.2f %.2f, sphere 0 at %.2f %.2f %.2f\n",
+					ns, best, bd, *(float *)(sp + best*0x14 + 12), sc.x, sc.y, sc.z, av->GetPosition().x, av->GetPosition().y, av->GetPosition().z,
+					((CVector *)sp)->x, ((CVector *)sp)->y, ((CVector *)sp)->z);
+			}
+		}
+	}
 	return r;
 }
 static void __fastcall FightHitHook(CPed *p, void *, CPed *victim, CVector *a, CVector *b, int16 dmg)
 {
+	if(CCoop::IsProxy(victim)) avatarStruck = true;
+	if(!damageTrace){
+		fightHit(p, victim, a, b, dmg);
+		return;
+	}
+	if(p != FindPlayerPed())
+		printf("[COOP] fight hit by ped %p on %p (avatar %d, stand-in %d) damage %d\n", (void *)p, (void *)victim, (int)CCoop::IsProxy(victim),
+			(int)CCoop::IsSensor(victim), dmg);
 	if(p == FindPlayerPed())
 		printf("[COOP] fight hit by the player on %p (mirror %d) damage %d\n", (void *)victim, (int)CCoop::IsMirrorPed(victim), dmg);
 	fightHit(p, victim, a, b, dmg);
@@ -566,9 +681,27 @@ static VehDtorFn vehDtor;
 
 // CAutomobile::ProcessControl gives the car the guest drives the guest's pedals, steering, horn and siren. The exe reads no pad for a
 // driver that is not a player ped, and what its horn code took from pad 0 is replaced here, after the step
+// The exe reads pad 0 for any STATUS_PLAYER car, and this game's copy of the other player's car is one: its pad is blank for that car's
+// step. Else the fire button of one player fired the other's Hunter or Sea Sparrow (real rockets, the kills pinned on the guest) and a
+// passenger's horn key sounded the driver's car and flipped its siren on this screen only.
+// pad 0 as it was before the blank, while the blank stands: a passenger's drive-by inside the step reads it (DriveBy)
+static uint8 padKept[sizeof(CPad)];
+static bool padBlanked;
 static void __fastcall AutoControlHook(CVehicle *v)
 {
+	CPad *pad0 = CPad::GetPad(0);
+	bool blank = CCoop::IsLinked() && v->GetStatus() == STATUS_PLAYER && !CCoop::LocalPlayerDrives(v);
+	if(blank){
+		CCoop::KeysNotMine(v, "horn");
+		memcpy(padKept, pad0, sizeof(padKept));
+		memset(&pad0->NewState, 0, sizeof(pad0->NewState));
+		memset(&pad0->OldState, 0, sizeof(pad0->OldState));
+		memset(pad0->bHornHistory, 0, sizeof(pad0->bHornHistory));
+	}
+	padBlanked = blank;
 	autoControl(v);
+	padBlanked = false;
+	if(blank) memcpy(pad0, padKept, sizeof(padKept));
 	if(CCoop::PrepareGuestPad(v)){
 		CCoop::GuestCarPedals(v);
 		CCoop::GuestHornState(v);
@@ -657,7 +790,7 @@ static void __fastcall CarInputs(CVehicle *v)
 		ControlInputs(v, 1);
 		CCoop::GuestCarPedals(v);
 	}
-	else ControlInputs(v, 0);
+	else if(CCoop::LocalPlayerDrives(v)) ControlInputs(v, 0);	// a pillion's stick steered the driver's bike on its own copy
 }
 static void __fastcall BoatInputs(CVehicle *v)
 {
@@ -913,6 +1046,7 @@ static void __cdecl HeliRound(CVector *a, CVector *b, int dmg)
 }
 
 static VehFn driveBy[3];	// the calls in CAutomobile, CBike and CBoat::ProcessControl
+void GameSeatDriveByPose(CPed *p);	// coop_game.cpp
 static void DriveBy(VehFn fn, CVehicle *v)
 {
 	CCoop::UnswapPlayer();
@@ -933,11 +1067,22 @@ static void DriveBy(VehFn fn, CVehicle *v)
 			v->pDriver = me;
 			v->pPassengers[0] = nil;
 		}
+		// a car passenger's car is not its to drive, so the car's step blanked pad 0 (AutoControlHook): the call gets the real pad back,
+		// else the fire button never reads down
+		CPad *pad0 = CPad::GetPad(0);
+		uint8 blanked[sizeof(CPad)];
+		bool unblank = seat >= 0 && padBlanked;
+		if(unblank){
+			memcpy(blanked, pad0, sizeof(blanked));
+			memcpy(pad0, padKept, sizeof(padKept));
+		}
 		fn(v);
+		if(unblank) memcpy(pad0, blanked, sizeof(blanked));
 		v->pDriver = driver;
 		v->pPassengers[0] = front;
 		left = wasLeft;
 		right = wasRight;
+		if(seat == 0 || seat == 2) GameSeatDriveByPose(me);	// a right seat's lean is its own (coop_game.cpp)
 	}
 	CCoop::ReswapPlayer();
 }
@@ -994,15 +1139,63 @@ static int __fastcall OneShotEntity(void *am, void *, int type, void *o)
 	return e;
 }
 
+// --- the other player's sounds the exe plays for its own player alone
+// A blow's one-off sound (0x5525D0): CPed::FightStrike and CWeapon::FireMelea call it only when the striking ped is FindPlayerPed,
+// so the other player heard none of the host's punches, knife swings and the like. Forwarded as EVG_MELEEBLOW; its copy calls the
+// same helper, whose own listener-distance check and one-a-second throttle decide as they would for a real player standing there.
+typedef void (__cdecl *BlowSoundFn)(float, float, float, float);
+static BlowSoundFn blowSound;
+static void __cdecl
+BlowSoundHook(float x, float y, float z, float radius)
+{
+	blowSound(x, y, z, radius);
+	CVector at(x, y, z);
+	CCoop::MeleeBlow(at, radius);
+}
+
+// A pickup's collect sound: the exe plays it as cDMAudio::PlayFrontEndSound out of CPickups::GivePlayerGoodiesWithPickUpMI (the
+// hidden package's 0x52 and the rest). Forwarded as EVG_PICKUPSOUND, its copy plays the same frontend sound. The return address
+// tells the caller: the goodies function spans up to CPickups::CreateSomeMoney, and no other PlayFrontEndSound is forwarded (the
+// menus and the big messages keep theirs to themselves).
+typedef void (__thiscall *FrontEndSoundFn)(void *, uint16, uint32);
+static FrontEndSoundFn frontEndSound;
+static void __fastcall
+FrontEndSoundHook(void *dma, void *, uint16 sound, uint32 volume)
+{
+	uintptr_t ret = (uintptr_t)_ReturnAddress();
+	frontEndSound(dma, sound, volume);
+	if(ret >= FN_CPickups_GivePlayerGoodiesWithPickUpMI && ret < FN_CPickups_CreateSomeMoney) CCoop::PickupSound(sound);
+}
+
+// the other game's blow sound (GameEvent EVG_MELEEBLOW)
+void
+GameMeleeBlow(const EvGame &g)
+{
+	float radius;
+	*(int32 *)&radius = g.i[0];
+	static uint32 said;
+	if(CoopEveryAt(NowMs(), said, 1000)) printf("[COOP] the other player's blows land here too: their sounds play (at %.1f %.1f %.1f)\n", g.f[0], g.f[1], g.f[2]);
+	blowSound(g.f[0], g.f[1], g.f[2], radius);
+}
+
+// the other game's pickup's collect sound (GameEvent EVG_PICKUPSOUND)
+void
+GamePickupSound(const EvGame &g)
+{
+	printf("[COOP] the other player picked a pickup (sound %d): its sound plays here\n", g.i[0]);
+	((FrontEndSoundFn)FN_cDMAudio_PlayFrontEndSound)((void *)ADDR_cDMAudio, (uint16)g.i[0], 0);
+}
+
 // What co-op cannot run without (game.cpp opens the core feature around this)
 void
 GameCoreEngineHooks(void)
 {
 	pedDamage = (PedDamageFn)patch::Hook(FN_CPed_InflictDamage, PedDamageHook, 6);	// CPed::InflictDamage
-	if(TestEnv("COOP_DAMAGETRACE")){	// test only: the player's fist fight, step by step
-		// fld [abs]: moves as it is
-		fightStrike = (FightStrikeFn)patch::Hook(FN_CPed_FightStrike, FightStrikeHook,
-			6); fightHit = (FightHitFn)patch::Hook(FN_CPed_FightHitPed, FightHitHook, 6); }
+	// fld [abs]: moves as it is
+	fightStrike = (FightStrikeFn)patch::Hook(FN_CPed_FightStrike, FightStrikeHook, 6);
+	// always: a blow that lands is seen (the guest's avatar, FightStrikeHook); and test only (COOP_DAMAGETRACE): the fist fight, step by step
+	fightHit = (FightHitFn)patch::Hook(FN_CPed_FightHitPed, FightHitHook, 6);
+	if(TestEnv("COOP_DAMAGETRACE")) damageTrace = true;
 	vehDamage = (VehDamageFn)patch::Hook(FN_CVehicle_InflictDamage, VehDamageHook, 5);	// CVehicle::InflictDamage
 	addExplosion = (ExplFn)patch::Hook(FN_CExplosion_AddExplosion, ExplHook, 5);	// CExplosion::AddExplosion
 	autoControl = (VehFn)patch::Hook(0x593030, AutoControlHook, 6);	// fld [abs]
@@ -1406,6 +1599,16 @@ LoadColHook(const CVector2D &pos)
 		margin = -119.0f;
 		return;
 	}
+	// the host's RC car took the second position for the host's own body (0x40F015): the body stands by the car, inside the car's slots,
+	// and the guest's ground was dropped for the whole drive (the cars and people round a guest away fell or froze)
+	if((from == SITE_CStreaming_Update_LoadCollision_1 || from == SITE_CStreaming_Update_LoadCollision_2) && second
+		&& CWorld::Players[0].m_pRemoteVehicle && (secondAt - pos).MagnitudeSqr() < 50.0f*50.0f && CCoop::OtherPlayerAt(&other)){
+		secondAt = CVector2D(other.x, other.y);
+		margin = 0.0f;
+		loadCol(pos);
+		margin = -119.0f;
+		return;
+	}
 	loadCol(pos);
 }
 
@@ -1498,7 +1701,27 @@ static KnockFn knockOff;
 static void __fastcall
 KnockHook(CVehicle *b, void *, int32 weapon, uint8 dir, CPed *ped, bool back)
 {
-	if(!ped || !CCoop::IsProxy(ped)) knockOff(b, weapon, dir, ped, back);
+	// the avatar is spared: its own game throws its player from its copy of the bike instead
+	if(ped && CCoop::IsProxy(ped)){
+		CCoop::CutEvent(CUT_BIKE_KNOCK_RIDER, weapon, dir | (back ? 0x100 : 0), CPools::GetVehicleRef(b));
+		return;
+	}
+	knockOff(b, weapon, dir, ped, back);
+}
+
+// the other game's bike threw its avatar rider: this game's player rides its copy as pillion, thrown the same way (its fall is
+// its own game's, with the engine's anims and damage)
+void
+GameBikeKnockRider(const CutEv &e)
+{
+	CPed *me = FindPlayerPed();
+	CVehicle *v = me ? me->m_pMyVehicle : nil;
+	if(!me || !v || !v->IsBike() || !me->bInVehicle){
+		printf("[COOP] the other player's bike knocked its rider: I ride no bike, dropped\n");
+		return;
+	}
+	printf("[COOP] the other player's bike knocked its rider: mine falls with it\n");
+	knockOff(v, e.a, (uint8)(e.id & 0xff), me, (e.id & 0x100) != 0);
 }
 // the peds a jack sends out of the car (CVehicle::MakeNonDraggedPedsLeaveVehicle, 0x5B3A30): a host ped's copy leaves when the host's does,
 // the other player's avatar rides on, and so does the player when the jacker is the avatar. Those stay in for the call (bStayInCarOnJack)
@@ -1680,6 +1903,10 @@ ShotHooks(void)
 	patch::End();
 	patch::Begin("fix: one-shot sound leak");
 	createEntity = (EntityFn)patch::Call(0x5F9A25, OneShotEntity);	// call to 0x5F86E0 in cDMAudio::CreateOneShotScriptObject
+	patch::End();
+	patch::Begin("the other player's sounds");
+	blowSound = (BlowSoundFn)patch::Hook(FN_unnamed_5525D0, BlowSoundHook, 6);
+	frontEndSound = (FrontEndSoundFn)patch::Hook(FN_cDMAudio_PlayFrontEndSound, FrontEndSoundHook, 7);
 	patch::End();
 }
 

@@ -58,8 +58,9 @@ static VoidFn replayUpdate;
 static void __cdecl
 ReplayUpdateHook(void)
 {
-	if(CCoop::IsLinked()){
-		if(*(uint8 *)ADDR_CReplay_Mode == 0 && CPad::GetPad(0)->GetFJustDown(0)) printf("[COOP] replay key ignored: linked\n");
+	// a replay already playing when the link came up runs to its end: skipped, it never ended and the game stayed in it
+	if(CCoop::IsLinked() && *(uint8 *)ADDR_CReplay_Mode == 0){
+		if(CPad::GetPad(0)->GetFJustDown(0)) printf("[COOP] replay key ignored: linked\n");
 		return;
 	}
 	replayUpdate();
@@ -83,7 +84,8 @@ GameMenuCoopStart(int mode)
 }
 
 // ---- the CO-OP page of the menu. The main menu and the pause menu get a
-// CO-OP row before Quit, leading to the exe's unused save page 22: HOST, HOST ONLINE, JOIN, DISCONNECT, REPORT BUG, CO-OP: ON/OFF, BACK.
+// CO-OP row before Quit, leading to the exe's unused save page 22: HOST, HOST ONLINE, JOIN, DISCONNECT, REPORT BUG, PLAYER, CO-OP: ON/OFF,
+// FRAME RATE, BACK.
 // The rows lead back to the page itself, and CMenuManager::SwitchToNewScreen (0x4983EF, every row's page change) takes them there:
 // from the main menu a co-op new game (CCoop::MenuStart 1, 2, 3), from the pause menu the running game's F9, F11, F10 (CCoop::MenuKey)
 // and the menu closes. The page's way back is the row it was opened from (main or pause menu). A menu table another mod changed is left alone (logged).
@@ -133,6 +135,10 @@ SwitchScreenHook(void *menu, int, int8 to)
 	if(to == pageCoop && screen == pageCoop && option == 6){	// CO-OP: ON/OFF, the menu stays open (the row's text follows)
 		Log("[COOP] menu: CO-OP > CO-OP %s", CCoop::off ? "ON" : "OFF");
 		CCoop::SetOff(!CCoop::off);
+		return;
+	}
+	if(to == pageCoop && screen == pageCoop && option == 7){	// FRAME RATE: 30 <-> 60, the menu stays open (the row's text follows)
+		CCoop::FpsMenuNext();
 		return;
 	}
 	if(to == pageCoop && screen == pageCoop && option >= 0 && option < 3){
@@ -192,7 +198,7 @@ GameMenuPageHooks(void)
 		strcpy(c.name, "CO_MENU");
 		c.prev = pageNone;
 		c.parent = 2;
-		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "CO_SKIN", "CO_ONOF", "FEDS_TB" };
+		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "CO_SKIN", "CO_ONOF", "CO_FPS", "FEDS_TB" };
 		const int back = ARRAY_SIZE(rows) - 1;
 		for(int i = 0; i < (int)ARRAY_SIZE(rows); i++){
 			c.row[i].action = i < back ? actChange : actBack;
@@ -250,10 +256,11 @@ UserPauseHook(void)
 // controls enabled and a test's pad writes obeyed: the keys' way in is logged), each 5 s and at once (1/s) when keys are down and the
 // pad says nothing
 extern bool coopAudit;
+static uint32 inputAuditLast, inputAuditLastStill;
+
 static void
 InputAudit(void)
 {
-	static uint32 last, lastStill;
 	if(!coopAudit || !CCoop::IsLinked()) return;
 	CPad *pad = CPad::GetPad(0);
 	int down = 0, first = -1;
@@ -263,11 +270,12 @@ InputAudit(void)
 	}
 	bool still = down && !pad->NewState.LeftStickX && !pad->NewState.LeftStickY;
 	uint32 now = GetTickCount();
-	if(!(now - last > 5000 || (still && now - lastStill > 1000))) return;
-	last = now;
-	if(still) lastStill = now;
+	if(!((int32)(now - inputAuditLast) > 5000 || (still && (int32)(now - inputAuditLastStill) > 1000))) return;
+	inputAuditLast = now;
+	if(still) inputAuditLastStill = now;
 	Log("[COOP] input: keys down %d (first %d), stick %d %d, mouse x %.0f, key stick %d %d, replay flag %d, pad one to two %d, controls mask %d, mode %d, menu %d, foreground %d",
-		down, first, pad->NewState.LeftStickX, pad->NewState.LeftStickY, CPad::NewMouseControllerState.x, AsiAt<int16>(pad, 0x6C), AsiAt<int16>(pad, 0x6E), *(uint8 *)0xA10AF3, *(uint8 *)0xA10AE4,
+		down, first, pad->NewState.LeftStickX, pad->NewState.LeftStickY, CPad::NewMouseControllerState.x,
+		AsiAt<int16>(pad, 0x6C), AsiAt<int16>(pad, 0x6E), *(uint8 *)0xA10AF3, *(uint8 *)0xA10AE4,
 		pad->DisablePlayerControls, pad->Mode, (int)MenuActive(), (int)(GetForegroundWindow() != nil));
 	char keys[200] = "";
 	for(int a = 0; a < 12; a++) snprintf(keys + strlen(keys), sizeof(keys) - strlen(keys), " %d/%d", *(int *)(0x9B491C + 0xFF8 + a * 32),

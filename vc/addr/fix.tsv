@@ -175,3 +175,5 @@ data	CRenderer::ms_lodDistScale	0x690220				exe: initialised data 1.2f; the menu
 data	CTheScripts::FailCurrentMission	0xa10ada				exe: written by the FAIL_CURRENT_MISSION case (0x606E49), read and cleared by CTheScripts::Process (0x44FF52), zeroed by CTheScripts::Init
 fn	CSprite2d::Draw (float,float,float,float,float,float,float,float,const CRGBA&)	0x5785d0				sdk=CSprite2d::Draw; one overload: fix.tsv lists every overload of a name it replaces
 data	CRadar::CentreSprite	0x9b6e08				sdk plugin_vc/game_vc/CRadar.cpp:19
+fn	CPed::SetFlee (CEntity*,int)	0x4fb820				sdk plugin_vc/game_vc/CPed.cpp:886
+fn	CPed::SetFlee (const CVector2D&,int)	0x4fba90				sdk plugin_vc/game_vc/CPed.cpp:891

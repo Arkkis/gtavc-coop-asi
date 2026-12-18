@@ -824,6 +824,7 @@ method	CBaseModelInfo::GetRwObject	sdk:GetRwObject()		thunk
 method	CBaseModelInfo::SetColModel	-	void SetColModel(CColModel *, bool = false)	inline.h	exe ABI (the call as the shared files make it); defaults ours
 method	CBaseModelInfo::SetModelName	-	void SetModelName(const char *)	inline.h	HAND
 method	CBike::CBike	sdk:CBike(int,unsignedchar)		thunk	
+method	CBike::Fix	-	void Fix()	thunk	HAND
 method	CBoat::BlowUpCar	-	void BlowUpCar(CEntity *)	thunk	HAND
 method	CBoat::CBoat	sdk:CBoat(int,unsignedchar)		thunk	
 method	CBuilding::ReplaceWithNewModel	sdk:ReplaceWithNewModel(int)		thunk	

@@ -5,15 +5,41 @@
 #include "../core/src/patch.h"
 int CoreDescribePointer(unsigned long addr, char *out);	// core/src/core.cpp
 
-// --- garages: none runs on the guest; the host runs each one for the nearer player (CCoop::GarageBegin around the CGarage::Update
-// call of CGarages::Update's loop), its messages then go to the guest, a respray tells the guest to fix its own copy of its car, a
-// hideout does not store the guest's car (it counts as a mission car while the hideout stores and removes what stands inside)
+// --- garages: none runs on the guest but the camera decision (Pay 'n' Spray); the host runs each one for the nearer player
+// (CCoop::GarageBegin around the CGarage::Update call of CGarages::Update's loop), its messages then go to the guest, a respray
+// tells the guest to fix its own copy of its car, a hideout does not store the guest's car (it counts as a mission car while the
+// hideout stores and removes what stands inside)
 static CGarage *const aGarages = (CGarage *)0x812668;	// CGarages::aGarages, 0xA8 each
 typedef void (__thiscall *GarFn)(void *);
 static GarFn garUpdate, fixCar, fixBike;
+static CGarage *camGarage;	// the garage whose camera the guest last took (logged once a visit)
 static void __fastcall GarageUpd(CGarage *g, void *)
 {
-	if(CCoop::IsGuest()) return;
+	// the exe's garage camera decision is inside CGarage::Update's open case (0x430a8a..0x430b7b, switch on the state), which the
+	// guest skips: its CGarages::Update prologue still clears TheCamera.pToGarageWeAreIn and bCamShouldBeOutisde every frame, so the
+	// camera never came. The exe's own tests on the guest's player and car decide: the player entirely inside by 0.25 (0x6876fc,
+	// IsEntityEntirelyInside3D) or the car within 0.5 of the bounds (0x687690); garage+0x1a clear guards the decision as the exe reads
+	// it, and while the car is not far outside (IsEntityEntirelyOutside by 300.0, 0x687688) the exe also avoids first person
+	if(CCoop::IsGuest()){
+		CPed *me = FindPlayerPed();
+		if(me && g->m_eGarageType == GARAGE_RESPRAY && *((uint8 *)g + 0x1a) == 0){
+			CVehicle *car = FindPlayerVehicle();
+			CVector *carPos = car ? (CVector *)((char *)car + 0x34) : nil;	// CEntity::GetPosition, in the matrix
+			bool inside = carPos && carPos->x >= g->m_fInfX - 0.5f && carPos->x <= g->m_fSupX + 0.5f
+				&& carPos->y >= g->m_fInfY - 0.5f && carPos->y <= g->m_fSupY + 0.5f;
+			if(inside || g->IsEntityEntirelyInside3D(me, 0.25f)){
+				TheCamera.pToGarageWeAreIn = g;
+				CGarages::bCamShouldBeOutisde = true;
+				if(car && !g->IsEntityEntirelyOutside(car, 300.0f))
+					TheCamera.pToGarageWeAreInForHackAvoidFirstPerson = g;
+				if(camGarage != g){
+					camGarage = g;
+					printf("[COOP] garage %d takes the camera\n", (int)(g - aGarages));
+				}
+			}
+		}
+		return;
+	}
 	float *f = (float *)((char *)g + 0x44);	// m_fInfX, m_fSupX, m_fInfY, m_fSupY
 	bool forGuest = CCoop::GarageBegin(g - aGarages, (f[0] + f[1]) / 2.0f, (f[2] + f[3]) / 2.0f);
 	// CGarages::TriggerMessage is in line in CGarage::Update (8 copies): a message it set for the guest is seen in the globals

@@ -126,9 +126,9 @@ typedef CPool<CTreadable> CTreadablePool;
 // CPed 0x50DA60, CVehicle 0x5BAB20, CObject 0x4E4070), and `delete` is the object's own deleting destructor, which runs the exe's
 // destructor and gives the pool slot back. The destructor these headers declare is empty, so nothing runs twice. VC 1.0's entity
 // vtable is Add, Remove, then the deleting destructor (entry 2; III's is entry 0): entry 0 was Add, called with a stray argument,
-// and the guest's join crashed deleting its own cars.
+// and the guest's join crashed deleting its own cars. A full pool gives nil: `noexcept` keeps the callers' nil checks (and skips the constructor).
 #define ASI_POOLED(newAt) \
-	static void *operator new(size_t n) { return AsiFn<void *(__cdecl *)(size_t)>(newAt)(n); } \
+	static void *operator new(size_t n) noexcept { return AsiFn<void *(__cdecl *)(size_t)>(newAt)(n); } \
 	static void operator delete(void *p) { ((*(void (__thiscall ***)(void *, int))p)[2])(p, 1); }
 // the vtable pointer of a class whose base has none (asi-headers.py: MSVC puts it first, CEntity: vtable at 0, CPlaceable at 4)
 struct AsiVptr { void **vtbl; };

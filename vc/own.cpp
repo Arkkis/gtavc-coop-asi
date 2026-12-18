@@ -148,14 +148,14 @@ CMatrix::CMatrix(void) {
 }
 CColPoint::CColPoint(void) {}
 
-// variables the 1.0 exe does not have: no command sets them (FORCE_RAIN and IS_PLAYER_LIFTING_A_PHONE have no case in VC 1.0,
-// the bomb shop time is III's); the fast-time cheat's flag (0xA10AB3) is declared in a shared file, so ours is a variable of its own and
-// the cheat does not carry over
+// variables the 1.0 exe does not have: no command sets them (FORCE_RAIN has no case in VC 1.0, the bomb shop time is III's); the fast-time
+// cheat's flag (0xA10AB3) is declared in a shared file, so ours is a variable of its own and the cheat does not carry over. The phone message
+// flag is the exe's: the co-op mission guard asks it during a payphone call
 bool gbFastTime;
-static bool ownForceRain, ownPhoneMessage;
+static bool ownForceRain;
 static int32 ownBombTime;
 bool &CWeather::bScriptsForceRain = ownForceRain;
-bool &CPhoneInfo::bDisplayingPhoneMessage = ownPhoneMessage;
+bool &CPhoneInfo::bDisplayingPhoneMessage = *(bool *)ADDR_bDisplayingPhoneMessage;
 int32 &CStats::BestTimeBombDefusal = ownBombTime;
 
 // streaming: an animation block is a streamed file after the models, texture and collision slots (7916 in VC); island LODs

@@ -84,7 +84,8 @@ static const Cmd cmds[] = {	// the handlers with a co-op line (their argument co
 	{OP_DRAW_SPRITE, 9},
 	{OP_DRAW_RECT, 8},
 	{OP_LOAD_SPRITE, 1, 2},
-	{OP_LOAD_TEXTURE_DICTIONARY, 0, 1}, {OP_REMOVE_TEXTURE_DICTIONARY, 0}, {OP_PLAY_MISSION_PASSED_TUNE, 1}, {OP_SET_CAR_WATERTIGHT, 2},
+	{OP_LOAD_TEXTURE_DICTIONARY, 0, 1}, {OP_REMOVE_TEXTURE_DICTIONARY, 0}, {OP_PLAY_MISSION_PASSED_TUNE, 1}, {OP_SET_CAR_WATERTIGHT, 2}, {OP_SET_CAR_STATUS, 2},
+	{OP_SET_CAR_HEADING, 2}, {OP_SET_CAR_COORDINATES, 4},
 	{OP_ADD_MOVING_PARTICLE_EFFECT, 12}, {OP_DRAW_SPHERE, 4}, {OP_POLICE_RADIO_MESSAGE, 3}, {OP_SET_CAR_STRONG, 2}, {OP_SWITCH_RUBBISH, 1},
 	{OP_REMOVE_ALL_PLAYER_WEAPONS, 1}, {OP_SET_EVERYONE_IGNORE_PLAYER, 2}, {OP_IS_COLLISION_IN_MEMORY, 1}, {OP_SET_WANTED_MULTIPLIER, 1},
 	{OP_SET_CAMERA_IN_FRONT_OF_PLAYER, 0},
@@ -146,11 +147,13 @@ static const Cmd cmds[] = {	// the handlers with a co-op line (their argument co
 		{OP_IS_POINT_ON_SCREEN,
 	4}, {OP_IS_PLAYER_IN_CAR, 2}, {OP_IS_PLAYER_PRESSING_HORN, 1}, {OP_HAS_CHAR_SPOTTED_PLAYER, 2}, {OP_IS_BUTTON_PRESSED, 2},
 		{OP_ALTER_WANTED_LEVEL, 2},
-	{OP_ALTER_WANTED_LEVEL_NO_DROP, 2}, {OP_CLEAR_WANTED_LEVEL, 1}, {OP_TERMINATE_THIS_SCRIPT, 0}, {OP_CREATE_CHAR_INSIDE_CAR, 3},
+	{OP_ALTER_WANTED_LEVEL_NO_DROP, 2}, {OP_IS_WANTED_LEVEL_GREATER, 2},
+	{OP_CLEAR_WANTED_LEVEL, 1}, {OP_TERMINATE_THIS_SCRIPT, 0}, {OP_CREATE_CHAR_INSIDE_CAR, 3},
 	{OP_WARP_PLAYER_FROM_CAR_TO_COORD, 4},
 	{OP_CREATE_CAR, 4},
 	{OP_STORE_CAR_CHAR_IS_IN, 1},
 	{OP_STORE_CAR_PLAYER_IS_IN, 1, 2},
+	{OP_IS_PLAYER_WEARING, 1, 2},
 	{OP_IS_CHAR_IN_CAR, 2},
 	{OP_IS_CHAR_IN_ANY_CAR, 1},
 	{OP_IS_CAR_DEAD, 1},
@@ -260,6 +263,13 @@ HoldupNote(CRunningScript *s, int32 clerk, bool host, bool guest)
 static uint8
 HoldupRobbers(CRunningScript *s)
 {
+	// the ambient bank vault (AMBBANK: LOCATE_PLAYER_ANY_MEANS_3D in a 4 m box, then 4 stars): whoever stands in it, not both players
+	if(memcmp(s->m_abScriptName, "AMBBANK", 8) == 0){
+		const CVector vault(-926.81f, -327.838f, 13.3894f);
+		CPed *hp = CCoop::RealHostPed(), *g = CCoop::GuestStandIn();
+		uint8 in = (hp && (hp->GetPosition() - vault).Magnitude() < 8.0f ? 1 : 0) | (g && (g->GetPosition() - vault).Magnitude() < 8.0f ? 2 : 0);
+		return in ? in : 3;	// neither found there: as before
+	}
 	Holdup *h = s->m_bIsMissionScript ? nil : HoldupOf(s, false);
 	return h ? h->robbers : 0;
 }
@@ -275,7 +285,7 @@ GameCompareFilter(bool raw)
 	cmpRaw = raw;
 	switch(cmpOp){
 	case OP_IS_BUTTON_PRESSED:
-		if(P[0] == 0 && P[1] == 16 && CCoop::GuestCross()) raw = true;
+		if(P[0] == 0 && P[1] == 16 && CCoop::GuestCrossPressed()) raw = true;
 		if(P[0] == 0 && (CCoop::GuestShopping() || CCoop::guestButtons)) raw = CCoop::GuestButton(P[1]);
 		else if(P[0] == 0 && (P[1] == 19 || P[1] == 14)) raw = CCoop::MissionKey(s, raw);
 		if(P[0] == 0 && P[1] == 4) raw = GameCellKey(s, raw);
@@ -452,9 +462,28 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 	bool keyPut = false;
 	bool seatHeld = false;
 	CVehicle *seatCar = nil;
+	CVector carFrom;
 	int8 own;
 	if(Confiscation(s, op, P, ip, run, &own)) return own;
+	// SECURI's golf entrance camera shares one global across both players and would put each in the other's cam; GolfSecurityCam runs it per player
+	if(CCoop::IsHostLinked() && _strnicmp(s->m_abScriptName, "securi", 8) == 0
+		&& (op == OP_SET_FIXED_CAMERA_POSITION || op == OP_POINT_CAMERA_AT_POINT || op == OP_RESTORE_CAMERA_JUMPCUT
+		|| op == OP_SET_CAMERA_IN_FRONT_OF_PLAYER || op == OP_SWITCH_SECURITY_CAMERA)){
+		s->m_nIp = ip;
+		return 0;
+	}
 	switch(op){	// before the handler
+	// the copy of the guest's car stays the player's
+	case OP_SET_CAR_STATUS: {
+		CVehicle *v = CPools::GetVehiclePool()->GetAt(P[0]);
+		if(v && CCoop::ScriptCarStatus(v, P[1])) skip = true;
+		break;
+	}
+	case OP_SET_CAR_COORDINATES: {
+		CVehicle *v = CPools::GetVehiclePool()->GetAt(P[0]);
+		if(v) carFrom = v->GetPosition();
+		break;
+	}
 	case OP_SET_PLAYER_COORDINATES: {
 		CVector pos = Ground(P + 1);
 		if(!CCoop::GuestScript()){
@@ -498,7 +527,9 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 			s->m_nIp = ip;
 			return 0;
 		}
-		if(!(hostSide = CCoop::HostSideCommand() || CCoop::ClothesFor(s) == 1)) CCoop::scriptHoldsPlayer = P[1] == 0;
+		// the doors' script's hold is the walking player's own: not sent as a cut, the other player plays on (its hold locked the
+		// guest's controls while the host walked an interior door)
+		if(!(hostSide = CCoop::HostSideCommand() || CCoop::ClothesFor(s) == 1 || CCoop::DoorScript())) CCoop::scriptHoldsPlayer = P[1] == 0;
 		break;
 	case OP_DO_FADE:
 		if(CCoop::GuestOwnsCamera()){
@@ -615,6 +646,25 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		}
 		break;
 	}
+	case OP_IS_PLAYER_WEARING: {	// a skin's model name is no outfit's: the outfit the script dressed the player in is asked instead
+		int wears = P[0] == 0 ? CCoop::SkinWornIn(name) : -1;
+		if(wears < 0) break;
+		cmpScript = nil;
+		*((bool *)s + 0x82) = neg;
+		(s->*AsiFn<void (CRunningScript::*)(bool)>(FN_CRunningScript_UpdateCompareFlag))(wears != 0);
+		s->m_nIp = ip;
+		return 0;
+	}
+	case OP_IS_WANTED_LEVEL_GREATER:	// the stars of the player the script's last check named (the guest's too), as III asks them
+		if(P[0] == 0 && CWorld::Players[0].m_pPed){
+			bool greater = CCoop::ScriptWantedLevel(s, CWorld::Players[0].m_pPed->m_pWanted->GetWantedLevel()) > P[1];
+			cmpScript = nil;
+			*((bool *)s + 0x82) = neg;
+			(s->*AsiFn<void (CRunningScript::*)(bool)>(FN_CRunningScript_UpdateCompareFlag))(greater);
+			s->m_nIp = ip;
+			return 0;
+		}
+		break;
 	case OP_SET_CHAR_OBJ_LEAVE_CAR: {
 		CPed *p = PedAt(P[0]);
 		CVehicle *v = VehAt(P[1]);
@@ -699,10 +749,12 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		if(CWeather::bScriptsForceRain != (P[0] != 0)) CCoop::CutEvent(CUT_FORCE_RAIN, P[0] != 0);
 		break;
 	case OP_SWITCH_SECURITY_CAMERA:
-		if(CSpecialFX::bVideoCam != (P[0] != 0)) CCoop::CutEvent(CUT_CAMERA_OVERLAY, 0, P[0] != 0);
+		if(CCoop::GuestOwnsCamera()) skip = true;
+		if(skip || CSpecialFX::bVideoCam != (P[0] != 0)) CCoop::CutEvent(CUT_CAMERA_OVERLAY, 0, P[0] != 0);
 		break;
 	case OP_SWITCH_LIFT_CAMERA:
-		if(CSpecialFX::bLiftCam != (P[0] != 0)) CCoop::CutEvent(CUT_CAMERA_OVERLAY, 1, P[0] != 0);
+		if(CCoop::GuestOwnsCamera()) skip = true;
+		if(skip || CSpecialFX::bLiftCam != (P[0] != 0)) CCoop::CutEvent(CUT_CAMERA_OVERLAY, 1, P[0] != 0);
 		break;
 	case OP_SET_PLAYER_IS_IN_STADIUM:
 		if(CTheScripts::bPlayerIsInTheStatium != (P[0] != 0)) CCoop::CutEvent(CUT_IN_STADIUM, P[0] != 0);
@@ -745,6 +797,17 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 	if(swapIdx >= 0) CWorld::Players[swapIdx].m_pPed = swapped;
 	cutModel = -1;
 	switch(op){	// after it
+	// the guest's own car too (CCoop::ScriptPosedCar)
+	case OP_SET_CAR_HEADING: {
+		CVehicle *v = CPools::GetVehiclePool()->GetAt(P[0]);
+		if(v) CCoop::ScriptPosedCar(v, false, v->GetPosition());
+		break;
+	}
+	case OP_SET_CAR_COORDINATES: {
+		CVehicle *v = CPools::GetVehiclePool()->GetAt(P[0]);
+		if(v) CCoop::ScriptPosedCar(v, true, carFrom);
+		break;
+	}
 	case OP_OVERRIDE_NEXT_RESTART: {
 		CVector pos = Ground(P), h(F(3), 0.0f, 0.0f);
 		CCoop::CutEvent(CUT_OVERRIDE_RESTART, 0, 0, 0, &pos, nil, &h);
@@ -817,8 +880,9 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 	case OP_CLEAR_MISSION_AUDIO:
 		CCoop::CutEvent(CUT_CLEAR_MISSION_AUDIO, P[0] - 1);
 		break;
-	case OP_MAKE_PLAYER_SAFE_FOR_CUTSCENE:
+	case OP_MAKE_PLAYER_SAFE_FOR_CUTSCENE:	// a contact's start is both players' scene (its fade, widescreen), and no other start meanwhile
 		CCoop::CutEvent(CUT_SAFE_FOR_CUTSCENE);
+		CCoop::MissionStartCommitted(s);
 		break;
 	case OP_SET_DRUNK_INPUT_DELAY:
 		if(P[0] == 0) CCoop::CutEvent(CUT_DRUNK_INPUT_DELAY, P[1]);
@@ -975,11 +1039,18 @@ static void __cdecl IndHook(uint32 id, uint8 type, void *tex, CVector *pos, floa
 // CRunningScript::DoDeatharrestCheck (0x460D00): the guest wasted or busted fails the mission too (co-op has it in the function; the script is in
 // ebx at its first IsRestartingAfterDeath call, 0x460D40)
 static uintptr_t deadOrig;
+// A failed check pops the mission's gosub return: a mission launched while the guest is still wasted or busted has none yet on its first frame, and
+// the pop would underflow the stack (a garbage IP). It fails at its next check, from inside its gosub.
+static bool __cdecl
+GuestFailsHere(CRunningScript *s)
+{
+	return s->m_nStackPointer != 0 && GuestFailsMission(s);
+}
 static __declspec(naked) void DeadStub(void) { __asm { call dword ptr [deadOrig]
 	test al, al
 	jnz done
 	push ebx
-	call GuestFailsMission
+	call GuestFailsHere
 	add esp, 4
 done:	ret } }
 
@@ -1048,6 +1119,11 @@ TextGetHook(void *text, void *, const char *key)
 		static wchar onOff[16];	// style-ok: function-static, the game keeps the returned text
 		AsciiToUnicode(CCoop::off ? "CO-OP: OFF" : "CO-OP: ON", onOff);
 		return onOff;
+	}
+	if(key && !strcmp(key, "CO_FPS")){	// and the FRAME RATE row its rate
+		static wchar fps[24];	// style-ok: function-static, the game keeps the returned text
+		AsciiToUnicode(CCoop::FpsMenuText(), fps);
+		return fps;
 	}
 	const unsigned short *m = key && !strcmp(key, "CO_SKIN") ? CCoop::SkinMenuText() : CoreMenuText(key);
 	return m ? (wchar *)m : CoopHalfText(key, textGet(text, key));

@@ -3,6 +3,8 @@
 #include "coop.h"
 #include "../core/src/patch.h"
 #include "../core/src/game.h"
+#include "coop_plugins.h"	// PluginRole
+#include <string.h>
 
 void GameReadKeys(void);	// ui.cpp
 // CCoop::Init ran: the first start's call is here, a restart's after CStats::Init in CGame::Initialise or ReInitGameObjectVariables
@@ -16,6 +18,14 @@ GameCoopBefore(void)
 		GameReadKeys();
 		printf("[COOP] pools: %d peds, %d vehicles, %d objects\n",
 			CPools::GetPedPool()->GetSize(), CPools::GetVehiclePool()->GetSize(), CPools::GetObjectPool()->GetSize());
+	}
+	// a co-op session runs on with its window in the background (core.cpp FocusKeep); what the player types meanwhile is for another
+	// program, and a key held when the focus went would never be let go here
+	CoreKeepRunning(PluginRole() != COOP_ROLE_NONE);
+	if(CoreInBackground()){
+		memset(&CPad::NewKeyState, 0, sizeof(CPad::NewKeyState));
+		memset(&CPad::NewMouseControllerState, 0, sizeof(CPad::NewMouseControllerState));
+		memset(&CPad::GetPad(0)->NewState, 0, sizeof(CPad::GetPad(0)->NewState));
 	}
 	CCoop::MissionPassedWatch();
 	CCoop::Process();
