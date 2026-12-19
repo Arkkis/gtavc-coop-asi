@@ -153,6 +153,24 @@ RunParamedicCommand(CRunningScript *s, const CommandStart &at, int32 cmd)
 		if(ret >= 0 && ret % PARA_STEP == 0 && ret / PARA_STEP < PARA_PATIENTS) p = ret / PARA_STEP;
 	}
 	ParaSeeCars();
+	// two patients on level 1 while linked (main.scm makes level N's N patients from 774, $6744 the count, $6743 the ones made, $6756 the
+	// level): each player has one to carry from the start. Level 1 then needs both; level 2 is back to two ($6744 went 2 -> 3 at the
+	// level's end), so the twelve patient slots still last the twelve levels. The reward (level squared x 50) is the level's
+	if(off == 774 && CoopScriptVar(6743) == 0){
+		int32 &count = CoopScriptVar(6744), level = CoopScriptVar(6756);
+		static bool raised;	// this job's level 1 got its second patient here: only then is level 2's count put back (not in single player)
+		if(level == 1 && count == 1){	// a new job's first level, as main.scm made it
+			raised = CCoop::IsHostLinked();
+			if(raised){
+				count = 2;
+				printf("[COOP] ambulance: level 1 has two patients (linked)\n");	// always on
+			}
+		}else if(raised && level >= 2 && count == level + 1){
+			raised = false;
+			count = level;
+			printf("[COOP] ambulance: level %d back to %d patients\n", level, level);	// always on
+		}
+	}
 	int who = owner;
 	if(p >= 0){
 		if(off == PARA_SUB && CoopScriptVar(PARA_STATE) <= 1) para.carrier[p] = 0;	// waiting or done: anyone's again
@@ -190,12 +208,21 @@ GameSideCarrier(void)
 
 // ---------------------------------------------------------------- odd jobs (79-96) with two players
 static void VrBegin(int n);
+static bool pizzaTwo;	// Pizza: level 1 was made two customers (PizzaCommand)
 static bool vrStory;	// the armed script is a story mission with a race in it (BIKE1, BANKJO3): only the race runs its own way
 // (a job's start: no pass of the last one left open)
 bool
 GameOddJob(int n)
 {
 	host.game.ojPass = 0;
+	pizzaTwo = false;
+	// Cone Crazy (CARPRK1) clears nothing: the main script's car park code filled the roof ($5028) for the guest up there (its area
+	// checks pass for either player), so its parked cars stand in the course. The script's own roof box; $5028 stays set, or the
+	// roof is filled again. A seated guest's car is kept (its avatar is a mission char)
+	if(n == 91 && CCoop::IsHostLinked()){
+		CWorld::ClearCarsFromArea(104.5f, -1236.6f, 29.9f, 158.3f, -1142.1f, 36.8f);
+		printf("[COOP] Cone Crazy: the car park roof's parked cars cleared (linked: the guest's presence filled it)\n");	// always on
+	}
 	VrBegin(n);
 	vrStory = n == 23 || n == 53;
 	return (n >= 79 && n <= 96) || vrStory;
@@ -301,6 +328,21 @@ PizzaCommand(CRunningScript *s, const CommandStart &at, int8 *r)
 {
 	int ip = at.ip - SIZE_MAIN_SCRIPT;
 	int32 *scooter = CTheScripts::GetPointerToScriptVariable(7965*4), *thrown = CTheScripts::GetPointerToScriptVariable(8009*4);
+	// two customers on level 1 while linked (the level's customers are made from 1355: $7994 the count, which is also the level, $7995
+	// the ones made): each player has one to deliver to from the start. Level 2 is back to two ($7994 went 2 -> 3 at the level's end),
+	// so the job still ends after level 10's ten
+	if(ip == 1355 && *CTheScripts::GetPointerToScriptVariable(7995*4) == 0){
+		int32 &count = *CTheScripts::GetPointerToScriptVariable(7994*4);
+		if(count == 1 && CCoop::IsHostLinked()){
+			count = 2;
+			pizzaTwo = true;
+			printf("[COOP] pizza: level 1 has two customers (linked)\n");	// always on
+		}else if(pizzaTwo && count == 3){
+			count = 2;
+			pizzaTwo = false;
+			printf("[COOP] pizza: level 2 back to two customers\n");	// always on
+		}
+	}
 	if(host.game.ojPass == 0){
 		if(ip != 6055) return false;
 		OddJobPassBegin(1, scooter, DrivesModel(false, MI_PIZZABOY));

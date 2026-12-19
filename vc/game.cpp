@@ -45,6 +45,7 @@ void GameCoreEngineHooks(void);
 void GameStartupEngineHooks(void);
 void GameOptionalEngineHooks(void);
 void GameUiHooks(void);	// ui.cpp
+void GameMouseSmoothHook(void);	// mouse.cpp
 void GameNoSoundHook(void);	// hooks.cpp, test only
 
 // test only (COOP_NOMOUSE): CPad::UpdateMouse skipped, the desktop's pointer never turns the camera
@@ -86,6 +87,10 @@ FrontendIdleHook(void)
 {
 	frontendIdle();
 	CoreMenuFrame();
+	{
+		void GameSettingsMenuFrame(void);	// ui.cpp: the SETTINGS page's key capture
+		GameSettingsMenuFrame();
+	}
 }
 
 void GameBeatHooks(void);	// coopframe.cpp
@@ -118,6 +123,7 @@ GameHooks(int build)
 	patch::Pointer(SITE_CPools_Initialise_entryInfoNodes_count, 3200, (const void *)6400);
 	patch::End();
 	GameNoSoundHook();
+	GameMouseSmoothHook();
 	// CPad::UpdatePads: call CPad::UpdateMouse
 	if(TestEnv("COOP_NOMOUSE")){
 		patch::Begin("test: no mouse");

@@ -133,6 +133,16 @@ ClearForRestartHook(void)
 	CCoop::BeforeRestart();
 	clearForRestart();
 }
+// --- a quit (CGame::ShutDown, before CWorld::ShutDown): that deletes only what is in the world and the pools are freed without
+// destructors, so the stand-in's clump was left to RwEngineStop, which freed its skin after the skin plugin had closed (host crash on
+// quit, RwFreeListFree reading a nil list)
+static VoidFn shutDownWorld;
+static void __cdecl
+ShutDownWorldHook(void)
+{
+	CCoop::BeforeRestart();
+	shutDownWorld();
+}
 
 // --- run over (CPed::KillPedWithCar's top): a copy of a host ped is run over on the host (the guest's car sends the hit), a ped the
 // guest owns falls here
@@ -456,7 +466,19 @@ static void __cdecl SetBigHook(wchar *s, int style)
 {
 	tMessage &m = CMessages::BIGMessages[style & 0xFFFF].m_Stack[0];
 	// the guest's text (its stunt, its side mission): sent, not shown here
-	if(!CCoop::IsGuest() && m.m_pText && m.m_nCoopFor == 2) s[0] = 0;
+	bool blanked = !CCoop::IsGuest() && m.m_pText && m.m_nCoopFor == 2;
+	if(blanked) s[0] = 0;
+	// style 2 (a place's name, a mission title): the exe takes no new text, not even the empty one that ends it, while the
+	// shown one is in use, so a name that replaced another before the HUD took it stayed on screen for good (a door
+	// left within 3 s: VCPD HQ under Washington Beach). A text other than the shown one frees the style first.
+	// Only the exe's own texts free it: a new text over the shown one, or the empty one once the stack is empty. A guest's text blanked
+	// here is neither (the host's own name or title on screen stays).
+	if((style & 0xFFFF) == 2 && !blanked){
+		wchar *shown = CHud::m_BigMessage[2];
+		int i = 0;
+		while(i < 127 && s[i] && s[i] == shown[i]) i++;
+		if(s[i] != shown[i]) ((float *)ADDR_CHud_BigMessageInUse)[2] = 0.0f;
+	}
 	setBig(s, style);
 }
 static void __cdecl SetMsgHook(wchar *s)
@@ -933,8 +955,9 @@ static void __fastcall CamProcHook(CCam *c, void *)
 		pcOn = false;
 		return;
 	}
+	int side = GameSeatSide();
 	if(!pcOn){
-		pcRel = 0.0f;
+		pcRel = side*HALFPI;	// a car passenger looks out of its window
 		pcPitch = 0.15f;
 		printf("[COOP] pillion camera on: the mouse turns it\n");
 	}
@@ -945,7 +968,10 @@ static void __fastcall CamProcHook(CCam *c, void *)
 	// no aim behind the rider (PILLION_ARC, 135 degrees each side, shot at the edge beyond): the camera stops where the crosshair,
 	// a little right of the middle, reaches that edge
 	float chair = DEGTORAD((COOP_PILLION_CHAIR_X - 0.5f)*1.8f*0.5f*c->FOV*CDraw::GetAspectRatio());
-	pcRel = Clamp(pcRel - m.x*k, DEGTORAD(-130.0f) + chair, DEGTORAD(130.0f) + chair);
+	// a car window's arc (20 to 160 degrees off the nose on its side, SeatArc) likewise
+	if(side > 0) pcRel = Clamp(pcRel - m.x*k, DEGTORAD(25.0f) + chair, DEGTORAD(155.0f) + chair);
+	else if(side < 0) pcRel = Clamp(pcRel - m.x*k, DEGTORAD(-155.0f) + chair, DEGTORAD(-25.0f) + chair);
+	else pcRel = Clamp(pcRel - m.x*k, DEGTORAD(-130.0f) + chair, DEGTORAD(130.0f) + chair);
 	float pcYaw = v->GetForward().Heading() + pcRel;
 	pcPitch = Clamp(pcPitch - my*k, -0.35f, 0.9f);	// down positive: the mouse up looks up
 	CVector front(-Sin(pcYaw)*Cos(pcPitch), Cos(pcYaw)*Cos(pcPitch), -Sin(pcPitch));
@@ -970,8 +996,9 @@ static void __fastcall CamProcHook(CCam *c, void *)
 static void PillionCrosshair(void)
 {
 	if(!GamePillionAiming()) return;
+	// drawn still at the aim's spot, not at the barrel's hit (the bike's bounce and the pose's sway move that): the shots go there while
+	// the barrel is near it (GamePillionShotTarget). The audit below logs where the barrel hits
 	float cx = SCREEN_WIDTH*COOP_PILLION_CHAIR_X, cy = SCREEN_HEIGHT*COOP_PILLION_CHAIR_Y;
-	// drawn where the gun hits: along its barrel (PillionShotTarget, what the shots follow) to the first wall or car, on screen
 	CPed *me = FindPlayerPed();
 	CVector from = me->GetPosition() + CVector(0.0f, 0.0f, 0.5f), to;
 	if(GamePillionShotTarget(me, from, to, 60.0f)){
@@ -996,11 +1023,6 @@ static void PillionCrosshair(void)
 					fo.x/SCREEN_WIDTH, fo.y/SCREEN_HEIGHT, c.FOV, CDraw::GetAspectRatio(), (int)SCREEN_WIDTH, (int)SCREEN_HEIGHT);
 				said = now; printf("[COOP] pillion crosshair at %.2f %.2f of the screen (the aim's spot %.2f %.2f), %.0f m\n",
 					out.x/SCREEN_WIDTH, out.y/SCREEN_HEIGHT, COOP_PILLION_CHAIR_X, COOP_PILLION_CHAIR_Y, (to - from).Magnitude()); }
-			// a gun still swinging round leaves it in place
-			if(Abs(out.x - cx) < SCREEN_WIDTH*0.1f && Abs(out.y - cy) < SCREEN_HEIGHT*0.1f){
-				cx = out.x;
-				cy = out.y;
-			}
 		}
 	}
 	float hx = SCREEN_SCALE_X(32.0f*0.4f), hy = SCREEN_SCALE_Y(32.0f*0.4f);
@@ -1225,7 +1247,43 @@ static void __cdecl ClearExcitingHook(const CVector &at, float r, uint8 b)
 			keep->VehicleCreatedBy = 2;
 		}
 	}
+	// The host's wasted/busted restart clears the whole world (CGameLogic::Update: radius 4000 around the host): linked, the guest still
+	// stands in it and saw every ped and car near it vanish. What is within the mirror range of the guest stays (made mission entities for
+	// the call, as the guest's car above); a script's CLEAR_AREA (a small radius) clears as before
+	static CPed *peds[256];
+	static CVehicle *cars[256];
+	static uint8 pedWas[256], carWas[256];
+	int np = 0, nc = 0;
+	if(CCoop::IsHostLinked() && r >= 1000.0f){
+		CPedPool *pp = CPools::GetPedPool();
+		for(int i = pp->GetSize() - 1; i >= 0 && np < 256; i--){
+			CPed *p = pp->GetSlot(i);
+			if(p && p->CharCreatedBy != 2 && CCoop::GuestNear(p->GetPosition(), 160.0f)){
+				pedWas[np] = p->CharCreatedBy;
+				p->CharCreatedBy = 2;
+				peds[np++] = p;
+			}
+		}
+		CVehiclePool *vp = CPools::GetVehiclePool();
+		for(int i = vp->GetSize() - 1; i >= 0 && nc < 256; i--){
+			CVehicle *v = vp->GetSlot(i);
+			if(v && v->VehicleCreatedBy != 2 && CCoop::GuestNear(v->GetPosition(), 160.0f)){
+				carWas[nc] = v->VehicleCreatedBy;
+				v->VehicleCreatedBy = 2;
+				cars[nc++] = v;
+			}
+		}
+		printf("[COOP] restart clear: %d peds and %d cars near the guest kept\n", np, nc);	// always on
+	}
 	clearExciting(at, r, b);
+	while(np){
+		np--;
+		peds[np]->CharCreatedBy = pedWas[np];
+	}
+	while(nc){
+		nc--;
+		cars[nc]->VehicleCreatedBy = carWas[nc];
+	}
 	if(keep) keep->VehicleCreatedBy = was;
 }
 typedef void (__thiscall *DamageFn)(CVehicle *, float, uint32);
@@ -1698,8 +1756,8 @@ GameSyncFrame(void)
 		if(!v) continue;
 		float &rotor = *(float *)((char *)v + 0x4F4);	// CAutomobile::m_aWheelSpeed[1]
 		// a host heli with a pilot (a script's, the AI's, or the remote player's) keeps its blades turning
-		if(CCoop::IsLinked() && v->pDriver && v->IsRealHeli() && !CCoop::LocalPlayerDrives(v) && v->bEngineOn
-			&& (CCoop::IsMirror(v) || v->GetStatus() != STATUS_PLAYER)){
+		// (the other player's heli is STATUS_PLAYER here and on the host no mirror: its own driver test, LocalPlayerDrives, is enough)
+		if(CCoop::IsLinked() && v->pDriver && v->IsRealHeli() && !CCoop::LocalPlayerDrives(v) && v->bEngineOn){
 			static uint32 rotorSaid;
 			if(CoopEveryAt(NowMs(), rotorSaid, 2000)){
 				printf("[COOP] heli %d (model %d) with a pilot keeps its rotor turning\n",
@@ -1905,6 +1963,7 @@ GuestCreditHooks(void)
 	// call to CWorld::ClearForRestart in CGame::ShutDownForRestart (0x4A47B0)+0x53
 	patch::Begin("the stand-in at a restart");
 	clearForRestart = (VoidFn)patch::Call(SITE_ClearForRestartHook_call, ClearForRestartHook);
+	shutDownWorld = (VoidFn)patch::Call(SITE_ShutDownWorldHook_call, ShutDownWorldHook);
 	patch::End();
 }
 
@@ -2183,6 +2242,25 @@ SharedSightHooks(void)
 // --- the other player's vehicle motor audio: cAudioManager::ProcessVehicle (0x5F5170) shifts gears from speed and restores grounded wheel
 // contact on remote cars/bikes; ProcessPlayersVehicleEngine (0x5F0EA0) uses CReplay::Mode = 1 (the vehicle's own m_fGasPedal/m_fBrakePedal
 // instead of pad 0); ProcessHeli (0x5F3DB0) and ProcessBoatEngine (0x5EE210) do the same when FindPlayerVehicle returns null for them
+// --- a gear out of range (CVehicle+0x208 m_nCurrentGear; cTransmission m_nNumberOfGears at +0x4A of the transmission, tHandlingData+0x34):
+// cTransmission::CalculateDriveAcceleration (0x5B2E20) shifts and recurses until the gear's speeds fit, and past the gear table that
+// never happens (a stack overflow). Gear 0 is reverse, 1..nNumberOfGears forward
+void
+GameGearGuard(CVehicle *v)
+{
+	if(!v || !v->m_pHandlingData || (!v->IsCar() && !v->IsBike())) return;
+	uint8 *gear = (uint8 *)v + 0x208, top = *((uint8 *)v->m_pHandlingData + 0x34 + 0x4A);
+	if(top > 5) top = 5;	// the table holds 6 gears
+	if(*gear <= top) return;
+	static std::unordered_map<int, bool> logged;
+	int ref = CPools::GetVehicleRef(v);
+	if(!logged[ref]){
+		logged[ref] = true;
+		printf("[COOP] car %d: gear %d out of range (max %d), set to %d\n", ref, (int)*gear, (int)top, (int)top);
+	}
+	*gear = top;
+}
+
 typedef void (__thiscall *ProcVehFn)(void *, CVehicle *);
 typedef void (__thiscall *ProcPlayerEngFn)(void *, void *, CVehicle *);
 typedef CVehicle *(__cdecl *FindPlayerVehFn)(void);
@@ -2199,9 +2277,14 @@ ProcVehHook(void *mgr, void *, CVehicle *v)
 		return;
 	}
 	if(v->m_pHandlingData){
+		// the exe's CalculateGearForSimpleCar (0x5B2DC0) has no top: past the top gear's shift-up speed it shifts up every frame (the
+		// guest's Pizza Boy reached gear 8 on the host, and the host's CalculateDriveAcceleration then recursed until the stack ran out)
 		float fwd = DotProduct(v->m_vecMoveSpeed, v->GetForward());
+		GameGearGuard(v);
 		((void (__thiscall *)(void *, float, uint8 *))FN_cTransmission_CalculateGearForSimpleCar)(
 			(char *)v->m_pHandlingData + 0x34, fwd, (uint8 *)v + 0x208);
+		uint8 *gear = (uint8 *)v + 0x208, top = *((uint8 *)v->m_pHandlingData + 0x34 + 0x4A);
+		if(*gear > top) *gear = top;
 	}
 	uint8 *wheels = (uint8 *)v + (isBike ? 0x4DC : 0x5C4);
 	if(Abs(v->m_vecMoveSpeed.z) < 0.15f && wheels[1] == 0){

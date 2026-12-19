@@ -13,9 +13,9 @@
 // the wire's protocol (docs/WIRE.md in the core): raised by hand when the fixed layout (the WIRE regions) or a rule both sides must
 // share changes; COOP_PROTOCOL_MIN the oldest this build still speaks; COOP_PROTOCOL_WIRE the layout's hash at this protocol (the build
 // refuses to compile when the WIRE regions no longer hash to it)
-#define COOP_PROTOCOL 84
-#define COOP_PROTOCOL_MIN 84
-#define COOP_PROTOCOL_WIRE 0x665789bdu
+#define COOP_PROTOCOL 88
+#define COOP_PROTOCOL_MIN 88
+#define COOP_PROTOCOL_WIRE 0x1093d1e2u
 
 // WIRE BEGIN (hashed into COOP_WIRE_HASH, see coop_internal.h)
 // the misc packet carries this many script radar blips (III's NUMRADARBLIPS; VC's 75 do not fit one unfragmented packet and go as three
@@ -314,7 +314,12 @@ CoopGait(int ms)
 #define COOP_OBJ_CAR_CASES case OBJECTIVE_LEAVE_CAR: case OBJECTIVE_LEAVE_CAR_AND_DIE: case OBJECTIVE_FLEE_CAR: \
 	case OBJECTIVE_ENTER_CAR_AS_PASSENGER: case OBJECTIVE_ENTER_CAR_AS_DRIVER: case OBJECTIVE_DESTROY_CAR: case OBJECTIVE_SOLICIT_VEHICLE: \
 	case OBJECTIVE_BUY_ICE_CREAM:
+// and those it takes a point or nothing for that need no target, route or attractor of the other side's (a random ped's: wait, flee till safe,
+// guard a spot, wait in its car (then get out), go/run/sprint to an area, steal any car, wander): any other is dropped
+#define COOP_OBJ_PLAIN_CASES case OBJECTIVE_WAIT_ON_FOOT: case 3: case 4: case 6: case 7: case 23: case OBJECTIVE_GOTO_AREA_ON_FOOT: case 25: \
+	case 35: case 47: case 49:
 #define COOP_WAITSTATE_LAST WAITSTATE_PLAYANIM_HANDSUP_SIMPLE
+#define COOP_EVENT_LAST 22	// the last event type CPed::InvestigateEvent's switch knows (0x526e65: event-6 <= 16)
 #define COOP_GARAGE_MINX(g) ((g).m_fInfX)	// a garage's bounding box
 // the avatar's ped model id: free in VC's ide files (89 is CLa, KENT_1's guards: the guest deleted them as avatars): usually;
 // ClaimAvatarModel
@@ -391,6 +396,11 @@ extern uint32 coopScriptAreaMs;	// when a script's SET_AREA_VISIBLE last changed
 #define COOP_ANIM_WALK ANIM_STD_WALK
 #define COOP_ANIMGRP_PLAYER ASSOCGRP_PLAYER
 #define COOP_ANIMGRP_STD ASSOCGRP_STD
+// revive (coop_revive.cpp): the medic's CPR (its block streamed in, ped.ifp), else kneeling (DUCK_down); the player's top health
+#define COOP_REVIVE_CPR_GROUP ((AssocGroupId)24)
+#define COOP_REVIVE_CPR_ANIM ((AnimationId)214)
+#define COOP_REVIVE_KNEEL_ANIM ((AnimationId)157)
+#define COOP_PLAYER_MAX_HEALTH ((float)CWorld::Players[0].m_nMaxHealth)
 #define COOP_WEAPON_BASEBALLBAT WEAPONTYPE_BASEBALLBAT
 #define COOP_WEAPON_COLT45 WEAPONTYPE_COLT45
 #define COOP_WEAPON_DETONATOR WEAPONTYPE_DETONATOR
@@ -525,6 +535,7 @@ extern uint32 coopScriptAreaMs;	// when a script's SET_AREA_VISIBLE last changed
 void GameHeliSmokes(class CVehicle *v, bool on);
 bool GameIsGuestTaxi(class CVehicle *v);	// GameLogic.cpp, host: the shortcut taxi that waits for the guest
 void GameVehBitApply(class CVehicle *v, bool on);
+void GameGearGuard(class CVehicle *v);	// sync.cpp: a car's or bike's current gear back into 0..nNumberOfGears (logged once a car)
 // NpcVeh.vflags 128: MAKE_HELI_COME_CRASHING_DOWN (the host's copy falls and blows up, the mirror only smokes), or, on a Kaufman cab, the
 // shortcut taxi for the guest
 #define CoopVehGameBit(v) ((v)->IsCar() && (((CAutomobile*)(v))->bHeliDestroyed || GameIsGuestTaxi(v)))
@@ -563,7 +574,8 @@ void GameCellAudio(void *script, int slot);	// LOAD_MISSION_AUDIO in the call
 void GameCellTextFor(void *script);	// host: before each command
 // VC: the local pillion's shot flies where its camera looks (CWeapon::FireInstantHit)
 bool GamePillionShotTarget(class CEntity *shooter, const CVector &from, CVector &target, float range);
-bool GamePillionAiming(void);	// VC: the local player aims from a bike's pillion seat (Hud.cpp draws the crosshair)
+bool GamePillionAiming(void);	// VC: the local player aims from a bike's pillion seat or a car's passenger seat (Hud.cpp draws the crosshair)
+int GameSeatSide(void);	// VC: that seat: 0 a bike's pillion, 1 a car's left window, -1 its right
 // VC: a pillion's aim IK angles (CPed::AimGun): less its drive-by pose's own turn
 void GameSeatAim(class CPed *p, float &yaw, float &pitch);
 // VC: after the aim IK, the pillion's arm turned at the shoulder until the barrel points along the aim

@@ -982,6 +982,18 @@ GameScriptLinkLost(void)
 	}
 	CHud::m_ItemToFlash = -1;
 	guest.game.cellSlot = 0;	// the host's call: its voice followed the host's avatar, and would on the next link
+	// on the shooting range's stand when the link went: my own weapon of that slot back now (OffMyStand never came), and nothing kept
+	// for a later range
+	if(standOwnSlot >= 0){
+		if(CPlayerPed *me = FindPlayerPed()){
+			LoadWeaponModels(standOwn.m_eWeaponType);
+			me->m_weapons[standOwnSlot] = standOwn;
+			printf("[COOP] link lost on the range's stand: my own weapon %d back in slot %d\n", CoopLogWeapon(standOwn.m_eWeaponType),
+				standOwnSlot);
+		}
+		standOwnSlot = -1;
+		standOwnBackAt = 0;
+	}
 	CTheScripts::bPlayerIsInTheStatium = false;
 	CWeather::bScriptsForceRain = false;
 	CSpecialFX::bVideoCam = CSpecialFX::bLiftCam = false;

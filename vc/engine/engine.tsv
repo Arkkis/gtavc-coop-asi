@@ -119,6 +119,7 @@ class	CCarAI	CCarAI
 class	CCarCtrl	CCarCtrl			
 class	CCarGenerator	CCarGenerator			
 field	CCarGenerator::m_nUsesRemaining	m_nEnabled	uint16		
+field	CCarGenerator::m_nVehicleHandle	m_pVehicle	int32		its vehicle's pool handle, -1 none (re3 m_nVehicleHandle; plugin-sdk types it a pointer, same size)
 class	CCivilianPed	CCivilianPed			
 class	CClock	CClock			
 class	CClumpModelInfo	CClumpModelInfo			
@@ -395,6 +396,7 @@ field	CPed::m_nPathDir	m_nPathState
 field	CPed::m_fHealth	m_fHealth			
 field	CPed::m_fArmour	m_fArmour			
 field	CPed::m_fRotationCur	m_fRotationCur			
+field	CPed::m_nGetUpTimer	m_nGetUpTimer			
 field	CPed::m_fRotationDest	m_fRotationDest			
 field	CPed::m_vehDoor	m_nEnterType			
 field	CPed::m_pCurrentPhysSurface	m_pCurPhysSurface			
@@ -1559,6 +1561,7 @@ static	CWeather::WhenToPlayLightningSound	sdk		thunk
 static	CWeather::Wind	-	float &	thunk	HAND
 static	CWeather::bScriptsForceRain	-	bool &	none	HAND
 method	CWorld::Add	sdk:Add(CEntity*)		thunk	
+method	CWorld::ClearCarsFromArea	sdk:ClearCarsFromArea(float,float,float,float,float,float)		thunk	
 method	CWorld::ClearExcitingStuffFromArea	-	static void ClearExcitingStuffFromArea(const CVector &, float, bool)	thunk	exe ABI (the call as the shared files make it)
 method	CWorld::FindGroundZFor3DCoord	sdk:FindGroundZFor3DCoord(float,float,float,bool*)		thunk	
 method	CWorld::FindGroundZForCoord	sdk:FindGroundZForCoord(float,float)		thunk	

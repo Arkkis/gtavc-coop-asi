@@ -270,8 +270,13 @@ PedDamageHook(CPed *ped, void *, CEntity *by, int method, float damage, int piec
 		return false;
 	if(CCoop::OnDamage(ped, by, method, damage, piece)) return false;
 	static bool trace = TestEnv("COOP_DAMAGETRACE") != nil;	// test only: what the exe's handler made of each hit
+	// revive: the hit that would kill the local player leaves it down instead (lent health around the exe's handler)
+	float lent = CCoop::ReviveGuard(ped, method);
+	if(lent < 0.0f) return false;
+	ped->m_fHealth += lent;
 	float was = ped->m_fHealth;
 	bool r = pedDamage(ped, by, method, damage, piece, dir);
+	if(lent > 0.0f) CCoop::ReviveAfterHit(ped, lent);
 	if(trace)
 		printf("[COOP] damage: ped %p type %d weapon %d %.0f piece %d: %d, health %.0f -> %.0f, state %d\n",
 			(void *)ped, ped->m_nPedType, method, damage, piece, r, was, ped->m_fHealth, ped->m_nPedState);
@@ -789,6 +794,7 @@ static void __fastcall CarInputs(CVehicle *v)
 	if(CCoop::PrepareGuestPad(v)){
 		ControlInputs(v, 1);
 		CCoop::GuestCarPedals(v);
+		GameGearGuard(v);	// before this ProcessControl's CalculateDriveAcceleration
 	}
 	else if(CCoop::LocalPlayerDrives(v)) ControlInputs(v, 0);	// a pillion's stick steered the driver's bike on its own copy
 }
@@ -1053,8 +1059,8 @@ static void DriveBy(VehFn fn, CVehicle *v)
 	int seat;
 	bool mayFire;
 	CPed *me = CCoop::DriveByShooter(v, seat, mayFire);
-	// the pillion's free aim owns the drive-by pose (the exe's drive-by blended it out every frame)
-	if(me && me == FindPlayerPed() && v->IsBike() && GamePillionAiming()) me = nil;
+	// the pillion's or car passenger's free aim owns the drive-by pose (the exe's drive-by blended it out every frame)
+	if(me && me == FindPlayerPed() && GamePillionAiming()) me = nil;
 	// a seated player undressed by a replayed UNDRESS_CHAR has no clump until its DRESS_CHAR: the exe reads its anims
 	if(me && me->m_rwObject){
 		CCam *cam = &TheCamera.Cams[TheCamera.ActiveCam];
@@ -1698,12 +1704,15 @@ static void __cdecl RemoveDetHook(void)
 // the other player's avatar is a puppet: its own game decides whether the rider is thrown (CBike::KnockOffRider, 0x613920, `ret 10h`)
 typedef void (__thiscall *KnockFn)(CVehicle *, int32, uint8, CPed *, bool);
 static KnockFn knockOff;
+void GameSendBikeKnock(int weapon, int dirBack);	// coop_game.cpp
 static void __fastcall
 KnockHook(CVehicle *b, void *, int32 weapon, uint8 dir, CPed *ped, bool back)
 {
 	// the avatar is spared: its own game throws its player from its copy of the bike instead
 	if(ped && CCoop::IsProxy(ped)){
-		CCoop::CutEvent(CUT_BIKE_KNOCK_RIDER, weapon, dir | (back ? 0x100 : 0), CPools::GetVehicleRef(b));
+		// the host's cut channel goes one way: a guest's bike that threw the host's avatar tells the host by its own event
+		if(CCoop::IsGuest()) GameSendBikeKnock(weapon, dir | (back ? 0x100 : 0));
+		else CCoop::CutEvent(CUT_BIKE_KNOCK_RIDER, weapon, dir | (back ? 0x100 : 0), CPools::GetVehicleRef(b));
 		return;
 	}
 	knockOff(b, weapon, dir, ped, back);

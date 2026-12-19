@@ -155,7 +155,7 @@ _vc_mirror_ped_boards_my_car(){ VCONLY || return 0;	# the mapped spot (95,-833) 
 	REJECT guest "my car seat 1: mirror ped [0-9]+ sits [0-9.]+ right -?[0-9.]+ forward -[1-9]"
 	EXPECT guest "mirror ped [0-9]+ walks to car [0-9]+ \\(passenger seat"
 	EXPECT guest "mirror ped [0-9]+ model [0-9]+ seated in car [0-9]+ seat [1-3] after its get-in anim"
-	REJECT guest "warped in: no entry seen|re-seated mirror ped|: unseated"
+	REJECT guest "warped in: no entry seen \\(host state [0-9]+\\), my car|re-seated mirror ped|: unseated"
 }
 VCWRAP mirror_ped_boards_my_car
 

@@ -672,7 +672,8 @@ SpareVehicleDone(void)
 // 507.4,-308.8, heading 176, the start box 504.4..510.4,-311.8..-305.8, no generator) and the four pizza scooter generators (main.scm $1831,
 // $1833, $1834, $1835: the pizza job's; $1834 only after it is won), 2 m to its right, else its left. Put there while that spot's generator runs and
 // both players are 50 m off or more (never popping in on screen); once ridden away it is any parked bike and the next goes there when the
-// spot is free again.
+// spot is free again. A generator's spot waits for the generator's own bike: ours 2 m off blocks the generator (CheckForBlockage), so put
+// there first it was the only scooter at the restaurant; with the generator's bike gone and nobody near, ours goes too so it can make one.
 static const struct { int model; float x, y, z, heading; int16 gen; const char *name; } parkSpots[] = {
 	{ MI_PCJ600, 507.4f, -308.8f, 10.8f, 176.0f, -1, "co-op playground PCJ" },
 	{ MI_PIZZABOY, -904.2f, 808.9f, 10.5f, 269.6f, 1831, "pizza scooter" },
@@ -690,20 +691,28 @@ ParkedBike(void)
 		CVector gen(parkSpots[s].x, parkSpots[s].y, parkSpots[s].z), side(Cos(h)*2.0f, Sin(h)*2.0f, 0.0f);
 		int32 &ref = host.game.parkBikeRef[s];
 		CVehicle *v = ref ? CPools::GetVehicle(ref) : nil;
+		bool genBike = true;
+		if(parkSpots[s].gen >= 0){
+			int32 g = *CTheScripts::GetPointerToScriptVariable(parkSpots[s].gen*4);
+			CCarGenerator *cg = g >= 0 && g < NUM_CARGENS ? &CTheCarGenerators::CarGeneratorArray[g] : nil;
+			CVehicle *own = cg && cg->m_nVehicleHandle >= 0 ? CPools::GetVehicle(cg->m_nVehicleHandle) : nil;
+			genBike = own && !own->pDriver && (own->GetPosition() - gen).MagnitudeSqr2D() < 1.5f*1.5f;
+			// (switched off, or not made yet)
+			if(!v && (!cg || cg->GetUsesRemaining() == 0)) continue;
+		}
+		float dh = (FindPlayerCoors() - gen).Magnitude(), dg = (proxy->GetPosition() - gen).Magnitude();
 		if(v){
 			if(v->pDriver || (v->GetPosition() - gen).MagnitudeSqr2D() > 4.5f*4.5f){
 				ref = 0;
 				printf("[COOP] the second %s was taken\n", parkSpots[s].name);
+			}else if(!genBike && dh >= 50.0f && dg >= 50.0f){
+				ref = 0;
+				DeleteVehicle(v);	// (it would keep the generator from making its own)
 			}
 			continue;
 		}
 		ref = 0;
-		if(parkSpots[s].gen >= 0){
-			int32 g = *CTheScripts::GetPointerToScriptVariable(parkSpots[s].gen*4);
-			// (switched off, or not made yet)
-			if(g < 0 || g >= NUM_CARGENS || CTheCarGenerators::CarGeneratorArray[g].GetUsesRemaining() == 0) continue;
-		}
-		float dh = (FindPlayerCoors() - gen).Magnitude(), dg = (proxy->GetPosition() - gen).Magnitude();
+		if(!genBike) continue;
 		if(dh < 50.0f || dg < 50.0f || (dh > 200.0f && dg > 200.0f)) continue;
 		int model = parkSpots[s].model;
 		if(!CStreaming::HasModelLoaded(model)){
@@ -867,16 +876,20 @@ HotringFrame(bool running)
 }
 
 // The police station is out of bounds past its lobby for anyone not in the cop uniform: the door script gives its player two stars there
-// (main.scm 113416: inside ($987), $313 0, not wearing "player6", outside the 5 m box round 392 -478.5 12.4). The guest runs no script and
+// (main.scm 113416, SECURI: inside ($987), $313 0, not wearing "player6", outside the 5 m box round 392 -478.5 12.4). The guest runs no script and
 // walked the whole station unwanted: the host gives the guest's wanted level the same.
 static void
 StationWanted(void)
 {
-	if(!isHost || !CCoop::IsLinked() || !haveRemote || remote.area != AREA_POLICE_STATION || !host.sensor || !host.sensor->m_pWanted)
-		return;
+	if(!isHost || !CCoop::IsLinked() || !haveRemote || remote.area != AREA_POLICE_STATION || !host.sensor || !host.sensor->m_pWanted) return;
 	if(*(int32*)&CTheScripts::ScriptSpace[313*4] != 0 || strncasecmp(remote.outfit, "player6", sizeof(remote.outfit)) == 0) return;
 	if(CCutsceneMgr::IsRunning()) return;
 	if(Abs(remote.pedPos[0] - 392.0f) < 5.0f && Abs(remote.pedPos[1] + 478.5f) < 5.0f && Abs(remote.pedPos[2] - 12.4f) < 5.0f) return;
+	// the way from the lobby box to the exit door (SHIT's exit area 399.3 -472.9 to 394.8 -469.3, main.scm 120199) is not past the lobby:
+	// the box stops short of the door, and a packet can still carry the street spots either side of it (395.8 -473.5 coming in, 399.4
+	// -468.6 going out) with the station's area. Within 4.5 m of the door counts as the lobby: walking in and back out gave two stars
+	float dx = remote.pedPos[0] - 397.3f, dy = remote.pedPos[1] + 471.7f;
+	if(dx*dx + dy*dy < 4.5f*4.5f && Abs(remote.pedPos[2] - 12.0f) < 5.0f) return;
 	if(host.sensor->m_pWanted->GetWantedLevel() >= 2) return;
 	CCoop::SensorWanted(SENSOR_WANTED_NODROP, 2);
 	// always on
@@ -982,9 +995,79 @@ PillionArmed(CPed *p)
 }
 
 #define PILLION_ARC DEGTORAD(135.0f)
+#define PILLION_STEADY DEGTORAD(8.0f)	// a barrel this near the crosshair shoots at it (GamePillionShotTarget)
 
 static const AnimationId pillionPoses[3] = { ANIM_BIKE_DRIVEBY_LHS, ANIM_BIKE_DRIVEBY_FORWARD, ANIM_BIKE_DRIVEBY_RHS };
 static const float pillionPoseTurn[3] = { DEGTORAD(90.0f), 0.0f, DEGTORAD(-90.0f) };	// how far each pose turns the gun off the nose
+
+// A car passenger's free aim works as the pillion's, out of its own window only: the rear left seat leans out of the left (the exe's
+// left drive-by lean), the others out of the right (its mirrored copy, GameSeatDriveByPose); the aim stays within CAR_ARC_LO..HI off the
+// nose on that side (not across the cabin, nor along the car's flanks). Held right mouse button (fire alone stays the exe's look-left or
+// look-right drive-by); a Rhino's or fire truck's passenger works its gun instead.
+static int PillionPoseNow(CPed *p);
+#define CAR_ARC_LO DEGTORAD(20.0f)
+#define CAR_ARC_HI DEGTORAD(160.0f)
+
+// The vehicle p free-aims from (a bike's pillion seat, a car's passenger seat) and its side: 0 the bike's, 1 the left window, -1 the right
+static CVehicle *
+AimSeat(CPed *p, int &side)
+{
+	side = 0;
+	if(CBike *b = PillionBike(p)) return b;
+	if(!p || !p->bInVehicle || p->m_nPedState != PED_DRIVING || !p->m_rwObject) return nil;
+	CVehicle *v = p->m_pMyVehicle;
+	if(!v || !v->IsCar() || v->pDriver == p || CarHasGun(v)) return nil;
+	if(v->pPassengers[1] == p) side = 1;
+	else if(v->pPassengers[0] == p || v->pPassengers[2] == p) side = -1;
+	return side ? v : nil;
+}
+
+// The aim's angle off the nose (left positive) kept within what the seat reaches: the pillion's PILLION_ARC, a car window's arc
+static float
+SeatArc(int side, float rel)
+{
+	if(!side) return Clamp(rel, -PILLION_ARC, PILLION_ARC);
+	float s = rel*side;
+	if(s < 0.0f) s = Abs(rel) > HALFPI ? CAR_ARC_HI : CAR_ARC_LO;	// across the cabin: the nearer end of the window's arc
+	return side*Clamp(s, CAR_ARC_LO, CAR_ARC_HI);
+}
+
+// A car passenger's lean out of its window (the exe's drive-by anim, held once played); nil while off
+static CAnimBlendAssociation *
+CarSeatPose(CPed *p, int side, bool on)
+{
+	AnimationId id = side > 0 ? ANIM_STD_CAR_DRIVEBY_LEFT : ANIM_STD_CAR_DRIVEBY_RIGHT;
+	CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation(p->GetClump(), id);
+	if(!on){
+		if(a) a->blendDelta = -1000.0f;
+		return nil;
+	}
+	// the arm IK measures from it (PointGunInDirectionUsingArm)
+	p->m_fRotationCur = p->m_fRotationDest = p->m_pMyVehicle->GetForward().Heading();
+	if(!a || a->blendDelta < 0.0f){
+		a = CAnimManager::AddAnimation(p->GetClump(), ASSOCGRP_STD, id);
+		if(side < 0) GameSeatDriveByPose(p);
+	}
+	return a;
+}
+
+// The seat's aim pose now playing (the bike's or the car window's) and how far it turns the gun off the nose; nil: none
+static CAnimBlendAssociation *
+SeatPoseNow(CPed *p, float &turn)
+{
+	int side;
+	if(!AimSeat(p, side)) return nil;
+	if(side){
+		AnimationId id = side > 0 ? ANIM_STD_CAR_DRIVEBY_LEFT : ANIM_STD_CAR_DRIVEBY_RIGHT;
+		CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation(p->GetClump(), id);
+		turn = side*HALFPI;
+		return a && a->blendDelta >= 0.0f ? a : nil;
+	}
+	int i = PillionPoseNow(p);
+	if(i < 0) return nil;
+	turn = pillionPoseTurn[i];
+	return RpAnimBlendClumpGetAssociation(p->GetClump(), pillionPoses[i]);
+}
 
 static int
 PillionPoseNow(CPed *p)
@@ -1020,6 +1103,13 @@ PillionPose(CPed *p, float rel, bool on)
 	return got;
 }
 
+// The seat's aim pose for the aim rel off the nose: the bike's side poses, or the car window's lean
+static CAnimBlendAssociation *
+SeatPose(CPed *p, int side, float rel, bool on)
+{
+	return side ? CarSeatPose(p, side, on) : PillionPose(p, rel, on);
+}
+
 // The gun's muzzle and the way its barrel points, as last drawn: the fire offset lies along the right hand's x axis
 static void
 PillionBarrel(CPed *p, CVector &muzzle, CVector &dir)
@@ -1044,15 +1134,14 @@ AimDir(float yaw, float pitch)
 void
 GameSeatAim(CPed *p, float &yaw, float &pitch)
 {
-	if(!PillionBike(p)) return;
-	int i = PillionPoseNow(p);
-	if(i < 0) return;
+	float turn;
+	if(!SeatPoseNow(p, turn)) return;
 	CVector t = AimDir(yaw, pitch);
 	float *want = coopLink.game.aimWant[CCoop::IsProxy(p) ? 1 : 0];
 	want[0] = t.x;
 	want[1] = t.y;
 	want[2] = t.z;
-	yaw -= pillionPoseTurn[i];
+	yaw -= turn;
 }
 
 // A turn about a world axis c, added to a bone's held turn (RtQuat) in that bone's own frame (m: its matrix as last drawn); at most lim
@@ -1085,12 +1174,11 @@ static float TurnDeg(const RtQuat *q) { return RADTODEG(2.0f*Acos(Min(Abs(q->rea
 void
 GameSeatAimArm(CPed *p)
 {
-	if(!PillionBike(p)) return;
-	int i = PillionPoseNow(p);
-	if(i < 0) return;
+	float turn;
+	CAnimBlendAssociation *pose = SeatPoseNow(p, turn);
+	if(!pose) return;
 	int k = CCoop::IsProxy(p) ? 1 : 0;
 	RtQuat *arm = (RtQuat*)coopLink.game.armFix[k], *torso = (RtQuat*)coopLink.game.torsoFix[k];
-	CAnimBlendAssociation *pose = RpAnimBlendClumpGetAssociation(p->GetClump(), pillionPoses[i]);
 	if(pose && !pose->IsRunning()){
 		RpHAnimHierarchy *hier = GetAnimHierarchyFromSkinClump(p->GetClump());
 		RwMatrix *mats = RpHAnimHierarchyGetMatrixArray(hier);
@@ -1126,7 +1214,7 @@ PillionAimStart(int k)
 
 // the pillion rider: the point its gun aims at, the crosshair's (or COOP_PILLIONAIM's angle off the bike's nose) from beside the rider
 static CVector
-PillionTarget(CBike *b, const CVector &hand, float nose, const char *test, float range)
+PillionTarget(CVehicle *b, const CVector &hand, float nose, const char *test, float range)
 {
 	CVector at;
 	if(test && strcmp(test, "cam") != 0){
@@ -1167,7 +1255,7 @@ AuditPillionAim(CPlayerPed *me, CWeapon *w, float rel, const CVector &barrel, fl
 
 // the pillion rider fires once its gun is up, at the bike drive-by's rate; an emptied clip reloads as long as on foot
 static void
-FirePillionGun(CPlayerPed *me, CBike *b, CWeapon *w, CWeaponInfo *info, CVector *hand)
+FirePillionGun(CPlayerPed *me, CVehicle *b, CWeapon *w, CWeaponInfo *info, CVector *hand)
 {
 	CWorld::pIgnoreEntity = b;	// its own bike under the gun
 	w->Fire(me, hand);
@@ -1190,7 +1278,8 @@ static void
 PillionAim(void)
 {
 	CPlayerPed *me = FindPlayerPed();
-	CBike *b = PillionBike(me);
+	int side;
+	CVehicle *b = AimSeat(me, side);
 	bool &on = coopLink.game.pillionAims;
 	CPad *pad = CPad::GetPad(0);
 	// degrees off the bike's nose, left positive, or "cam": the crosshair's; held aimed (and firing with COOP_PILLIONFIRE)
@@ -1198,11 +1287,13 @@ PillionAim(void)
 	bool ok = coopState == COOP_LINKED && b && PillionArmed(me) && !pad->ArePlayerControlsDisabled()
 		&& !CCutsceneMgr::IsRunning() && !CCutsceneMgr::IsCutsceneProcessing() && TheCamera.m_bLookingAtPlayer;
 	bool fire = ok && (pad->GetCarGunFired() || TestEnv("COOP_PILLIONFIRE"));
-	if(!ok || !(pad->NewMouseControllerState.RMB || fire || test)){
+	// a car passenger's fire alone is the exe's drive-by (look left or right and fire): its free aim is the right mouse button's
+	if(!ok || !(pad->NewMouseControllerState.RMB || (fire && !side) || test)){
 		if(on){
 			if(me){
 				me->ClearAimFlag();
-				if(PillionBike(me)) PillionPose(me, 0.0f, false);
+				int was;
+				if(AimSeat(me, was)) SeatPose(me, was, 0.0f, false);
 			}
 			printf("[COOP] pillion aim off\n");
 		}
@@ -1218,22 +1309,23 @@ PillionAim(void)
 	at = PillionTarget(b, hand, nose, test, info->m_fRange);
 	CVector d = at - hand;
 	float rel = CGeneral::LimitRadianAngle(CGeneral::GetRadianAngleBetweenPoints(d.x, d.y, 0.0f, 0.0f) - nose);
-	if(Abs(rel) > PILLION_ARC){	// behind the rider: aimed and shot at the arc's edge
-		float a = nose + (rel > 0.0f ? PILLION_ARC : -PILLION_ARC);
+	float in = SeatArc(side, rel);
+	if(in != rel){	// out of the seat's reach (behind the rider, across the car): aimed and shot at the arc's edge
+		float a = nose + in;
 		float flat = d.Magnitude2D();
 		d = CVector(-Sin(a)*flat, Cos(a)*flat, d.z);
 		at = hand + d;
-		rel = rel > 0.0f ? PILLION_ARC : -PILLION_ARC;
+		rel = in;
 	}
 	coopLink.game.pillionAt[0] = at.x;
 	coopLink.game.pillionAt[1] = at.y;
 	coopLink.game.pillionAt[2] = at.z;
 	if(!on){
-		printf("[COOP] pillion aim on: %.0f degrees off the nose of %d\n", RADTODEG(rel), HandleOfVehicle(b));
+		printf("[COOP] %s aim on: %.0f degrees off the nose of %d\n", side ? "car passenger" : "pillion", RADTODEG(rel), HandleOfVehicle(b));
 		PillionAimStart(0);
 	}
 	on = true;
-	CAnimBlendAssociation *pose = PillionPose(me, rel, true);
+	CAnimBlendAssociation *pose = SeatPose(me, side, rel, true);
 	me->SetAimFlag(nose + rel);
 	me->m_fFPSMoveHeading = Atan2(-d.z, d.Magnitude2D());	// down positive, as Find3rdPersonQuickAimPitch
 	w->Update(me->m_audioEntityId, nil);
@@ -1243,15 +1335,29 @@ PillionAim(void)
 		FirePillionGun(me, b, w, info, &hand);
 }
 
-bool GamePillionAiming(void) { return coopLink.game.pillionAims && PillionBike(FindPlayerPed()); }
+static bool
+AimSeatOf(CPed *p)
+{
+	int side;
+	return AimSeat(p, side) != nil;
+}
+// the local player's free-aim seat: 0 a bike's pillion, 1 a car's left window, -1 its right
+int
+GameSeatSide(void)
+{
+	int side;
+	AimSeat(FindPlayerPed(), side);
+	return side;
+}
+bool GamePillionAiming(void) { return coopLink.game.pillionAims && AimSeatOf(FindPlayerPed()); }
 bool
 GamePillionCam(void)
 {
-	return coopState == COOP_LINKED && PillionBike(FindPlayerPed()) && PillionArmed(FindPlayerPed())
+	return coopState == COOP_LINKED && AimSeatOf(FindPlayerPed()) && PillionArmed(FindPlayerPed())
 		&& !CCutsceneMgr::IsRunning() && !CCutsceneMgr::IsCutsceneProcessing()
 		&& TheCamera.m_bLookingAtPlayer && !TheCamera.pToGarageWeAreIn && !TheCamera.m_bWideScreenOn;
 }
-bool GameSeatAims(CPed *p) { return coopLink.game.pillionAims && PillionBike(p); }
+bool GameSeatAims(CPed *p) { return coopLink.game.pillionAims && AimSeatOf(p); }
 
 bool
 GamePillionShotTarget(CEntity *shooter, const CVector &from, CVector &target, float range)
@@ -1260,6 +1366,14 @@ GamePillionShotTarget(CEntity *shooter, const CVector &from, CVector &target, fl
 	CVector m, d;
 	// where the gun points: the IK keeps it on the crosshair (SeatAim), a fast turn of the mouse sprays as the gun swings
 	PillionBarrel((CPed*)shooter, m, d);
+	// held on the crosshair (the barrel within PILLION_STEADY of it): at the crosshair's point, so the bike's bounce and the pose's sway
+	// shake neither the shots nor the crosshair (vc/sync.cpp draws it still then)
+	CVector at(coopLink.game.pillionAt[0], coopLink.game.pillionAt[1], coopLink.game.pillionAt[2]);
+	CVector a = at - from;
+	if(a.MagnitudeSqr() > 0.01f){
+		a.Normalise();
+		if(DotProduct(a, d) > Cos(PILLION_STEADY)) d = a;
+	}
 	target = from + d*range;
 	return true;
 }
@@ -1460,10 +1574,12 @@ GameAvatarRiderDriveBy(void)
 bool
 GameAvatarSeatAim(void)
 {
-	if(!PillionBike(proxy)) return false;
+	int side;
+	if(!AimSeat(proxy, side)) return false;
 	bool on = haveRemote && (remote.act & COOP_ACT_AIM) && PillionArmed(proxy);
+	if(!on && side && !proxy->bIsAimingGun) return false;	// a car passenger not aiming: the exe's drive-by, as before
 	if(on && !proxy->bIsAimingGun) PillionAimStart(1);
-	PillionPose(proxy, CGeneral::LimitRadianAngle(remote.aimYaw - proxy->m_pMyVehicle->GetForward().Heading()), on);
+	SeatPose(proxy, side, SeatArc(side, CGeneral::LimitRadianAngle(remote.aimYaw - proxy->m_pMyVehicle->GetForward().Heading())), on);
 	int mi = PillionArmed(proxy) ? CWeaponInfo::GetWeaponInfo(proxy->GetWeapon()->m_eWeaponType)->m_nModelId : -1;
 	// the gun in hand, as its player holds it: sitting down took it away (RemoveWeaponWhenEnteringVehicle keeps it for players only)
 	if(mi > 0 && !proxy->m_pWeaponModel && CStreaming::HasModelLoaded(mi)){
@@ -1599,6 +1715,21 @@ CCoop::MeleeBlow(const CVector &at, float radius)
 	if(coopAudit) printf("[COOP] my blow's sound goes to the other player at %.1f %.1f %.1f (radius %.1f)\n", at.x, at.y, at.z, radius);
 }
 
+// guest: my bike threw its rider (vc/hooks.cpp KnockHook) with the host's avatar riding pillion: the host falls from its copy too
+// (CUT_BIKE_KNOCK_RIDER is the host's cut channel, one way; this is the guest's way)
+void
+GameSendBikeKnock(int weapon, int dirBack)
+{
+	if(coopState != COOP_LINKED || isHost) return;
+	CoopEvent e = {};
+	e.kind = EV_GAME;
+	e.game.what = EVG_BIKEKNOCK;
+	e.game.i[0] = weapon;
+	e.game.i[1] = dirBack;
+	QueueEvent(e);
+	printf("[COOP] my bike threw its rider: the host riding pillion falls too\n");	// always on
+}
+
 // A pickup's collect sound (cDMAudio::PlayFrontEndSound out of CPickups::GivePlayerGoodiesWithPickUpMI: the hidden package's and
 // the rest): only the finder's game played it.
 void
@@ -1622,6 +1753,14 @@ GameEvent(const EvGame &g)
 	}
 	if(g.what == EVG_PICKUPSOUND){
 		GamePickupSound(g);
+		return;
+	}
+	if(g.what == EVG_BIKEKNOCK){	// host: the guest's bike threw its rider, and me riding pillion on my copy of it
+		if(!isHost) return;
+		CutEv e = {};
+		e.a = g.i[0];
+		e.id = g.i[1];
+		GameBikeKnockRider(e);
 		return;
 	}
 	if(g.what == EVG_VEHGUN){
@@ -2034,8 +2173,9 @@ GameBikeWheels(CVehicle *v, uint8 *wheels, bool apply)
 	if(!v->IsBike()) return;
 	CBike *b = (CBike*)v;
 	if(apply){
-		b->m_wheelStatus[0] = wheels[0];
-		b->m_wheelStatus[1] = wheels[1];
+		// a tyre from the other side, kept inside the engine's states (0 ok, 1 burst, 2 missing)
+		b->m_wheelStatus[0] = wheels[0] > 2 ? 2 : wheels[0];
+		b->m_wheelStatus[1] = wheels[1] > 2 ? 2 : wheels[1];
 	}
 	else{
 		wheels[0] = b->m_wheelStatus[0];
@@ -2238,6 +2378,37 @@ const char *CCoop::missionKeys[] = {
 		"PIZZA",
 	"RCHELI", "RCRACE1", "RCPLNE1", "COKERUN" };
 int CCoop::numMissionKeys = ARRAY_SIZE(CCoop::missionKeys);
+
+// Mission script `index` of main.scm is a story mission: a contact's (with its payphone strands: the assassinations), started by both players
+// together (CCoop::MissionStartTogether). The rest start apart: the intro, the property sales and their cutscenes (36-50), the shooting range
+// (66), the vehicle side jobs, the stadium, races, odd jobs and RC toys (75-96).
+bool
+GameStoryMission(int index)
+{
+	static const uint8 story[][2] = {
+		{ 2, 2 },	// HOTEL: An Old Friend
+		{ 3, 6 },	// LAWYER1-4: Ken Rosenberg
+		{ 7, 11 },	// GENERL1, COL2, GENERL3, COL_4, COL_5: Colonel Cortez
+		{ 12, 16 },	// BARON1-5: Ricardo Diaz
+		{ 17, 17 },	// KENT1: Death Row
+		{ 18, 20 },	// SERG1, SERG3, SERG2: Avery Carrington
+		{ 21, 24 },	// BANKJO1-4: The Job (Malibu)
+		{ 25, 26 },	// PHIL1-2: Phil Cassidy
+		{ 27, 30 },	// PORNO1-4: the film studio
+		{ 31, 33 },	// PROTEC1-3: the protection racket
+		{ 34, 35 },	// COUNT1-2: the print works
+		{ 51, 52 },	// CAP_1: Cap the Collector, FIN_1: Keep Your Friends Close
+		{ 53, 55 },	// BIKE1-3: Mitch Baker
+		{ 56, 59 },	// CUBAN1-4: Umberto Robina
+		{ 60, 62 },	// HAIT1-3: Auntie Poulet
+		{ 63, 65 },	// ROCKB1-3: Love Fist
+		{ 67, 71 },	// ASSIN1-5: the payphone contracts
+		{ 72, 74 },	// TAXWAR1-3: Kaufman Cabs
+	};
+	for(int i = 0; i < (int)ARRAY_SIZE(story); i++)
+		if(index >= story[i][0] && index <= story[i][1]) return true;
+	return false;
+}
 
 bool
 GameSaveSlot(int slot)

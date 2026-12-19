@@ -301,7 +301,7 @@ GameCompareFilter(bool raw)
 		raw = CCoop::ScriptPlayerPlaying(GameCellCheck(s, 2, nil, raw));
 		break;
 	case OP_CAN_PLAYER_START_MISSION:
-		raw = GameCellCheck(s, 3, CWorld::Players[P[0]].m_pPed, raw);
+		raw = CCoop::MissionStartTogether(s, GameCellCheck(s, 3, CWorld::Players[P[0]].m_pPed, raw));	// a mission: both players together
 		break;
 	case OP_IS_COLLISION_IN_MEMORY: {	// Script4.cpp: the host's island, or (linked) the guest's; a side job's its player's
 		CVector at = FindPlayerPed()->GetPosition();
@@ -1124,6 +1124,14 @@ TextGetHook(void *text, void *, const char *key)
 		static wchar fps[24];	// style-ok: function-static, the game keeps the returned text
 		AsciiToUnicode(CCoop::FpsMenuText(), fps);
 		return fps;
+	}
+	if(key){
+		extern const char *GameSettingsMenuText(const char *key);	// ui.cpp, the SETTINGS page's rows
+		if(const char *t = GameSettingsMenuText(key)){
+			static wchar sets[64];	// style-ok: function-static, the game keeps the returned text
+			AsciiToUnicode(t, sets);
+			return sets;
+		}
 	}
 	const unsigned short *m = key && !strcmp(key, "CO_SKIN") ? CCoop::SkinMenuText() : CoreMenuText(key);
 	return m ? (wchar *)m : CoopHalfText(key, textGet(text, key));

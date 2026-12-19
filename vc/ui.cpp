@@ -4,8 +4,20 @@
 #include "coop.h"
 #include "../core/src/patch.h"
 #include "../core/src/game.h"
+#include "../core/shared/coop_transport.h"	// the net mtu's limits
+#include "../core/shared/coop_update.h"	// CoopVersionIsPre: the update channel's default
 #include <windows.h>
 #include <string.h>
+#include <stdio.h>
+
+// mouse.cpp
+int MouseSmoothingMs(void);
+void MouseSmoothingSet(int ms);
+// below: the SETTINGS page the CO-OP page's SETTINGS row opens
+void GameSettingsMenuLoad(void);
+void GameSettingsMenuNext(int option);
+const char *GameSettingsMenuText(const char *key);
+void GameSettingsMenuFrame(void);
 
 typedef void (__cdecl *VoidFn)(void);
 static VoidFn drawFonts;
@@ -18,30 +30,37 @@ DrawFontsHook(void)
 	drawFonts();
 }
 
-// coopvc.ini (the plugin's own name, .ini) beside the plugin: [keys] host, join, online (F1-F12, a letter or a digit) and paste (a letter or digit, with Ctrl);
-// trainers and mod menus take F keys. No file, or a line missing or unreadable: the default
+// this DLL's settings file, coopvc.ini beside it (the plugin's own sections and what the core reads)
+static bool
+GameIniPath(char *path, int size)
+{
+	HMODULE self;
+	if(!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)GameIniPath, &self)
+		|| !GetModuleFileNameA(self, path, size))
+		return false;
+	char *dot = strrchr(path, '.');
+	if(!dot || dot + 5 > path + size) return false;
+	memcpy(dot, ".ini", 5);
+	return true;
+}
+
+// coopvc.ini [keys]: host, join, online (F1-F12, a letter or a digit) and paste (a letter or digit, with Ctrl); trainers and mod
+// menus take F keys. No file, or a line missing or unreadable: the default. The menu's SETTINGS page changes them in play (below)
+static const char *keyIniNames[4] = { "host", "join", "online", "paste" };	// the ini's [keys] names, CCoop::keys' order
 void GameReadKeys(void)
 {
 	char path[MAX_PATH];
-	HMODULE self;
-	if(!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)&GameReadKeys,
-		&self)
-		|| !GetModuleFileNameA(self, path, sizeof(path)))
-		return;
-	char *dot = strrchr(path, '.');
-	if(!dot || dot + 5 > path + sizeof(path)) return;
-	strcpy(dot, ".ini");
-	static const char *names[4] = { "host", "join", "online", "paste" };
+	if(!GameIniPath(path, sizeof(path))) return;
 	for(int i = 0; i < 4; i++){
 		char v[16];
-		if(!GetPrivateProfileStringA("keys", names[i], "", v, sizeof(v), path)) continue;
+		if(!GetPrivateProfileStringA("keys", keyIniNames[i], "", v, sizeof(v), path)) continue;
 		CharUpperA(v);
 		int f = v[0] == 'F' && v[1] ? atoi(v + 1) : 0;
 		if(i < 3 && f >= 1 && f <= 12) CCoop::keys[i] = f;
 		else if(!v[1] && ((v[0] >= 'A' && v[0] <= 'Z') || (v[0] >= '0' && v[0] <= '9'))) CCoop::keys[i] = v[0];
 		else
 			printf("[COOP] %s=%s in the ini is no key (F1-F12, a letter or a digit%s): the default stays\n",
-				names[i], v, i == 3 ? "; paste takes no F key" : "");
+				keyIniNames[i], v, i == 3 ? "; paste takes no F key" : "");
 	}
 	printf("[COOP] keys: host %s, join %s, online %s, paste Ctrl+%s\n",
 		CCoop::KeyName(0), CCoop::KeyName(1), CCoop::KeyName(2), CCoop::KeyName(3));
@@ -95,7 +114,7 @@ struct MenuPage { char name[8]; int8 prev, parent; MenuRow row[12]; };
 #pragma pack(pop)
 static_assert(sizeof(MenuPage) == 0xE2, "aScreens page");
 static MenuPage *const menuPages = (MenuPage *)ADDR_aScreens;	// aScreens
-static const int pageCoop = 22, pageMain = 29, pagePause = 32, pageQuit = 28, pageNone = 33, actChange = 4, actBack = 34;
+static const int pageCoop = 22, pageSets = 23, pageMain = 29, pagePause = 32, pageQuit = 28, pageNone = 33, actChange = 4, actBack = 34;
 typedef void (__thiscall *SwitchFn)(void *, int8);
 static SwitchFn switchScreen;
 
@@ -125,7 +144,7 @@ SwitchScreenHook(void *menu, int, int8 to)
 		CCoop::SkinMenuNext();
 		return;
 	}
-	if(to == pageCoop && screen == pageCoop && option == 4){	// REPORT BUG: from the pause menu the note box once the menu has closed
+	if(to == pageCoop && screen == pageCoop && option == 4){	// REPORT BUG: the crash handler's report window opens beside the game; the pause menu closes
 		bool mainMenu = MenuGameNotLoaded(menu);
 		Log("[COOP] menu: CO-OP > REPORT BUG from the %s menu", mainMenu ? "main" : "pause");
 		CCoop::ReportBug(!mainMenu);
@@ -141,6 +160,10 @@ SwitchScreenHook(void *menu, int, int8 to)
 		CCoop::FpsMenuNext();
 		return;
 	}
+	if(to == pageSets && screen == pageSets){	// SETTINGS: the key rows arm their capture, the value rows cycle (below)
+		GameSettingsMenuNext(option);
+		return;
+	}
 	if(to == pageCoop && screen == pageCoop && option >= 0 && option < 3){
 		bool mainMenu = MenuGameNotLoaded(menu);
 		Log("[COOP] menu: CO-OP > %s from the %s menu",
@@ -152,6 +175,7 @@ SwitchScreenHook(void *menu, int, int8 to)
 		}
 		return;
 	}
+	if(to == pageSets) GameSettingsMenuLoad();	// the rows' values, fresh from the ini
 	if(to == pageCoop) menuPages[pageCoop].parent = (int8)option;	// back to the row it was opened from
 	switchScreen(menu, to);
 }
@@ -198,22 +222,198 @@ GameMenuPageHooks(void)
 		strcpy(c.name, "CO_MENU");
 		c.prev = pageNone;
 		c.parent = 2;
-		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "CO_SKIN", "CO_ONOF", "CO_FPS", "FEDS_TB" };
+		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "CO_SKIN", "CO_ONOF", "CO_FPS", "CO_SETS", "FEDS_TB" };
 		const int back = ARRAY_SIZE(rows) - 1;
 		for(int i = 0; i < (int)ARRAY_SIZE(rows); i++){
 			c.row[i].action = i < back ? actChange : actBack;
 			strcpy(c.row[i].name, rows[i]);
-			c.row[i].target = i < back ? pageCoop : 0;
+			c.row[i].target = i == back ? 0 : strcmp(rows[i], "CO_SETS") ? pageCoop : pageSets;	// SETTINGS leads to its page, BACK out
 			c.row[i].align = 3;
 		}
 		c.row[0].x = 320;
-		c.row[0].y = 155;
+		c.row[0].y = 100;	// the exe's own row start (it writes 320,100 for its auto-placed rows); the rest stack under it
 		MenuRow r = { (int16)actChange, "CO_MENU", 0, (int8)pageCoop, 0, 0, 3, 0 };
 		InsertMenuRow(p[pageMain], 2, r);
 		InsertMenuRow(p[pagePause], 6, r);
 		p[pageQuit].parent = 7;	// the pause menu's Quit moved down a row (the main menu's rows back are the exe's own: 0, 1, 2)
 		Log("[COOP] menu: CO-OP page in (main menu row 2, pause menu row 6)");
+		// the SETTINGS page: the exe's spare save page 23. No row targets it, no code pushes or parents to it (17 looked empty but is
+		// the pause menu's SAVE GAME page: its number runs the save), 12 and 13 are the load and delete pages the same way
+		MenuPage &s = p[pageSets];
+		if(!strcmp(s.name, "FET_SG") && !strcmp(s.row[0].name, "FEC_SVU") && !strcmp(s.row[1].name, "FEC_OKK")){
+			memset(&s, 0, sizeof(s));
+			memcpy(s.name, "CO_SETS", 8);
+			s.prev = (int8)pageCoop;
+			s.parent = (int8)pageCoop;
+			static const char *srows[] = { "CO_KHOS", "CO_KJOI", "CO_KONL", "CO_KPAS", "CO_SMS", "CO_SMTU", "CO_SUPD", "CO_SCHN", "CO_SCRP",
+				"CO_SREV", "FEDS_TB" };
+			const int sback = ARRAY_SIZE(srows) - 1;
+			for(int i = 0; i < (int)ARRAY_SIZE(srows); i++){
+				s.row[i].action = i < sback ? actChange : actBack;
+				memcpy(s.row[i].name, srows[i], strlen(srows[i]) + 1);
+				s.row[i].target = i == sback ? 0 : pageSets;
+				s.row[i].align = 3;
+			}
+			s.row[0].x = 320;
+			s.row[0].y = 100;	// the exe's own row start; the rest stack under it
+			Log("[COOP] menu: SETTINGS page in (CO-OP > SETTINGS)");
+		}else{
+			Log("[COOP] patch: the CO-OP SETTINGS page OFF: page 23 is not the original's spare page (another mod changed it)");
+		}
 	}
+}
+
+// ---- the SETTINGS page (CO-OP > SETTINGS, the exe's unused page 23, MENUPAGE_SAVE_FAILED: no code of 1.0 switches to it): the
+// plugin's coopvc.ini settings in the menu. The key rows take the next key pressed and apply at once (CCoop::keys); MOUSE SMOOTHING
+// applies at once (mouse.cpp); NET MTU is written to the ini and taken at the next host or join (WireLimit, read at each OpenSocket);
+// UPDATES, UPDATE CHANNEL and CRASH REPORTS are written to the ini and taken at the next game start.
+static const int smoothChoices[] = { 0, 8, 16, 24, 33 };	// milliseconds; 0 = off (16 the default: about a frame at 60 fps)
+static const int mtuChoices[] = { 576, 900, 1200, 1472 };
+static const char *keyRowNames[4] = { "CO_KHOS", "CO_KJOI", "CO_KONL", "CO_KPAS" };
+static const char *keyRowTitles[4] = { "HOST", "JOIN", "ONLINE", "PASTE" };
+static int setsMtu;	// [net] mtu, as WireLimit clamps it
+static bool setsNoCheck, setsDev, setsNoCrash;	// [update] check=off, [update] channel=dev, [crash] report=off
+static int captureRow = -1;	// the key row waiting for the next key pressed, -1 none
+static uint32 captureRefusedAt;	// when the key pressed was another row's: the row says so for a moment
+
+// the rows' values, fresh from the ini (the page was entered)
+void
+GameSettingsMenuLoad(void)
+{
+	char path[MAX_PATH];
+	if(!GameIniPath(path, sizeof(path))) return;
+	int mtu = GetPrivateProfileIntA("net", "mtu", COOP_WIRE_LIMIT, path);
+	if(mtu < COOP_WIRE_LIMIT_MIN) mtu = COOP_WIRE_LIMIT_MIN;
+	if(mtu > COOP_MAX_PACKET) mtu = COOP_MAX_PACKET;
+	setsMtu = mtu;
+	char v[16];
+	GetPrivateProfileStringA("update", "check", "ask", v, sizeof(v), path);
+	setsNoCheck = !_stricmp(v, "off");
+	GetPrivateProfileStringA("update", "channel", CoopVersionIsPre(COOP_VERSION) ? "dev" : "stable", v, sizeof(v), path);
+	setsDev = !_stricmp(v, "dev");
+	GetPrivateProfileStringA("crash", "report", "ask", v, sizeof(v), path);
+	setsNoCrash = !_stricmp(v, "off") || !_stricmp(v, "no");
+}
+
+// a row was pressed: the key rows arm their capture, the value rows cycle and write the ini
+void
+GameSettingsMenuNext(int option)
+{
+	if(option < 4){	// a key row: GameSettingsMenuFrame takes the next key pressed
+		captureRow = option;
+		captureRefusedAt = 0;
+		return;
+	}
+	if(option == 9){	// REVIVE: the host's, saved by coop.cpp as [coop] revive
+		CCoop::ReviveMenuNext();
+		return;
+	}
+	char path[MAX_PATH];
+	if(!GameIniPath(path, sizeof(path))) return;
+	char v[8];
+	if(option == 4){	// MOUSE SMOOTHING
+		int at = 0;
+		for(int i = 0; i < (int)ARRAY_SIZE(smoothChoices); i++) if(smoothChoices[i] == MouseSmoothingMs()) at = i;
+		int ms = smoothChoices[(at + 1) % ARRAY_SIZE(smoothChoices)];
+		MouseSmoothingSet(ms);
+		snprintf(v, sizeof(v), "%d", ms);
+		WritePrivateProfileStringA("mouse", "smoothing", v, path);
+		Log("[COOP] menu: settings: mouse smoothing %s", ms ? "on" : "off");
+	}else if(option == 5){	// NET MTU
+		int at = 0;
+		for(int i = 0; i < (int)ARRAY_SIZE(mtuChoices); i++) if(mtuChoices[i] == setsMtu) at = i;
+		setsMtu = mtuChoices[(at + 1) % ARRAY_SIZE(mtuChoices)];
+		snprintf(v, sizeof(v), "%d", setsMtu);
+		WritePrivateProfileStringA("net", "mtu", v, path);
+		Log("[COOP] menu: settings: net mtu %d", setsMtu);
+	}else if(option == 6){	// UPDATES
+		setsNoCheck = !setsNoCheck;
+		WritePrivateProfileStringA("update", "check", setsNoCheck ? "off" : "ask", path);
+		Log("[COOP] menu: settings: update check %s", setsNoCheck ? "off" : "ask");
+	}else if(option == 7){	// UPDATE CHANNEL
+		setsDev = !setsDev;
+		WritePrivateProfileStringA("update", "channel", setsDev ? "dev" : "stable", path);
+		Log("[COOP] menu: settings: update channel %s", setsDev ? "dev" : "stable");
+	}else if(option == 8){	// CRASH REPORTS
+		setsNoCrash = !setsNoCrash;
+		WritePrivateProfileStringA("crash", "report", setsNoCrash ? "off" : "ask", path);
+		Log("[COOP] menu: settings: crash reports %s", setsNoCrash ? "off" : "ask");
+	}
+}
+
+// the rows' texts (script.cpp's TextGetHook asks); nil: not one of this page's
+const char *
+GameSettingsMenuText(const char *key)
+{
+	static char txt[64];	// style-ok: function-static, the game keeps the returned text
+	if(!strcmp(key, "CO_SETS")) return "SETTINGS";
+	if(!strcmp(key, "CO_SMS")){
+		int ms = MouseSmoothingMs();
+		if(!ms) return "MOUSE SMOOTHING: OFF";
+		snprintf(txt, sizeof(txt), "MOUSE SMOOTHING: %d MS", ms);
+		return txt;
+	}
+	if(!strcmp(key, "CO_SMTU")){
+		snprintf(txt, sizeof(txt), "NET MTU: %d", setsMtu);
+		return txt;
+	}
+	if(!strcmp(key, "CO_SUPD")) return setsNoCheck ? "UPDATES: OFF" : "UPDATES: ASK";
+	if(!strcmp(key, "CO_SCHN")) return setsDev ? "UPDATE CHANNEL: DEV" : "UPDATE CHANNEL: STABLE";
+	if(!strcmp(key, "CO_SCRP")) return setsNoCrash ? "CRASH REPORTS: OFF" : "CRASH REPORTS: ASK";
+	if(!strcmp(key, "CO_SREV")) return CCoop::ReviveMenuText();
+	for(int i = 0; i < 4; i++){
+		if(strcmp(key, keyRowNames[i])) continue;
+		if(captureRow == i)
+			return captureRefusedAt && (int32)(NowMs() - captureRefusedAt) < 1500 ? "TAKEN BY ANOTHER ROW: PRESS ANOTHER KEY" : "PRESS A KEY";
+		if(i == 3) snprintf(txt, sizeof(txt), "PASTE KEY: CTRL+%s", CCoop::KeyName(3));
+		else snprintf(txt, sizeof(txt), "%s KEY: %s", keyRowTitles[i], CCoop::KeyName(i));
+		return txt;
+	}
+	return nil;
+}
+
+// the frontend frames (game.cpp): the armed key row takes the next key pressed (F1-F12, a letter, a digit; Esc cancels). Enter is
+// none of those, so the press that armed the row is never taken; the pad buttons pass it by the same way
+void
+GameSettingsMenuFrame(void)
+{
+	if(captureRow < 0) return;
+	void *menu = (void *)ADDR_FrontEndMenuManager;
+	if(MenuCurrScreen(menu) != pageSets || MenuCurrOption(menu) != captureRow){	// the page went away or another row was picked: forgotten
+		captureRow = -1;
+		return;
+	}
+	int f = 0, ch = 0;
+	for(int i = 0; i < 12 && !f; i++) if(CPad::GetPad(0)->GetFJustDown(i)) f = i + 1;
+	if(!f) for(int c = 'A'; c <= 'Z' && !ch; c++) if(CPad::NewKeyState.VK_KEYS[c] && !CPad::OldKeyState.VK_KEYS[c]) ch = c;
+	if(!f && !ch) for(int c = '0'; c <= '9' && !ch; c++) if(CPad::NewKeyState.VK_KEYS[c] && !CPad::OldKeyState.VK_KEYS[c]) ch = c;
+	if(!f && !ch && CPad::NewKeyState.VK_KEYS[0x1B] && !CPad::OldKeyState.VK_KEYS[0x1B]){
+		captureRow = -1;
+		Log("[COOP] menu: settings: key capture cancelled");
+		return;
+	}
+	if(!f && !ch) return;
+	if(captureRow == 3 && f) return;	// paste takes no F key (GameReadKeys): the row keeps waiting
+	// host, join and online on one key: the first of them always won (ReadyFrame) and the others could never be pressed. Paste is
+	// Ctrl+ its key, so it may share one with them
+	int want = f ? f : ch;
+	for(int i = 0; i < 3 && captureRow < 3; i++){
+		if(i == captureRow || CCoop::keys[i] != want) continue;
+		captureRefusedAt = NowMs() | 1;
+		Log("[COOP] menu: settings: %s refused for %s, the %s key has it", f ? "an F key" : "that key", keyIniNames[captureRow], keyIniNames[i]);
+		return;
+	}
+	char v[8], path[MAX_PATH];
+	if(f) snprintf(v, sizeof(v), "F%d", f);
+	else snprintf(v, sizeof(v), "%c", ch);
+	if(!GameIniPath(path, sizeof(path))){
+		captureRow = -1;
+		return;
+	}
+	CCoop::keys[captureRow] = (uint8)(f ? f : ch);
+	WritePrivateProfileStringA("keys", keyIniNames[captureRow], v, path);
+	Log("[COOP] menu: settings: %s key now %s", keyIniNames[captureRow], v);
+	captureRow = -1;
 }
 
 void
