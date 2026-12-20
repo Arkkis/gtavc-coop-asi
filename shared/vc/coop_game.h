@@ -121,6 +121,11 @@ struct CoopLinkGame {
 	float armFix[2][4];	// SeatAimArm: the upper arm's turn that lays the barrel along it (RtQuat: imag, real)
 	float torsoFix[2][4];	// and the torso's share of it
 	int aimGood[2];	// SeatAim: frames in a row the barrel was within 2 degrees (the line says so once)
+	// HeadFrame: the head's anim frame laid out as the player's is (its bone id, the frames' spacing and start past the current anim)
+	int32 headNode, headStep, headStart;
+	bool headTried;
+	void *headWas;	// GameTurnHead: the frame last turned, what the turn wrote and the anim's pose under it (RtQuat: imag, real)
+	float headPut[4], headUnder[4];
 	// CCoop::VehGunFired (host): rounds held per vehicle gun no player fires, sent at most every 150 ms
 	struct {
 		int32 veh;
@@ -394,6 +399,13 @@ extern uint32 coopScriptAreaMs;	// when a script's SET_AREA_VISIBLE last changed
 #define COOP_ANIM_RUN ANIM_STD_RUN
 #define COOP_ANIM_RUNFAST ANIM_STD_RUNFAST
 #define COOP_ANIM_WALK ANIM_STD_WALK
+// standing idles' partial variations, a look either way, a chat's hands, a scratch: the std group's own order (no name of its own here)
+#define COOP_ANIM_ROADCROSS ((AnimationId)153)
+#define COOP_ANIM_CHAT ((AnimationId)11)
+#define COOP_ANIM_XPRESS_SCRATCH ((AnimationId)152)
+#define COOP_ANIM_TRANS_SCALE (1.0f/1024.0f)	// a compressed key frame's translation unit
+#define COOP_CAM_PATH(i) (TheCamera.m_arrPathArray[i])	// a cutscene camera's spline i (FOV, up, source, target): its own buffer
+#define COOP_CAM_DROP() 1.0f	// the cutscene camera sits this far below its splines plus the scene offset
 #define COOP_ANIMGRP_PLAYER ASSOCGRP_PLAYER
 #define COOP_ANIMGRP_STD ASSOCGRP_STD
 // revive (coop_revive.cpp): the medic's CPR (its block streamed in, ped.ifp), else kneeling (DUCK_down); the player's top health

@@ -116,6 +116,7 @@ AttachCutsceneObject(const CutEv &e)
 	CObject *o = CutObj(e.id);
 	CEntity *to = nil;
 	if(e.type == CUT_CUTSCENE_VEHICLE){
+		CCoop::CutsceneObjectAttached(o);	// the lead rides: the follower hides
 		MirrorVeh *m = FindMirrorVehById(e.id2);
 		to = m ? (CEntity*)m->veh : (FindPlayerVehicle() && e.col ? (CEntity*)FindPlayerVehicle() : nil);
 	}
@@ -963,8 +964,12 @@ GuestAreaFrame(void)
 	int area = scene ? remote.area : guest.link.game.floorArea;
 	if(area != CGame::currArea && area >= 0 && area <= AREA_PRINT_WORKS){
 		printf("[COOP] area %d -> %d (%s)\n", CGame::currArea, area, scene ? "the host's scene" : "the floor I stand on");
-		// a scene of the host's plays where the host is
-		LoadAreaScene(area, scene ? CVector(remote.x, remote.y, remote.z) : FindPlayerCoors());
+		// a scene of the host's plays where the host is, a cutscene where its camera is: loaded there now, not streamed in later. Streamed
+		// during the cutscene, a big texture dictionary comes in two halves and the model read beside it took the first half only
+		// (LAW_1A's office 540 m from the host's player: lawcutmapa white on the guest)
+		CVector at = scene ? CVector(remote.x, remote.y, remote.z) : FindPlayerCoors();
+		if(CCutsceneMgr::IsRunning() && area != AREA_MAIN_MAP) at = TheCamera.GetPosition();
+		LoadAreaScene(area, at);
 	}
 }
 

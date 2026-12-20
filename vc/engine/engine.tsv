@@ -32,6 +32,14 @@ field	CAnimBlendAssociation::callback	m_pCallbackFunc
 class	CAnimBlendHierarchy	-	0x28		HAND size
 field	CAnimBlendHierarchy::name	-	char[24]	0x0	HAND
 field	CAnimBlendHierarchy::totalLength	-	float	0x20	HAND
+field	CAnimBlendHierarchy::sequences	-	CAnimBlendSequence *	0x18	HAND
+field	CAnimBlendHierarchy::numSequences	-	int16	0x1C	HAND
+field	CAnimBlendHierarchy::compressed	-	uint8	0x1E	HAND
+class	CAnimBlendSequence	-	0x30		HAND size (a vtable first; VC adds a bone tag)
+field	CAnimBlendSequence::type	-	int32	0x4	HAND
+field	CAnimBlendSequence::numFrames	-	int32	0x20	HAND
+field	CAnimBlendSequence::keyFrames	-	void *	0x28	HAND
+field	CAnimBlendSequence::keyFramesCompressed	-	void *	0x2C	HAND
 class	CAnimBlock	CAnimBlock			
 field	CAnimBlock::name	name			
 field	CAnimBlock::isLoaded	bLoaded	bool		
@@ -108,6 +116,7 @@ field	CCamera::GenerationDistMultiplier	m_fGenerationDistMultiplier
 field	CCamera::Cams	m_asCams			
 field	CCamera::pToGarageWeAreIn	pToGarageWeAreIn			
 field	CCamera::pToGarageWeAreInForHackAvoidFirstPerson	pToGarageWeAreInForHackAvoidFirstPerson			
+field	CCamera::m_arrPathArray	m_ArrPathArray	float *[4]		
 field	CCamera::m_cameraMatrix	m_CameraMatrix			
 field	CCamera::m_bFading	m_bFading			
 field	CCamera::m_bMusicFading	m_bMusicFading			

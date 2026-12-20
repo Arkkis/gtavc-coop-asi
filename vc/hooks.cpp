@@ -1596,6 +1596,16 @@ LoadColHook(const CVector2D &pos)
 	CVector2D &secondAt = *(CVector2D *)ADDR_CColStore_LoadCollision_secondAt;
 	float &margin = *(float *)ADDR_CColStore_LoadCollision_margin;
 	CVector other;
+	bool update = from == SITE_CStreaming_Update_LoadCollision_1 || from == SITE_CStreaming_Update_LoadCollision_2;
+	// a cutscene away from the player: its floor and walls for the second player following the lead (the guest's ground waits a scene)
+	if(update && !second && CCoop::CutsceneLeadAt(&other)){
+		second = true;
+		secondAt = CVector2D(other.x, other.y);
+		margin = 0.0f;
+		loadCol(pos);
+		margin = -119.0f;
+		return;
+	}
 	// CStreaming::Update's two calls; a script's own second position wins
 	if((from == SITE_CStreaming_Update_LoadCollision_1 || from == SITE_CStreaming_Update_LoadCollision_2) && !second && CCoop::OtherPlayerAt(&other)){
 		second = true;
@@ -1749,6 +1759,27 @@ static void __fastcall LeaveHook(CVehicle *v, void *, CPed *p1, CPed *p2, void *
 	leaveVeh(v, p1, p2, pl, cop);
 	for(int i = 0; i < 8; i++) if(set[i] && v->pPassengers[i]) v->pPassengers[i]->bStayInCarOnJack = false;
 }
+// the exe's player pulls the driver's door shut when it swings (CPlayerPed::ProcessControl, PED_DRIVING, its CDamageManager::GetDoorStatus
+// (DOOR_FRONT_LEFT) call) from any seat: linked, a passenger player reached for the driver's door the other player left open when getting out,
+// again and again (the other side's door angle kept it open, the stale-flag sweep took the flag the reach set). Linked, only the driver does;
+// solo stays the exe's (host_exit_door_open)
+typedef int (__thiscall *DoorStatusFn)(CDamageManager *, int);
+static DoorStatusFn doorStatus;
+static_assert(offsetof(CAutomobile, Damage) == 0x2A0, "the exe's Damage offset (add ecx,0x2A0 before the call)");
+static int __fastcall DriverDoorStatus(CDamageManager *dm, void *, int door)
+{
+	int s = doorStatus(dm, door);
+	if(s != DOOR_STATUS_SWINGING || !CCoop::IsLinked()) return s;
+	CAutomobile *a = (CAutomobile *)((char *)dm - offsetof(CAutomobile, Damage));
+	if(a->pDriver == (CPed *)CCoop::RealHostPed()) return s;
+	static int32 said = -1;
+	int32 h = CPools::GetVehicleRef(a);
+	if(said != h){
+		said = h;
+		printf("[COOP] car %d: its driver's door swings, I ride as passenger and leave it be\n", h);
+	}
+	return 0;
+}
 // the deaths in a car that blows up or sinks (CVehicle::KillPedsInVehicle, 0x5B8560): the avatar is no kill here and not the engine's
 // to delete: out of the seats for the call, then dead makes it (the host sees that death and its player dies in its own game:
 // spared, the guest drove on in its blown car, guest_car_blown)
@@ -1827,6 +1858,10 @@ SideActionHooks(void)
 	knockOff = (KnockFn)patch::Hook(FN_CBike_KnockOffRider, KnockHook, 10);
 	leaveVeh = (LeaveFn)patch::Hook(FN_CVehicle_MakeNonDraggedPedsLeaveVehicle, LeaveHook, 10);
 	killPeds = (void (__fastcall *)(CVehicle *))patch::Hook(FN_CVehicle_KillPedsInVehicle, KillPedsHook, 9);	// CVehicle::KillPedsInVehicle
+	patch::End();
+	patch::Begin("only the driver shuts the driver's door");
+	// call to CDamageManager::GetDoorStatus in CPlayerPed::ProcessControl
+	doorStatus = (DoorStatusFn)patch::Call(SITE_DriverDoorStatus_call, DriverDoorStatus);
 	patch::End();
 	patch::Begin("bullets on mission objects");
 	impact = (ImpactFn)patch::Hook(FN_CWeapon_DoBulletImpact, ImpactHook, 10);	// CWeapon::DoBulletImpact

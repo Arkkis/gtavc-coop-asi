@@ -5,6 +5,14 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.20.0
+
+- Links with 0.19.0 and 0.19.1, but both players should update: a cutscene shows the second player, and the same player in the lead, only when both run 0.20.0.
+- Story cutscenes show both players: the one in Tommy's clothes plays the scene's part; the other is placed shot by shot from the scene's own camera and actor paths, worked out when the scene starts: standing on the real floor where the camera sees them for most of the shot, clear of walls, props and the actors and never between the camera and the people talking, walking beside or behind the lead only when the lead walks off, standing near the lead when it sits, and left out only of close-ups, rides and shots with no floor, so they no longer drift, stand outside the set or turn like a robot. Standing, they look about as people do: mostly at the others in the scene, now and then aside.
+- In cutscenes set inside a building away from the host's player (The Party's lawyer office), the friend no longer sees parts of the room plain white.
+- When the driver gets out and leaves their door swinging, a player riding as passenger no longer reaches across to pull the driver's door shut over and over: only the driver closes it.
+- A friend knocked off a bike just as a mission's scene begins (the outfit change before it) no longer stays stuck getting up with no control afterwards.
+
 ## 0.19.1
 
 - Links with 0.19.0: the host and the friend do not need to update at the same time.

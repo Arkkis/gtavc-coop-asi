@@ -37,6 +37,7 @@ struct CAccident;
 struct CAnimBlendAssocGroup;
 struct CAnimBlendAssociation;
 struct CAnimBlendHierarchy;
+struct CAnimBlendSequence;
 struct CAnimBlock;
 struct CAnimManager;
 struct CAutoPilot;
@@ -243,7 +244,7 @@ enum Config : int { NUM_WATERCANNONS = 3, NUM3DMARKERS = 32, NUM_GARAGES = 32, N
 enum EmergencyPedState : int { EMERGENCY_PED_READY = 0 };
 enum FightMoveHitLevel : int { HITLEVEL_MEDIUM = 3, HITLEVEL_HIGH = 4 };
 enum ModelInfoType : int { MODEL_INFO_SIMPLE = 1, MITYPE_SIMPLE = 1, MODEL_INFO_VEHICLE = 6, MITYPE_VEHICLE = 6, MODEL_INFO_PED = 7, MITYPE_PED = 7 };
-enum PedNode : int { PED_MID = 1, PED_UPPERARMR = 4, PED_HANDR = 6, PED_NODE_MAX = 18 };
+enum PedNode : int { PED_MID = 1, PED_HEAD = 2, PED_UPPERARMR = 4, PED_HANDR = 6, PED_NODE_MAX = 18 };
 enum PedState : unsigned int { PEDSTATE_NONE = 0, PED_NONE = 0, PEDSTATE_IDLE = 1, PED_IDLE = 1, PEDSTATE_WANDER_PATH = 5, PED_WANDER_PATH = 5, PEDSTATE_SEEK_POSITION = 6, PED_SEEK_POS = 6, PEDSTATE_SEEK_ENTITY = 7, PED_SEEK_ENTITY = 7, PEDSTATE_FLEE_POSITION = 8, PED_FLEE_POS = 8, PEDSTATE_FLEE_ENTITY = 9, PED_FLEE_ENTITY = 9, PEDSTATE_FOLLOW_PATH = 11, PED_FOLLOW_PATH = 11, PEDSTATE_SNIPER_MODE = 12, PED_SNIPER_MODE = 12, PEDSTATE_ATTACK = 16, PED_ATTACK = 16, PEDSTATE_FIGHT = 17, PED_FIGHT = 17, PEDSTATE_CHAT = 20, PED_CHAT = 20, PEDSTATE_AIMGUN = 22, PED_AIM_GUN = 22, PEDSTATE_SEEK_CAR = 24, PED_SEEK_CAR = 24, PEDSTATE_INVESTIGATE = 30, PED_INVESTIGATE = 30, PEDSTATE_FALL = 42, PED_FALL = 42, PED_ARREST_PLAYER = 49, PEDSTATE_DRIVING = 50, PED_DRIVING = 50, PED_OPEN_DOOR = 53, PEDSTATE_DIE = 54, PED_DIE = 54, PEDSTATE_DEAD = 55, PED_DEAD = 55, PEDSTATE_CAR_JACK = 56, PED_CARJACK = 56, PED_DRAG_FROM_CAR = 57, PEDSTATE_ENTER_CAR = 58, PED_ENTER_CAR = 58, PED_STEAL_CAR = 59, PEDSTATE_EXIT_CAR = 60, PED_EXIT_CAR = 60, PED_ARRESTED = 62 };
 enum PhoneState : int { PHONE_STATE_9 = 9 };
 enum RwOpCombineType : int { rwCOMBINEPRECONCAT = 1 };
@@ -443,8 +444,22 @@ struct CAnimBlendHierarchy {
 		char _size[0x28];
 		struct { char name[24]; };
 		struct { char _p2[0x20]; float totalLength; };
+		struct { char _p3[0x18]; CAnimBlendSequence * sequences; };
+		struct { char _p4[0x1C]; int16 numSequences; };
+		struct { char _p5[0x1E]; uint8 compressed; };
 	};
 	CAnimBlendHierarchy() {}
+};
+
+struct CAnimBlendSequence {
+	union {
+		char _size[0x30];
+		struct { char _p1[0x4]; int32 type; };
+		struct { char _p2[0x20]; int32 numFrames; };
+		struct { char _p3[0x28]; void * keyFrames; };
+		struct { char _p4[0x2C]; void * keyFramesCompressed; };
+	};
+	CAnimBlendSequence() {}
 };
 
 struct CAnimBlock {
@@ -939,15 +954,17 @@ struct CCamera : CPlaceable {
 		struct { char _p17[0x140]; CCam m_asCams[3]; };
 		struct { char _p18[0x6A4]; CGarage *pToGarageWeAreIn; };
 		struct { char _p19[0x6A8]; CGarage *pToGarageWeAreInForHackAvoidFirstPerson; };
-		struct { char _p20[0x7D8]; CMatrix m_cameraMatrix; };
-		struct { char _p21[0x7D8]; CMatrix m_CameraMatrix; };
-		struct { char _p22[0x823]; bool m_bFading; };
-		struct { char _p23[0x824]; bool m_bMusicFading; };
-		struct { char _p24[0x8C8]; float m_fFLOATingFade; };
-		struct { char _p25[0x8CC]; float m_fFLOATingFadeMusic; };
-		struct { char _p26[0x8D0]; float m_fTimeToFadeOut; };
-		struct { char _p27[0x8F8]; short m_iFadingDirection; };
-		struct { char _p28[0x8F8]; short m_nFadingDirection; };
+		struct { char _p20[0x7C8]; float * m_arrPathArray[4]; };
+		struct { char _p21[0x7C8]; float * m_ArrPathArray[4]; };
+		struct { char _p22[0x7D8]; CMatrix m_cameraMatrix; };
+		struct { char _p23[0x7D8]; CMatrix m_CameraMatrix; };
+		struct { char _p24[0x823]; bool m_bFading; };
+		struct { char _p25[0x824]; bool m_bMusicFading; };
+		struct { char _p26[0x8C8]; float m_fFLOATingFade; };
+		struct { char _p27[0x8CC]; float m_fFLOATingFadeMusic; };
+		struct { char _p28[0x8D0]; float m_fTimeToFadeOut; };
+		struct { char _p29[0x8F8]; short m_iFadingDirection; };
+		struct { char _p30[0x8F8]; short m_nFadingDirection; };
 	};
 	auto Fade(float, short) -> void;
 	auto GetScreenFadeStatus() -> int32;
@@ -3351,7 +3368,15 @@ static_assert(offsetof(CAnimBlendAssociation, m_pCallbackFunc) == 0x34, "CAnimBl
 static_assert(sizeof(CAnimBlendAssociation) == 0x3C, "CAnimBlendAssociation");
 static_assert(offsetof(CAnimBlendHierarchy, name) == 0x0, "CAnimBlendHierarchy::name");
 static_assert(offsetof(CAnimBlendHierarchy, totalLength) == 0x20, "CAnimBlendHierarchy::totalLength");
+static_assert(offsetof(CAnimBlendHierarchy, sequences) == 0x18, "CAnimBlendHierarchy::sequences");
+static_assert(offsetof(CAnimBlendHierarchy, numSequences) == 0x1C, "CAnimBlendHierarchy::numSequences");
+static_assert(offsetof(CAnimBlendHierarchy, compressed) == 0x1E, "CAnimBlendHierarchy::compressed");
 static_assert(sizeof(CAnimBlendHierarchy) == 0x28, "CAnimBlendHierarchy");
+static_assert(offsetof(CAnimBlendSequence, type) == 0x4, "CAnimBlendSequence::type");
+static_assert(offsetof(CAnimBlendSequence, numFrames) == 0x20, "CAnimBlendSequence::numFrames");
+static_assert(offsetof(CAnimBlendSequence, keyFrames) == 0x28, "CAnimBlendSequence::keyFrames");
+static_assert(offsetof(CAnimBlendSequence, keyFramesCompressed) == 0x2C, "CAnimBlendSequence::keyFramesCompressed");
+static_assert(sizeof(CAnimBlendSequence) == 0x30, "CAnimBlendSequence");
 static_assert(offsetof(CAnimBlock, name) == 0x0, "CAnimBlock::name");
 static_assert(offsetof(CAnimBlock, isLoaded) == 0x14, "CAnimBlock::isLoaded");
 static_assert(sizeof(((CAnimBlock *)0)->isLoaded) == 1, "CAnimBlock::isLoaded: plugin-sdk's size");
@@ -3609,6 +3634,10 @@ static_assert(offsetof(CCamera, Cams) == 0x188, "CCamera::Cams");
 static_assert(offsetof(CCamera, m_asCams) == 0x188, "CCamera::m_asCams");
 static_assert(offsetof(CCamera, pToGarageWeAreIn) == 0x6EC, "CCamera::pToGarageWeAreIn");
 static_assert(offsetof(CCamera, pToGarageWeAreInForHackAvoidFirstPerson) == 0x6F0, "CCamera::pToGarageWeAreInForHackAvoidFirstPerson");
+static_assert(offsetof(CCamera, m_arrPathArray) == 0x810, "CCamera::m_arrPathArray");
+static_assert(sizeof(((CCamera *)0)->m_arrPathArray) == 16, "CCamera::m_arrPathArray: plugin-sdk's size");
+static_assert(offsetof(CCamera, m_ArrPathArray) == 0x810, "CCamera::m_ArrPathArray");
+static_assert(sizeof(((CCamera *)0)->m_ArrPathArray) == 16, "CCamera::m_ArrPathArray: plugin-sdk's size");
 static_assert(offsetof(CCamera, m_cameraMatrix) == 0x820, "CCamera::m_cameraMatrix");
 static_assert(offsetof(CCamera, m_CameraMatrix) == 0x820, "CCamera::m_CameraMatrix");
 static_assert(offsetof(CCamera, m_bFading) == 0x86B, "CCamera::m_bFading");

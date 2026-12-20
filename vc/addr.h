@@ -344,6 +344,7 @@ constexpr uintptr_t SITE_VanDriverHook_call_51D0AB = 0x51D0AB;	// the call VanDr
 constexpr uintptr_t SITE_VanDriverHook_call_51D146 = 0x51D146;	// the call VanDriverHook replaces
 constexpr uintptr_t SITE_VanDriverHook_call_51E99E = 0x51E99E;	// the call VanDriverHook replaces
 constexpr uintptr_t SITE_SolicitStub_call = 0x53123C;	// the instruction SolicitStub replaces
+constexpr uintptr_t SITE_DriverDoorStatus_call = 0x53774E;	// the call DriverDoorStatus replaces
 constexpr uintptr_t SITE_copsHere_pointer = 0x53BBC1;	// the operand that points at the global copsHere replaces
 constexpr uintptr_t SITE_lawCarsHere_pointer = 0x53BBE9;	// the operand that points at the global lawCarsHere replaces
 constexpr uintptr_t SITE_DummyRoomHook_call = 0x53D931;	// the call DummyRoomHook replaces

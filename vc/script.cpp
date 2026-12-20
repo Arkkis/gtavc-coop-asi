@@ -983,6 +983,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 	}
 	case OP_ATTACH_CUTSCENE_OBJECT_TO_VEHICLE:
 		CCoop::CutEvent(CUT_CUTSCENE_VEHICLE, 0, P[0], P[1], nil, nil, nil, CCoop::IsGuestCar(VehAt(P[1])));
+		CCoop::CutsceneObjectAttached(CPools::GetObject(P[0]));
 		break;
 	case OP_LOAD_MISSION_TEXT:
 		CCoop::CutEvent(CUT_LOAD_MISSION_TEXT, 0, 0, 0, nil, name);
@@ -1094,6 +1095,7 @@ static CCutsceneObject *__cdecl CutObjHook(int model)
 	cutModel = -1;
 	if(m < 0) return cutObjOrig(model);	// the shared files' own call (the guest's replay)
 	CCutsceneObject *o = cutObjOrig(CCoop::CutscenePlayerModel(m, CCoop::missionByGuest));
+	CCoop::CutsceneLead(o, m, CCoop::missionByGuest);
 	return o;
 }
 

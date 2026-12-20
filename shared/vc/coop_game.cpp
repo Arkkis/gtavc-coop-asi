@@ -2063,6 +2063,61 @@ GameSetBikeLean(CVehicle *v, float angle)
 
 CVehicle *GameNewVehicle(int model) { return CModelInfo::IsBikeModel(model) ? new CBike(model, MISSION_VEHICLE) : nil; }
 
+// A cutscene object keeps no ped frames, so its head's anim frame is found as the player's is laid out: two of the player's bones'
+// frames give their spacing and where they start past the hierarchy's current anim
+static bool
+HeadFrame(RpHAnimHierarchy *hier, RpHAnimStdInterpFrame *&frame, RwMatrix *&mat)
+{
+	CoopLinkGame &g = coopLink.game;
+	if(!g.headTried){
+		CPed *pl = FindPlayerPed();
+		RpHAnimHierarchy *ph = pl && pl->m_rwObject ? GetAnimHierarchyFromSkinClump(pl->GetClump()) : nil;
+		if(!ph) return false;
+		g.headTried = true;
+		uint8 *anim = AsiAt<uint8 *>(ph, 0x20);	// RpHAnimHierarchy::currentAnim
+		int32 ia = RpHAnimIDGetIndex(ph, pl->m_pFrames[PED_MID]->nodeID), ib = RpHAnimIDGetIndex(ph, pl->m_pFrames[PED_HEAD]->nodeID);
+		uint8 *fa = (uint8 *)pl->m_pFrames[PED_MID]->hanimFrame, *fb = (uint8 *)pl->m_pFrames[PED_HEAD]->hanimFrame;
+		if(anim && ia >= 0 && ib > ia && (fb - fa) % (ib - ia) == 0){
+			g.headStep = (int32)((fb - fa)/(ib - ia));
+			g.headStart = (int32)(fa - anim - ia*g.headStep);
+			g.headNode = pl->m_pFrames[PED_HEAD]->nodeID;
+		}
+		bool ok = g.headStep >= 0x18 && g.headStep <= 0x40 && g.headStart > 0 && g.headStart < 0x100;
+		printf("[COOP] cutscene head frames: %s (step %d, start %d)\n", ok ? "found" : "not found", g.headStep, g.headStart);
+		if(!ok) g.headStep = 0;
+	}
+	int32 i = g.headStep ? RpHAnimIDGetIndex(hier, g.headNode) : -1;
+	uint8 *anim = AsiAt<uint8 *>(hier, 0x20);
+	RwMatrix *mats = RpHAnimHierarchyGetMatrixArray(hier);
+	if(i < 0 || !anim || !mats) return false;
+	frame = (RpHAnimStdInterpFrame *)(anim + g.headStart + i*g.headStep);
+	mat = &mats[i];
+	return true;
+}
+
+bool
+GameTurnHead(CEntity *e, float deg)
+{
+	CoopLinkGame &g = coopLink.game;
+	RpClump *clump = e->m_rwObject && RwObjectGetType(e->m_rwObject) == rpCLUMP ? (RpClump*)e->m_rwObject : nil;
+	RpHAnimHierarchy *hier = clump ? GetAnimHierarchyFromSkinClump(clump) : nil;
+	RpHAnimStdInterpFrame *frame;
+	RwMatrix *m;
+	if(!hier || !HeadFrame(hier, frame, m)) return false;
+	if(frame == g.headWas && !memcmp(&frame->q, g.headPut, sizeof(RtQuat))) memcpy(&frame->q, g.headUnder, sizeof(RtQuat));	// the anim skipped it
+	memcpy(g.headUnder, &frame->q, sizeof(RtQuat));
+	CVector r(m->right.x, m->right.y, m->right.z), u(m->up.x, m->up.y, m->up.z), f(m->at.x, m->at.y, m->at.z);
+	CVector l(r.z/r.Magnitude(), u.z/u.Magnitude(), f.z/f.Magnitude());	// the world's up in the bone's frame (the object turns about z only)
+	if(l.Magnitude() < 0.5f) return true;
+	l.Normalise();
+	RwV3d ax = { l.x, l.y, l.z };
+	RtQuatRotate(&frame->q, &ax, deg, rwCOMBINEPRECONCAT);
+	memcpy(g.headPut, &frame->q, sizeof(RtQuat));
+	g.headWas = frame;
+	return true;
+}
+
+
 static bool IsRcModel(int m){ return m == MI_RCGOBLIN || m == MI_RCRAIDER || m == MI_RCBARON; }
 // the two players' RC toys fly through each other (the guest's pushed the host's chopper about)
 bool
@@ -2071,6 +2126,53 @@ GameSkipContact(CEntity *a, CEntity *b)
 	return a->IsVehicle() && b->IsVehicle() && IsRcModel(a->GetModelIndex()) && IsRcModel(b->GetModelIndex());
 }
 bool GameCutHeroLeads(void) { return true; }	// Tommy leads (the scene's voice is his)
+// Tommy's outfits: the plain one, the shops' play1..play12 and the cutscene doubles csplay*
+bool
+GameIsHeroOutfit(const char *name)
+{
+	if(!name || !name[0]) return false;
+	if(!CGeneral::faststricmp(name, "player") || !_strnicmp(name, "csplay", 6)) return true;
+	if(_strnicmp(name, "play", 4) || !name[4]) return false;
+	for(const char *c = name + 4; *c; c++) if(*c < '0' || *c > '9') return false;
+	return true;
+}
+// A cutscene actor is skinned: its bones' matrices, brought up to its matrix after the world step (the root bone carries the scene's
+// turn, the object keeps the start's). Matrices kept in the frame's space (a hierarchy built so) are put into the world by the object's
+bool
+GameBodyPose(CEntity *e, CoopBodyPose *p)
+{
+	RpClump *clump = e->m_rwObject && RwObjectGetType(e->m_rwObject) == rpCLUMP ? (RpClump*)e->m_rwObject : nil;
+	RpHAnimHierarchy *hier = clump ? GetAnimHierarchyFromSkinClump(clump) : nil;
+	if(!hier) return false;
+	e->GetMatrix().UpdateRW();
+	e->UpdateRwFrame();
+	e->UpdateRpHAnim();
+	RwMatrix *mats = RpHAnimHierarchyGetMatrixArray(hier);
+	int n = AsiAt<int32>(hier, 4);	// numNodes
+	if(!mats || n < 2 || n > 128) return false;
+	CMatrix &m = e->GetMatrix();
+	// the bones in the clump's space, or (some builds) already in the world's
+	bool local = (CVector(mats[0].pos.x, mats[0].pos.y, mats[0].pos.z) - m.GetPosition()).Magnitude() > 30.0f;
+	auto place = [&](const RwV3d &v){
+		CVector c(v.x, v.y, v.z);
+		return local ? m*c : c;
+	};
+	auto turn = [&](const RwV3d &v){
+		CVector c(v.x, v.y, v.z);
+		return local ? Multiply3x3(m, c) : c;
+	};
+	p->pos = place(mats[0].pos);
+	p->right = turn(mats[0].right);
+	p->up = turn(mats[0].up);
+	p->fwd = turn(mats[0].at);
+	p->feetZ = p->topZ = p->pos.z;
+	for(int i = 1; i < n; i++){
+		float z = place(mats[i].pos).z;
+		p->feetZ = Min(p->feetZ, z);
+		p->topZ = Max(p->topZ, z);
+	}
+	return true;
+}
 void GameAddTrace(CVector src, CVector dst) { CBulletTraces::AddTrace(&src, &dst, WEAPONTYPE_UZI, nil); }
 
 // The other player flies a Hunter or a Sea Sparrow and fires: this game's copy shows the rounds (a trace from the muzzle CAutomobile::ProcessControl
@@ -2650,3 +2752,8 @@ SetCoopArea(uint8 a)
 	SwitchInteriorPedRoads(a, true);
 }
 
+
+// cutscene follower shots planned by hand (coop_cutfollow.cpp): none yet
+const CoopCutOverride gameCutOverrides[] = {
+	{ nil, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f },
+};
