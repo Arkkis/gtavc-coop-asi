@@ -5,6 +5,12 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.19.1
+
+- Links with 0.19.0: the host and the friend do not need to update at the same time.
+- With the completionist mod loaded, its checklist page in the pause menu shows again: co-op's CO-OP > SETTINGS page moved to a menu slot no other mod uses.
+- When the driver turns the radio off, or tunes to an internet station from the music track mod, the passenger's game now turns its own station off too, instead of playing the old station on (under the driver's internet station).
+
 ## 0.19.0
 
 - **Both players must update: 0.19.0 cannot link with 0.18.0 or older.** The host and the joining friend need the same version.

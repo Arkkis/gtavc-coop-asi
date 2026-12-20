@@ -114,7 +114,7 @@ struct MenuPage { char name[8]; int8 prev, parent; MenuRow row[12]; };
 #pragma pack(pop)
 static_assert(sizeof(MenuPage) == 0xE2, "aScreens page");
 static MenuPage *const menuPages = (MenuPage *)ADDR_aScreens;	// aScreens
-static const int pageCoop = 22, pageSets = 23, pageMain = 29, pagePause = 32, pageQuit = 28, pageNone = 33, actChange = 4, actBack = 34;
+static const int pageCoop = 22, pageSets = 25, pageMain = 29, pagePause = 32, pageQuit = 28, pageNone = 33, actChange = 4, actBack = 34;
 typedef void (__thiscall *SwitchFn)(void *, int8);
 static SwitchFn switchScreen;
 
@@ -237,10 +237,11 @@ GameMenuPageHooks(void)
 		InsertMenuRow(p[pagePause], 6, r);
 		p[pageQuit].parent = 7;	// the pause menu's Quit moved down a row (the main menu's rows back are the exe's own: 0, 1, 2)
 		Log("[COOP] menu: CO-OP page in (main menu row 2, pause menu row 6)");
-		// the SETTINGS page: the exe's spare save page 23. No row targets it, no code pushes or parents to it (17 looked empty but is
+		// the SETTINGS page: the exe's spare load-failed page 25 (the PS2's, never shown on PC). No row targets it, no code pushes or
+		// parents to it (23 and 24 are free the same way but completionist-vc.asi's checklist pages; 17 looked empty but is
 		// the pause menu's SAVE GAME page: its number runs the save), 12 and 13 are the load and delete pages the same way
 		MenuPage &s = p[pageSets];
-		if(!strcmp(s.name, "FET_SG") && !strcmp(s.row[0].name, "FEC_SVU") && !strcmp(s.row[1].name, "FEC_OKK")){
+		if(!strcmp(s.name, "FET_LG") && !strcmp(s.row[0].name, "FEC_LUN") && !strcmp(s.row[1].name, "FEDS_TB")){
 			memset(&s, 0, sizeof(s));
 			memcpy(s.name, "CO_SETS", 8);
 			s.prev = (int8)pageCoop;
@@ -258,7 +259,7 @@ GameMenuPageHooks(void)
 			s.row[0].y = 100;	// the exe's own row start; the rest stack under it
 			Log("[COOP] menu: SETTINGS page in (CO-OP > SETTINGS)");
 		}else{
-			Log("[COOP] patch: the CO-OP SETTINGS page OFF: page 23 is not the original's spare page (another mod changed it)");
+			Log("[COOP] patch: the CO-OP SETTINGS page OFF: page 25 is not the original's spare page (another mod changed it)");
 		}
 	}
 }

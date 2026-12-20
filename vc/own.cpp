@@ -519,9 +519,10 @@ void cMusicManager::RetuneToCar(void)
 	if(!MMf<bool>(this, 0)) return;
 	CVehicle *v = FindPlayerVehicle();
 	if(!v) return;
-	// radio off
+	// radio off (10) as ServiceGameMode tunes it: the track 10, which SetUpCorrectAmbienceTrack turns into the ambience (left at the old
+	// station, a passenger kept hearing it under the driver's internet station, gta-music-track's: that is radio off here)
 	uint8 st = v->m_nRadioStation;
-	if(st >= 10) return;
+	if(st > 10) return;
 	// ServiceTrack copies the frontend track into the next one every frame
 	MMf<uint32>(this, 0x3984) = st;
 	MMf<uint32>(this, 0x3990) = st;
