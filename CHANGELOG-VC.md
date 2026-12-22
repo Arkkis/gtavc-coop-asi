@@ -5,6 +5,11 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.20.3
+
+- Links with 0.20.0 to 0.20.2. Update if your game said that co-op unlocks after the first mission.
+- Hosting and joining work from the start of the game: passing a mission first is no longer needed.
+
 ## 0.20.2
 
 - Links with 0.20.0 and 0.20.1, but both players should update.
