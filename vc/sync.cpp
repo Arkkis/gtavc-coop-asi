@@ -349,6 +349,18 @@ static __declspec(naked) void ThreatDriver(void) { __asm {	// 0x50C498: ecx = fl
 	popad
 	ret } }
 
+// a ped of the street sees no mission ped as a threat unless it is of the player's type (0x50C154: cmp [eax+0x3D4], 0): the avatar and the
+// stand-in count as that type, or no gang member of a rampage ever went for the guest
+static uint32 __cdecl ThreatIsPlayerC(CPed *p) { return p->IsPlayer() || CCoop::ThreatFlag(p) == PED_FLAG_PLAYER1; }
+static __declspec(naked) void ThreatMissionPed(void) { __asm {	// ZF set: a player (popad leaves the flags)
+	pushad
+	push eax
+	call ThreatIsPlayerC
+	add esp, 4
+	cmp eax, 1
+	popad
+	ret } }
+
 // --- whose screen a text is for (co-op tMessage::m_nCoopFor, CHud::m_HelpFor): a text is tagged with CCoop::TextFor() as it is added: 0
 // both players, 1 this game only, 2 the guest only. The tag goes by the message's text (the exe moves messages between slots as its queue
 // shifts): a text a script command added is that script's (the slots are compared around each command, CmdHook), any other this game's
@@ -2024,6 +2036,7 @@ PedThreatHooks(void)
 	patch::Begin("peds fear the guest's avatar");
 	patch::CallAt(0x50BF6A, ThreatShooterAnd, "\x8B\x14\xB5\x64\xDA\xA0\x00\x23\x02", 9);	// in CPed::ScanForThreats (0x50BE00)+0x16A
 	patch::CallAt(0x50BFAE, ThreatShooterRet, "\x8B\x04\x9D\x64\xDA\xA0\x00\x8B\x00", 9);	// in CPed::ScanForThreats (0x50BE00)+0x1AE
+	patch::CallAt(0x50C154, ThreatMissionPed, "\x83\xB8\xD4\x03\x00\x00\x00", 7);	// in CPed::ScanForThreats (0x50BE00)+0x354
 	patch::CallAt(0x50C17C, ThreatNearPed, "\x8B\x04\xBD\x64\xDA\xA0\x00\x8B\x28", 9);	// in CPed::ScanForThreats (0x50BE00)+0x37C
 	patch::CallAt(0x50C498, ThreatDriver, "\x8B\x04\x95\x64\xDA\xA0\x00\x8B\x08", 9);	// in CPed::ScanForThreats (0x50BE00)+0x698
 	patch::End();

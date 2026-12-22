@@ -120,7 +120,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Vigilante: one target, either player's kill counts
 - Street races, RC races, Alloy Wheels of Steel, The Driver, Hotring: each player its own checkpoints and place
 - Odd jobs (pizza, ice cream, checkpoint jobs, chopper checkpoints with a second helicopter, the shooting range)
-- Rampages: shared (unlimited ammo for the guest too, including drive-by Uzi and in-vehicle starts); either player's death fails it
+- Rampages: shared (unlimited ammo for both, including drive-by Uzi and a start while either sits in a vehicle); either player's death fails it; hostile street gangs go for the guest as for the host
 - Either player's death or arrest fails the job for both
 
 ### Money and assets

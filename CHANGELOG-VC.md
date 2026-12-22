@@ -5,6 +5,13 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.20.2
+
+- Links with 0.20.0 and 0.20.1, but both players should update.
+- RC races: the friend's RC car no longer stops answering in the middle of the race when the two RC cars drive side by side.
+- Rampages: when the friend picks up the skull while the host sits in a car or on a bike, the host gets unlimited ammo too, instead of a single clip (one molotov).
+- Gang members on the street that are after the player go for the friend too: in a rampage they ignored the friend until shot at.
+
 ## 0.20.1
 
 - Links with 0.20.0, but both players should update.
