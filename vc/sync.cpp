@@ -961,6 +961,8 @@ static bool __fastcall PointGunHook(void *ik, void *, float yaw, float pitch)
 typedef void (__thiscall *CamProcFn)(CCam *);
 static CamProcFn camProc;
 static bool pcOn;
+static CVehicle *aimCar;	// the car and side (GameSeatSide) of the last aim
+static int aimSide;
 static float pcRel, pcPitch;	// the camera's heading off the bike's nose (left positive), its pitch (down positive)
 static void __fastcall CamProcHook(CCam *c, void *)
 {
@@ -973,8 +975,13 @@ static void __fastcall CamProcHook(CCam *c, void *)
 	}
 	int side = GameSeatSide();
 	if(!pcOn){
-		pcRel = side*HALFPI;	// a car passenger looks out of its window
-		pcPitch = 0.15f;
+		// a car passenger looks out of its window, and at its next aim from the same seat where it last aimed
+		if(!side || v != aimCar || side != aimSide){
+			pcRel = side*HALFPI;
+			pcPitch = 0.15f;
+		}
+		aimCar = v;
+		aimSide = side;
 		printf("[COOP] pillion camera on: the mouse turns it\n");
 	}
 	pcOn = true;

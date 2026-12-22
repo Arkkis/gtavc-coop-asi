@@ -1350,10 +1350,12 @@ GameSeatSide(void)
 	return side;
 }
 bool GamePillionAiming(void) { return coopLink.game.pillionAims && AimSeatOf(FindPlayerPed()); }
+// a bike's pillion rider armed; a car's passenger only while it aims (the gun in hand alone held the view out of the window the whole ride)
 bool
 GamePillionCam(void)
 {
 	return coopState == COOP_LINKED && AimSeatOf(FindPlayerPed()) && PillionArmed(FindPlayerPed())
+		&& (!GameSeatSide() || coopLink.game.pillionAims)
 		&& !CCutsceneMgr::IsRunning() && !CCutsceneMgr::IsCutsceneProcessing()
 		&& TheCamera.m_bLookingAtPlayer && !TheCamera.pToGarageWeAreIn && !TheCamera.m_bWideScreenOn;
 }

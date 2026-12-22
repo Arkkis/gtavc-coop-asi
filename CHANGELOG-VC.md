@@ -5,6 +5,12 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.20.5
+
+- Links with 0.20.0 to 0.20.4. Both players should update: the stunt jump fix works in the host's game, the camera fix in the passenger's.
+- Stunt jumps: when one of two players on the same bike falls off during the jump, the camera no longer stays stuck at the jump.
+- Car passengers: the camera only turns out of the window while you aim with the right mouse button. Before, holding an SMG was enough.
+
 ## 0.20.4
 
 - Links with 0.20.0 to 0.20.3, but both players should update.

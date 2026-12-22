@@ -51,7 +51,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - A fallen bike picked up rises on both screens
 - Fire truck cannon, police boat guns, Hunter rockets and gun, Sea Sparrow gun, helicopter guns, Voodoo hydraulics
 - Drive-by from cars, bike handlebars and boats
-- Wheelies, stoppies, two wheels, insane stunts, unique stunt jumps (for the player who did them)
+- Wheelies, stoppies, two wheels, insane stunts, unique stunt jumps (for the player who did them; both riding: the camera comes back to both, also to one who fell off)
 - Radio station
 - RC toys (each player's own)
 - A vehicle a script moves, turns, freezes, weighs down, anchors or pushes
