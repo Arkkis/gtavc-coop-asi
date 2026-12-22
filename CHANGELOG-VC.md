@@ -5,6 +5,12 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.20.7
+
+- Links with 0.20.0 to 0.20.6. Both players should update: the freeze fix works in the host's game, the Vigilante fix in the friend's.
+- Fixed: the host's game could freeze when a pedestrian ended up in the exact middle of a computer-driven car
+- Fixed: a Vigilante target's car that the friend had rammed and blown up far from the host left the criminals in it alive
+
 ## 0.20.6
 
 - Links with 0.20.0 to 0.20.5. Both players should update: the crash and radar fixes work in the host's game, the gun fix in the gunner's.

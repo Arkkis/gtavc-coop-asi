@@ -140,6 +140,15 @@ AddGarageHook(float x1, float y1, float z1, float x2, float y2, float x3, float 
 	return addGarage(x1, y1, z1, x2, y2, x3, y3, z2, type, target);
 }
 
+// 5. An AI car steering round peds and objects (CCarCtrl::WeaveThroughPedsSectorList 0x4230F0, WeaveThroughObjectsSectorList 0x422B00) divides
+// by the distance to each: one exactly at the car's centre gives an endless angle, and the loop that brings it into range never ends (the
+// game froze). The exe's version for cars passes over anything nearer than 1 m; here the distance is never less than that.
+static float __cdecl
+WeaveDistance(float sqr)
+{
+	return sqr > 1.0f ? sqrtf(sqr) : 1.0f;
+}
+
 void
 GameFixHooks(void)
 {
@@ -182,5 +191,10 @@ GameFixHooks(void)
 	patch::End();
 	patch::Begin("fix: garage table bounds");
 	addGarage = (AddGarageFn)patch::Hook(FN_CGarages_AddOne, AddGarageHook, 8);
+	patch::End();
+	// the calls to 0x422FC0 (a square root) in the two functions
+	patch::Begin("fix: steering round a ped or object at the car's centre");
+	patch::Call(SITE_WeaveDistance_call_422D9E, WeaveDistance);
+	patch::Call(SITE_WeaveDistance_call_423271, WeaveDistance);
 	patch::End();
 }

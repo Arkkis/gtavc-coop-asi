@@ -63,6 +63,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Peds flee from the guest; the guest's own police chase it
 - Peds' weapons in hand, shots, fire, burns, their lines, walk styles of mission characters, walking to and into cars
 - Mirrored cars' lights, taxi light, reverse lights, burning, scorched, wrecked
+- A car the guest took over by ramming it blows up on the host too, with the people in it (a side job's targets)
 - Boats near the guest and far from the host: an empty one keeps moving, a damaged one burns and blows up (`mission_hat_2_guest`)
 - Cars the guest's car rams, its own and the host's; street traffic it hits
 - Street car spawning's road test the right way round (the exe's spawn route test turned round)
