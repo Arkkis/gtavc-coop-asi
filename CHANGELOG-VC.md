@@ -5,6 +5,13 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.20.4
+
+- Links with 0.20.0 to 0.20.3, but both players should update.
+- Rampages: the friend's kills count when they shoot out of the car as your passenger. Many of them were lost before.
+- Cutscenes: a character of a scene can no longer be thrown out on the friend's screen while the scene still plays there.
+- Cutscenes: Tommy wears the same clothes on both screens, those of the player he stands for. The friend's screen showed the friend's own.
+
 ## 0.20.3
 
 - Links with 0.20.0 to 0.20.2. Update if your game said that co-op unlocks after the first mission.

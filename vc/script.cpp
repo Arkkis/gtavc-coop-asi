@@ -796,6 +796,9 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 	if(keyPut) memcpy(&CTheScripts::ScriptSpace[keyAt], keySaved, 8);
 	if(swapIdx >= 0) CWorld::Players[swapIdx].m_pPed = swapped;
 	cutModel = -1;
+	// the model the slot got, not the one asked for: the exe picks the scene's Tommy (csplay) of the outfit worn (SpecialHook)
+	if(op == OP_LOAD_SPECIAL_CHARACTER && P[0] >= 1 && P[0] <= COOP_SPECIAL_SLOTS)
+		if(CBaseModelInfo *mi = CModelInfo::GetModelInfo(COOP_MODEL_SPECIAL01 + P[0] - 1)) snprintf(name, sizeof(name), "%s", mi->GetModelName());
 	switch(op){	// after it
 	// the guest's own car too (CCoop::ScriptPosedCar)
 	case OP_SET_CAR_HEADING: {

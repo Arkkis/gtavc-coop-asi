@@ -17,7 +17,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 ### Players
 - The other player on the radar: an arrow turned the way it faces
 - A mission hiding the player for a cutscene: shown again for both when the scene shows it
-- Cutscenes: only the host skips them
+- Cutscenes: only the host skips them; the scene's Tommy wears the clothes of the player he stands for, on both screens
 - The player model another mod loads (Rainbomizer): the other player sees it
 - Position, speed, heading, gait, animations (the other player's avatar)
 - Where the player looks and aims (lock-on: the exe has no free aim); throw strength
@@ -120,7 +120,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Vigilante: one target, either player's kill counts
 - Street races, RC races, Alloy Wheels of Steel, The Driver, Hotring: each player its own checkpoints and place
 - Odd jobs (pizza, ice cream, checkpoint jobs, chopper checkpoints with a second helicopter, the shooting range)
-- Rampages: shared (unlimited ammo for both, including drive-by Uzi and a start while either sits in a vehicle); either player's death fails it; hostile street gangs go for the guest as for the host
+- Rampages: shared (unlimited ammo for both, including drive-by Uzi and a start while either sits in a vehicle); the guest's kills count by the weapon it used, its drive-by for any submachine gun rampage; either player's death fails it; hostile street gangs go for the guest as for the host
 - Either player's death or arrest fails the job for both
 
 ### Money and assets

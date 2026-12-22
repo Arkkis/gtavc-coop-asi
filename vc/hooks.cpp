@@ -1247,7 +1247,20 @@ static void
 SpecialHook(int mi, const char *name, int flags)
 {
 	if(mi == COOP_MODEL_PLAYER) name = CCoop::PlayerModelName(name);
-	specialOrig(mi, name, flags);
+	// a scene's Tommy (csplay): the exe picks the one of the outfit this game's player wears, by its model's name. In co-op it is the scene's
+	// player's outfit, on both sides (the guest showed its own clothes)
+	const char *wear = mi != COOP_MODEL_PLAYER && name && !_strnicmp(name, "csplay", 6) ? CCoop::CutsceneLeadOutfit() : nil;
+	if(!wear){
+		specialOrig(mi, name, flags);
+		return;
+	}
+	char *worn = CModelInfo::GetModelInfo(COOP_MODEL_PLAYER)->GetModelName();
+	char kept[24], asked[24];
+	snprintf(kept, sizeof(kept), "%s", worn);
+	snprintf(asked, sizeof(asked), "%s", name);
+	snprintf(worn, 21, "%s", wear);	// the name's field: 21 bytes
+	specialOrig(mi, asked, flags);
+	snprintf(worn, 21, "%s", kept);
 }
 
 // What the game's start-up runs through: CGame::Initialise runs the main script once (the menu start's hold sits in it).

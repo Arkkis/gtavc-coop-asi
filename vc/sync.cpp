@@ -43,6 +43,10 @@ static void __cdecl KillHook(CPed *victim, int weapon, int headshot, int x)
 		*const since = (int32 *)0x97F2E8;
 	int32 p = *people, h = *heads, s = *since, t[32];
 	memcpy(t, types, sizeof(t));
+	// a drive-by registers as weapon 42, which the exe counts for an Uzi rampage alone: the friend's counts for any submachine gun's
+	if(CCoop::ApplyingGuestHit() && weapon == (int)COOP_WEAPON_UZI_DRIVEBY && CDarkel::WeaponType >= 22
+		&& CDarkel::WeaponType <= 25)	// plugin-sdk: WEAPONTYPE_TEC9 to WEAPONTYPE_MP5
+		weapon = CDarkel::WeaponType;
 	killOrig(victim, weapon, headshot, x);
 	if(CCoop::CreditGuestKill(victim, (headshot & 0xFF) != 0)){
 		*people = p;
