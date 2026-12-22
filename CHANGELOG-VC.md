@@ -5,6 +5,11 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.20.1
+
+- Links with 0.20.0, but both players should update.
+- The game no longer crashes right after joining when the two games' mods differ by a long list: the warning about it was longer than the game can show.
+
 ## 0.20.0
 
 - Links with 0.19.0 and 0.19.1, but both players should update: a cutscene shows the second player, and the same player in the lead, only when both run 0.20.0.
