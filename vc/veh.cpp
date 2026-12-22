@@ -435,15 +435,21 @@ FireSpray(CPad *pad)
 }
 typedef void (__fastcall *GunVFn)(CVehicle *);
 static GunVFn tankOrig, fireOrig;
+void SwapKeptPad(void);	// hooks.cpp
 static void RunGun(GunVFn orig, CVehicle *v)
 {
+	// a gunner riding along: the car is not its to drive, so the car's step blanked pad 0 (AutoControlHook)
+	SwapKeptPad();
 	gunPad = CCoop::GunnerPad(v);
+	bool mine = gunPad == CPad::GetPad(0);
+	if(!mine) SwapKeptPad();
 	gunV = gunPad ? v : nil;
 	if(gunPad){
 		CAutomobile *a = (CAutomobile *)v;
 		CCoop::GuestGunAngles(v, &a->m_fCarGunLR, &a->m_fCarGunUD);
 	}
 	orig(v);
+	if(mine) SwapKeptPad();
 	gunV = nil;
 	gunPad = nil;
 }

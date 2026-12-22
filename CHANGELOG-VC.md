@@ -5,6 +5,13 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.20.6
+
+- Links with 0.20.0 to 0.20.5. Both players should update: the crash and radar fixes work in the host's game, the gun fix in the gunner's.
+- Fixed: in Demolition Man, dropping the first bomb took the targets off the radar while the other player was still carrying one
+- Fixed: the host's game crashed in Vigilante when one player got out of the police car while the other sat in one
+- Fixed: a passenger could not fire a fire truck's water cannon or a Rhino's gun
+
 ## 0.20.5
 
 - Links with 0.20.0 to 0.20.4. Both players should update: the stunt jump fix works in the host's game, the camera fix in the passenger's.

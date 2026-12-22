@@ -27,8 +27,13 @@ PlaceObject(CObject *o, const CVector &at)
 	CWorld::Add(o);
 }
 
+// the exe's index check still passes the handle of a cleared blip until its slot is used again
 static bool
-BlipLive(int32 h){ return h && CRadar::GetActualBlipArrayIndex(h) != -1; }
+BlipLive(int32 h)
+{
+	int i = h ? CRadar::GetActualBlipArrayIndex(h) : -1;
+	return i != -1 && CRadar::ms_RadarTrace[i].m_bInUse;
+}
 
 static void
 RcBombCarryBlips(void)
@@ -323,6 +328,12 @@ RcBombs(CVehicle *g)
 	}
 	bool fire = (remote.act & COOP_ACT_FIRE) != 0, edge = fire && !host.game.bombFire;
 	host.game.bombFire = fire;
+	// any landing takes the targets off the radar in the script: back while the host still carries one
+	for(int i = 0; i < 4; i++)
+		if(st[i] == 1){
+			RcBombCarryBlips();
+			break;
+		}
 	if(host.game.bombCarry){
 		int i = host.game.bombCarry-1;
 		if(st[i] != 3){

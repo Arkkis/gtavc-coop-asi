@@ -153,6 +153,7 @@ static const Cmd cmds[] = {	// the handlers with a co-op line (their argument co
 	{OP_CREATE_CAR, 4},
 	{OP_STORE_CAR_CHAR_IS_IN, 1},
 	{OP_STORE_CAR_PLAYER_IS_IN, 1, 2},
+	{OP_STORE_CAR_PLAYER_IS_IN_NO_SAVE, 1},
 	{OP_IS_PLAYER_WEARING, 1, 2},
 	{OP_IS_CHAR_IN_CAR, 2},
 	{OP_IS_CHAR_IN_ANY_CAR, 1},
@@ -707,6 +708,18 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		CVehicle *v = CCoop::GuestCarFor(p);
 		printf("[COOP] script stores the car of a ped on foot: %s\n", v ? "the guest's car" : "none");
 		if(!v && !CCoop::IsLinked()) break;
+		int32 h = v ? CPools::GetVehiclePool()->GetIndex(v) : -1;
+		Store(s, &ip, 1, &h);
+		s->m_nIp = ip;
+		return 0;
+	}
+	case OP_STORE_CAR_PLAYER_IS_IN_NO_SAVE: {	// "back in a police car?" passed for the other player: its car
+		CPlayerPed *p = FindPlayerPed();
+		if(!p || p->bInVehicle || !CCoop::IsHostLinked()) break;
+		// the exe's handler, asked with the player on foot, leaves its second argument unread: the script runs on from inside the command (a crash)
+		CPed *other = p == CCoop::RealHostPed() ? CCoop::GuestPedFor(p) : CCoop::RealHostPed();
+		CVehicle *v = other && other->bInVehicle ? other->m_pMyVehicle : nil;
+		printf("[COOP] script stores the car of a player on foot: %s\n", v ? "the other player's car" : "none");
 		int32 h = v ? CPools::GetVehiclePool()->GetIndex(v) : -1;
 		Store(s, &ip, 1, &h);
 		s->m_nIp = ip;

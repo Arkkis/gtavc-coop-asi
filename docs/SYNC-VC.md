@@ -49,7 +49,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - How smoothly the other player's car moves: riding in it (`ride_host_drives`, `ride_guest_drives`, `ride_guest_drives_traffic`), watched from the street (`watch_host_drives`, `watch_guest_drives`)
 - Colours, variation parts, AI steering of mirrored vehicles
 - A fallen bike picked up rises on both screens
-- Fire truck cannon, police boat guns, Hunter rockets and gun, Sea Sparrow gun, helicopter guns, Voodoo hydraulics
+- Fire truck cannon, police boat guns, Hunter rockets and gun, Sea Sparrow gun, helicopter guns, Voodoo hydraulics; a passenger works the fire truck cannon and the Rhino gun
 - Drive-by from cars, bike handlebars and boats
 - Wheelies, stoppies, two wheels, insane stunts, unique stunt jumps (for the player who did them; both riding: the camera comes back to both, also to one who fell off)
 - Radio station
@@ -117,7 +117,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Taxi: one taxi each, one shift total of fares and money
 - Paramedic: patients shared, either ambulance picks up and delivers, one level and timer
 - Fire truck: one target fire; passenger cannon or the partner's own truck
-- Vigilante: one target, either player's kill counts
+- Vigilante: one target, either player's kill counts; either player may get out of the police car while the other sits in one (the job goes on with that car)
 - Street races, RC races, Alloy Wheels of Steel, The Driver, Hotring: each player its own checkpoints and place
 - Odd jobs (pizza, ice cream, checkpoint jobs, chopper checkpoints with a second helicopter, the shooting range)
 - Rampages: shared (unlimited ammo for both, including drive-by Uzi and a start while either sits in a vehicle); the guest's kills count by the weapon it used, its drive-by for any submachine gun rampage; either player's death fails it; hostile street gangs go for the guest as for the host

@@ -689,9 +689,20 @@ static VehDtorFn vehDtor;
 // The exe reads pad 0 for any STATUS_PLAYER car, and this game's copy of the other player's car is one: its pad is blank for that car's
 // step. Else the fire button of one player fired the other's Hunter or Sea Sparrow (real rockets, the kills pinned on the guest) and a
 // passenger's horn key sounded the driver's car and flipped its siren on this screen only.
-// pad 0 as it was before the blank, while the blank stands: a passenger's drive-by inside the step reads it (DriveBy)
+// pad 0 as it was before the blank, while the blank stands: a passenger's drive-by (DriveBy) and car gun (RunGun, veh.cpp) inside the step read it
 static uint8 padKept[sizeof(CPad)];
 static bool padBlanked;
+// the real pad 0 back for a call inside the step, and the same call again to blank it after; nothing while no blank stands
+void
+SwapKeptPad(void)
+{
+	if(!padBlanked) return;
+	uint8 now[sizeof(CPad)];
+	CPad *pad0 = CPad::GetPad(0);
+	memcpy(now, pad0, sizeof(now));
+	memcpy(pad0, padKept, sizeof(padKept));
+	memcpy(padKept, now, sizeof(padKept));
+}
 static void __fastcall AutoControlHook(CVehicle *v)
 {
 	CPad *pad0 = CPad::GetPad(0);
@@ -1075,15 +1086,9 @@ static void DriveBy(VehFn fn, CVehicle *v)
 		}
 		// a car passenger's car is not its to drive, so the car's step blanked pad 0 (AutoControlHook): the call gets the real pad back,
 		// else the fire button never reads down
-		CPad *pad0 = CPad::GetPad(0);
-		uint8 blanked[sizeof(CPad)];
-		bool unblank = seat >= 0 && padBlanked;
-		if(unblank){
-			memcpy(blanked, pad0, sizeof(blanked));
-			memcpy(pad0, padKept, sizeof(padKept));
-		}
+		if(seat >= 0) SwapKeptPad();
 		fn(v);
-		if(unblank) memcpy(pad0, blanked, sizeof(blanked));
+		if(seat >= 0) SwapKeptPad();
 		v->pDriver = driver;
 		v->pPassengers[0] = front;
 		left = wasLeft;
