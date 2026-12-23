@@ -36,16 +36,39 @@ MoveHeadHook(CPed *ped)
 // 0x401B90) whatever it holds, and those read the first node before looking for the list's end: a clump whose every animation faded out and was
 // deleted in this very update has an empty list (co-op sets anims directly on mirrors and the avatar; crash at 0x403ED2).
 // co-op's loops test first. Empty: the bones stay as they are.
+// Both also walk every bone of the character, while an animation has a node only for each bone of the model it was made for (24 for a normal
+// ped): a replaced model or a scene's (up to 53 bones) playing a normal animation read past the nodes' end (crash at 0x40438D). The walk ends
+// with the shortest animation's nodes; the bones past it stay as they are.
 struct UpdateData { int foobar; void *nodes[12]; };
 typedef void (__cdecl *KeyFn)(void *, UpdateData *, int);
 static KeyFn keyframes;
 typedef void (__thiscall *AllFn)(void *, void *, UpdateData *);
 static AllFn allFrames;
-static void __cdecl KeyframesHook(void *frames, UpdateData *d, int n) { if(d->nodes[0]) keyframes(frames, d, n); }
+static int
+BonesWithNodes(UpdateData *d, int bones)
+{
+	int n = bones;
+	for(int i = 0; i < 12 && d->nodes[i]; i++){
+		void *assoc = AsiAt<void *>(d->nodes[i], 0x18);	// CAnimBlendNode::association; its numNodes is at +0xC
+		if(AsiAt<int16>(assoc, 0xC) < n) n = AsiAt<int16>(assoc, 0xC);
+	}
+	static bool said;
+	if(n < bones && !said){
+		said = true;
+		printf("[COOP] anim: a character with %d bones plays an animation made for %d (a replaced model?): the rest stay still\n", bones, n);
+	}
+	return n;
+}
+static void __cdecl KeyframesHook(void *frames, UpdateData *d, int n) { if(d->nodes[0]) keyframes(frames, d, BonesWithNodes(d, n)); }
 static void __fastcall
 AllFramesHook(void *clump, void *, void *cb, UpdateData *d)
 {
-	if(d->nodes[0]) allFrames(clump, cb, d);
+	if(!d->nodes[0]) return;
+	int &numFrames = AsiAt<int>(clump, 8);
+	int bones = numFrames;
+	numFrames = BonesWithNodes(d, bones);
+	allFrames(clump, cb, d);
+	numFrames = bones;
 }
 
 // 4. CCarCtrl::GenerateOneRandomCar asks CPathFind::TestCoorsCloseness (0x437A40) for a road route between the player and the new car's spot;

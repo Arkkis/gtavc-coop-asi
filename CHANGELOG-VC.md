@@ -5,6 +5,11 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.20.10
+
+- Links with 0.20.0 to 0.20.9. Each player gets the fix by updating their own game.
+- Fixed: the game could crash when a character whose model has more bones than the normal ones (a replaced model from another mod) was animated
+
 ## 0.20.9
 
 - Links with 0.20.0 to 0.20.8. Both players should update: each game knocks down and runs over the pedestrians it controls itself.
