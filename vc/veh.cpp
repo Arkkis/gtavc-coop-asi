@@ -456,6 +456,53 @@ static void RunGun(GunVFn orig, CVehicle *v)
 static void __fastcall TankHook(CVehicle *v) { RunGun(tankOrig, v); }
 static void __fastcall FireTruckHook(CVehicle *v) { RunGun(fireOrig, v); }
 
+// CWaterCannon::PushPeds (0x57B2F0), called one frame in four for each jet: the exe looks only at peds inside the box round the jet's points,
+// so a jet along a street (a box with no width) or over the heads of peds nearer than its end knocked nobody down. Here every ped within
+// WATER_REACH of a point of the jet, on the side that runs the ped: a copy shows the fall its own side sends.
+static const int WATER_POINTS = 16, WATER_FALL_MS = 2000;
+static const float WATER_REACH = 2.24f, WATER_TOP_SPEED = 0.2f;
+struct WaterJet	// CWaterCannon
+{
+	int32 id;
+	int16 cur;
+	uint32 madeAt;
+	CVector pos[WATER_POINTS], speed[WATER_POINTS];
+	bool used[WATER_POINTS];
+};
+static_assert(sizeof(WaterJet) == 0x19C, "WaterJet");
+
+static void
+WaterHit(CPed *p, const CVector &water)
+{
+	int dir = p->GetLocalDirection(CVector2D(-water.x, -water.y));
+	p->bIsStanding = false;
+	p->ApplyMoveForce(0.0f, 0.0f, 2.0f*CTimer::GetTimeStep());
+	CVector &v = p->m_vecMoveSpeed;
+	v.x = (v.x + 0.6f*water.x)*0.5f;
+	v.y = (v.y + 0.6f*water.y)*0.5f;
+	float speed = Sqrt(v.x*v.x + v.y*v.y);
+	if(speed > WATER_TOP_SPEED){
+		v.x *= WATER_TOP_SPEED/speed;
+		v.y *= WATER_TOP_SPEED/speed;
+	}
+	p->SetFall(WATER_FALL_MS, (AnimationId)(ANIM_STD_HIGHIMPACT_FRONT + dir), 0);
+}
+
+static void __fastcall
+WaterPush(WaterJet *jet)
+{
+	CPool<CPed,CPlayerPed> *pool = CPools::GetPedPool();
+	for(int k = 0; k < pool->GetSize(); k++){
+		CPed *p = pool->GetSlot(k);
+		if(!p || p->bInVehicle || CCoop::IsMirrorPed(p) || CCoop::IsProxy(p)) continue;
+		for(int i = 0; i < WATER_POINTS; i++){
+			if(!jet->used[i] || (jet->pos[i] - p->GetPosition()).MagnitudeSqr() > WATER_REACH*WATER_REACH) continue;
+			WaterHit(p, jet->speed[i]);
+			break;
+		}
+	}
+}
+
 // CBike::ProcessControl, `m_fLeanLRAngle = m_fLeanLRAngle2` of a moving bike (0x611D3D, every lean branch meets there): a ridden bike placed from
 // the other side's state keeps that side's lean (GameSetBikeLean); its own from the placed speeds leaned it hard for the smallest turn (Bike.cpp).
 static void __cdecl
@@ -784,6 +831,8 @@ GameVehHooks(void)
 	// 0x57AB30 CAutomobile::FireTruckControl; 0x57AB51 call to CPad::GetCarGunFired in CAutomobile::FireTruckControl (0x57AB30)+0x21
 	fireOrig = (GunVFn)patch::Hook(FN_CAutomobile_FireTruckControl, FireTruckHook, 8);
 	fireSpray = (PadFn)patch::Call(SITE_FireSpray_call, FireSpray);
+	// 0x57BC9E call to CWaterCannon::PushPeds in CWaterCannon::Update_OncePerFrame (0x57BB90)+0x10E
+	patch::Call(0x57BC9E, WaterPush);
 	// 0x57AB3A call to FindPlayerVehicle in CAutomobile::FireTruckControl (0x57AB30)+0xA; 0x57AB49 call to CPad::GetPad in
 	// CAutomobile::FireTruckControl (0x57AB30)+0x19; 0x57AB6A call to CPad::GetPad in CAutomobile::FireTruckControl (0x57AB30)+0x3A;
 	// 0x57ABA6 call to CPad::GetPad in CAutomobile::FireTruckControl (0x57AB30)+0x76

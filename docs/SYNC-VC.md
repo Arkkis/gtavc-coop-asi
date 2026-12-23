@@ -49,7 +49,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - How smoothly the other player's car moves: riding in it (`ride_host_drives`, `ride_guest_drives`, `ride_guest_drives_traffic`), watched from the street (`watch_host_drives`, `watch_guest_drives`)
 - Colours, variation parts, AI steering of mirrored vehicles
 - A fallen bike picked up rises on both screens
-- Fire truck cannon, police boat guns, Hunter rockets and gun, Sea Sparrow gun, helicopter guns, Voodoo hydraulics; a passenger works the fire truck cannon and the Rhino gun (the gunner's mouse aims the fire truck's, its camera follows)
+- Fire truck cannon, police boat guns, Hunter rockets and gun, Sea Sparrow gun, helicopter guns, Voodoo hydraulics; a passenger works the fire truck cannon and the Rhino gun (the gunner's mouse aims the fire truck's, its camera follows); the water jet knocks down every ped it reaches, on the side that runs the ped
 - Drive-by from cars, bike handlebars and boats
 - Wheelies, stoppies, two wheels, insane stunts, unique stunt jumps (for the player who did them; both riding: the camera comes back to both, also to one who fell off)
 - Radio station
@@ -94,7 +94,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Cutscenes, scripted cameras, mission gunships, muzzle flashes, helicopter dust. A scripted camera brings the people, cars and pickups around it to the guest as a cutscene does, however far they are from the players (Four Iron's golfers 330 m off: `tools/missions/spare/vc-tex1-scene.sh`)
 - On-screen texts, help boxes, subtitles, big messages, each shown to the player it belongs to; timer texts. A text that comes or goes is sent that frame (the mission title at a contact's marker lives about 90 ms before the opening cutscene; checked with a throw-away scenario: the title reaches the guest and both HUDs show it over the same second)
 - Radar blips, markers, arrows over targets, checkpoint cylinders and lights
-- Mission clocks and up to three counters; timers that assume one player halved
+- Mission clocks and up to three counters; timers that assume one player halved (PCJ Playground's is kept whole)
 - Mission companions and followers (follow the nearer player; get into the driver's car; defend the guest, also after a blow of the guest landed on one of them)
 - Mission settings for the player: radar off, forced rain, health
 - Phnom Penh '86: the guest rides Lance's helicopter

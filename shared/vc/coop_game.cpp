@@ -584,13 +584,20 @@ ClubFrame(void)
 
 // missions two players finish in half the time get half the clock while linked (Demolition Man's is RcBombs'): a timer seen rising to near its
 // full value has just been set by the script, and loses half the full value once
-static const struct { const char *script; int16 var; int32 full; int16 fix; int16 spare; } halfTimers[] = {
-	{ "ASSIN3", 6400, 540000, 0, 0 },	// Autocide: five targets across the city
-	{ "BIKE2", 5281, 121000, 0, 0 },	// Messing with the Man: the chaos meter (the guest's damage counts)
-	// PCJ Playground: 24 checkpoints in any order (either player's locate counts), a PCJ for the guest; its best time is 120000 less the
-	// time left (ADD_VAL_TO_INT_VAR $1614 120000 at mission 6347): that constant, at mission offset fix, is halved too
-	{ "T4X4_1", 1614, 120000, 6353, MI_PCJ600 },
-	{ "PROTEC1", 4566, 301000, 0, 0 },	// Shakedown: the mall's shop fronts
+static const struct
+{
+	const char *script;
+	int16 var;
+	int32 full;
+	bool keep;	// not halved
+	int16 spare;
+} halfTimers[] = {
+	{ "ASSIN3", 6400, 540000, false, 0 },	// Autocide: five targets across the city
+	{ "BIKE2", 5281, 121000, false, 0 },	// Messing with the Man: the chaos meter (the guest's damage counts)
+	// PCJ Playground: a PCJ for the guest, the clock kept whole: both start at one place and the checkpoints follow one another, so a second
+	// player saves little time
+	{ "T4X4_1", 1614, 120000, true, MI_PCJ600 },
+	{ "PROTEC1", 4566, 301000, false, 0 },	// Shakedown: the mall's shop fronts
 };
 
 // odd jobs whose vehicle the other player needs one of too: the job's vehicle variable; a second one of its model stands beside it once a
@@ -958,22 +965,10 @@ HalfTimers(void)
 		}
 		int32 *t = CTheScripts::GetPointerToScriptVariable(halfTimers[i].var*4);
 		if(*t > last && *t > halfTimers[i].full*3/4){
-			*t -= halfTimers[i].full/2;
-			int32 *k = halfTimers[i].fix ? (int32*)&CTheScripts::ScriptSpace[SIZE_MAIN_SCRIPT + halfTimers[i].fix] : nil;
-			if(k && *k == halfTimers[i].full) *k = halfTimers[i].full/2;
 			if(halfTimers[i].spare) SpareVehicle(halfTimers[i].spare);
-			// PCJ Playground's "You have ~1~ seconds" (T4X4_1A)
-			if(halfTimers[i].var == 1614){
-				int32 *secs = CTheScripts::GetPointerToScriptVariable(1609*4);
-				if(*secs == 120){
-					*secs = 60;
-					printf("[COOP] T4X4_1 briefing says %d seconds\n", *secs);
-				}
-			}
+			if(!halfTimers[i].keep) *t -= halfTimers[i].full/2;
 			// always on
-			printf("[COOP] %s timer halved for co-op: %d ms%s\n",
-				halfTimers[i].script, *t,
-				k ? (*k == halfTimers[i].full/2 ? ", its best-time constant too" : ", its best-time constant NOT found") : "");
+			printf("[COOP] %s timer %s for co-op: %d ms\n", halfTimers[i].script, halfTimers[i].keep ? "kept whole" : "halved", *t);
 		}
 		last = *t;
 		if(halfTimers[i].spare) spareMission = true;

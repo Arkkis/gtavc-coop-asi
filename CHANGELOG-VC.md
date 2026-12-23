@@ -5,6 +5,14 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.20.9
+
+- Links with 0.20.0 to 0.20.8. Both players should update: each game knocks down and runs over the pedestrians it controls itself.
+- Fixed: a fire truck's water jet went through pedestrians, most of all along a straight street: everyone the water reaches is now knocked down, on both screens
+- PCJ Playground has its full 2 minutes in co-op again: both players start at the same place, so a second rider saves little time
+- Fixed: pressing Alt or F10 could stop the game until the next key or click, and the other player lost the connection
+- Fixed: someone walking up to drag the friend out of a moving car walked through it unharmed: they can now be run over
+
 ## 0.20.8
 
 - Links with 0.20.0 to 0.20.7. Both players should update: the gun shop fix works in the host's game, and the legs turn only when both have this version.
