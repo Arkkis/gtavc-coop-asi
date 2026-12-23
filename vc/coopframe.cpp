@@ -29,10 +29,36 @@ GameCoopBefore(void)
 	}
 	CCoop::MissionPassedWatch();
 	CCoop::Process();
-	CCoop::ApplyFrameCap(FrontEndMenuManager.m_PrefsFrameLimiter);	// a member in VC (III: a static)
 	extern unsigned char guestWeather;
 	guestWeather = CCoop::IsGuest();
 }
+
+// a game frame, the pause menu's too: WinMain's limiter reads the co-op framerate between frames, the frame itself (the menu's limiter row
+// and what it saves) the player's own setting
+static void (__cdecl *idle)(void *);
+static void __cdecl
+IdleHook(void *arg)
+{
+	CCoop::ApplyFrameCap(FrontEndMenuManager.m_PrefsFrameLimiter, false);
+	idle(arg);
+	CCoop::ApplyFrameCap(FrontEndMenuManager.m_PrefsFrameLimiter, true);
+}
+
+void
+GameFrameCapHook(void)
+{
+	idle = (void (__cdecl*)(void *))patch::Call(SITE_EventHandler_Idle_call, IdleHook);
+}
+
+// before a main menu frame: the co-op framerate it runs at, 0 = uncapped
+int
+GameMenuFrameCap(void)
+{
+	CCoop::ApplyFrameCap(FrontEndMenuManager.m_PrefsFrameLimiter, false);	// back from a game: the menu has the player's own
+	CCoop::FramerateLock();
+	return CCoop::FrameCap();
+}
+
 void GameSyncFrame(void);	// sync.cpp
 bool CoopDummyPoolFull(void);	// fixes.cpp
 void

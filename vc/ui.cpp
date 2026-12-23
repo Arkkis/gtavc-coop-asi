@@ -118,6 +118,89 @@ static const int pageCoop = 22, pageSets = 25, pageMain = 29, pagePause = 32, pa
 typedef void (__thiscall *SwitchFn)(void *, int8);
 static SwitchFn switchScreen;
 
+// ---- HOST and HOST ONLINE from the main menu: the exe's load page 8 with NEW GAME after its slots, for this visit only. A slot goes on
+// through the exe's own confirm (10) and loading (12) pages; the loaded game's first frame hosts it (GameMenuFrameEnd).
+static const int pageLoad = 8, pageDelete = 9, pageLoadConfirm = 10, pageLoading = 12, pageSave = 15, saveSlots = 8, rowNewGame = saveSlots;
+static int hostChoice;	// 1 HOST, 2 HOST ONLINE: the load page is the host's choice; 0 it is the game's own
+static MenuPage loadPageKept;	// the game's own load page while hostChoice is set
+
+// 1 or 2: the choice still open, taken. In a game's first frame that means a save was loaded from the page to host with
+int
+GameMenuHostLoads(void)
+{
+	int mode = hostChoice;
+	if(mode) menuPages[pageLoad] = loadPageKept;
+	hostChoice = 0;
+	return mode;
+}
+
+// a save's completion percentage by the game's own sum, -1: the file is not laid out as the game's. The file is size-led blocks, the
+// stats the 20th: its size, the stats' size, then CStats::SaveStats' fields (0x4CA9F7: progress made at 0x78, the total at 0x7C)
+static int
+SavePercentage(int slot)
+{
+	MakeValidSaveName(slot);
+	FILE *f = fopen(ValidSaveName, "rb");
+	if(!f) return -1;
+	const uint32 statsBlock = 19, madeAt = 0x78;
+	uint32 size = 0, head[2] = { 0, 0 };
+	float progress[2] = { 0.0f, 0.0f };
+	bool ok = true;
+	for(uint32 i = 0; i < statsBlock && ok; i++)
+		ok = fread(&size, sizeof(size), 1, f) == 1 && size < 0x40000 && fseek(f, size, SEEK_CUR) == 0;
+	ok = ok && fread(head, sizeof(head), 1, f) == 1 && head[1] <= head[0] && head[1] >= madeAt + sizeof(progress)
+		&& fseek(f, madeAt, SEEK_CUR) == 0 && fread(progress, sizeof(progress), 1, f) == 1;
+	fclose(f);
+	if(!ok || !(progress[0] >= 0.0f) || !(progress[1] > 0.0f && progress[1] < 10000.0f)) return -1;
+	float made = CStats::ProgressMade, total = CStats::TotalProgressInGame;
+	CStats::ProgressMade = progress[0];
+	CStats::TotalProgressInGame = progress[1];
+	int percent = (int)AsiFn<float (__cdecl *)()>(FN_CStats_GetPercentageProgress)();
+	CStats::ProgressMade = made;
+	CStats::TotalProgressInGame = total;
+	return percent;
+}
+
+// the slots read again, each name (the last mission passed, from the save's head) with the percentage behind it
+static void
+ReadSaveSlots(void)
+{
+	PcSaveHelper.PopulateSlotInfo();
+	for(int i = 0; i < saveSlots; i++){
+		if(((int32 *)ADDR_SlotStates)[i] != 0) continue;	// empty or damaged
+		int percent = SavePercentage(i);
+		if(percent < 0) continue;
+		wchar *name = (wchar *)(ADDR_SlotNames + i * SIZE_SlotName);
+		int len = 0;
+		while(name[len] && len < 24) len++;	// 24: the name in the save's head
+		char text[16];
+		snprintf(text, sizeof(text), " - %d%%", percent);
+		for(int c = 0; c <= (int)strlen(text); c++) name[len + c] = (uint8)text[c];
+	}
+}
+
+static void
+OpenHostChoice(void *menu, int mode)
+{
+	MenuPage &p = menuPages[pageLoad];
+	if(strcmp(p.name, "FET_LG") || p.row[saveSlots].action != actBack || p.row[saveSlots + 1].action || p.row[saveSlots + 1].name[0]){
+		Log("[COOP] menu: the load page is not the original's (another mod changed it): HOST starts a new game");
+		GameMenuCoopStart(mode);
+		return;
+	}
+	loadPageKept = p;
+	hostChoice = mode;
+	snprintf(p.name, sizeof(p.name), "%s", mode == 2 ? "CO_ONLN" : "CO_HOST");
+	p.prev = (int8)pageCoop;
+	p.parent = (int8)(mode - 1);
+	p.row[rowNewGame + 1] = p.row[rowNewGame];	// BACK
+	MenuRow r = { (int16)actChange, "CO_NEW", 0, (int8)pageLoad, 0, 0, p.row[0].align, 0 };
+	p.row[rowNewGame] = r;
+	ReadSaveSlots();
+	switchScreen(menu, pageLoad);
+	MenuCurrOption(menu) = rowNewGame;
+}
+
 static bool
 InsertMenuRow(MenuPage &p, int at, const MenuRow &r)
 {
@@ -168,20 +251,29 @@ SwitchScreenHook(void *menu, int, int8 to)
 		bool mainMenu = MenuGameNotLoaded(menu);
 		Log("[COOP] menu: CO-OP > %s from the %s menu",
 			option == 0 ? "HOST" : option == 1 ? "HOST ONLINE" : "JOIN", mainMenu ? "main" : "pause");
-		if(mainMenu) GameMenuCoopStart(option + 1);
+		if(mainMenu && option < 2) OpenHostChoice(menu, option + 1);
+		else if(mainMenu) GameMenuCoopStart(option + 1);
 		else{
 			CCoop::MenuKey(option == 0 ? 8 : option == 1 ? 10 : 9);
 			MenuShutDownFrontEndRequested(menu) = true;	// back to the game
 		}
 		return;
 	}
+	if(hostChoice && to == pageLoad && screen == pageLoad && option == rowNewGame){
+		Log("[COOP] menu: HOST > NEW GAME");
+		GameMenuCoopStart(GameMenuHostLoads());
+		return;
+	}
 	if(to == pageSets) GameSettingsMenuLoad();	// the rows' values, fresh from the ini
 	if(to == pageCoop) menuPages[pageCoop].parent = (int8)option;	// back to the row it was opened from
+	if(to == pageLoad || to == pageDelete || to == pageSave) ReadSaveSlots();
 	switchScreen(menu, to);
+	int32 now = MenuCurrScreen(menu);
+	if(hostChoice && now != pageLoad && now != pageLoadConfirm && now != pageLoading) GameMenuHostLoads();	// left without a pick
 }
 
 // test only (COOP_MENUSTART, game.cpp): step 0 opens the page through the exe's SwitchToNewScreen and goes to the row, step 1 picks it the
-// way the row's action does; false: no page
+// way the row's action does (HOST and HOST ONLINE: then NEW GAME on their page); false: no page
 bool
 GameMenuPageTest(int mode, int step)
 {
@@ -193,7 +285,10 @@ GameMenuPageTest(int mode, int step)
 		MenuCurrOption(menu) = mode - 1;
 		Log("[COOP] test: the CO-OP page opened on row %d", mode - 1);
 	}
-	else sw(menu, pageCoop);
+	else{
+		sw(menu, pageCoop);
+		if(hostChoice) sw(menu, pageLoad);
+	}
 	return true;
 }
 
@@ -513,6 +608,7 @@ MenuProcessHook(void *menu)	// CGame::Process: FrontEndMenuManager.Process, then
 void
 GameMenuFrameEnd(void)	// game.cpp, after CGame::Process: the pad back for the menu, and what Idle draws
 {
+	if(int mode = GameMenuHostLoads()) CCoop::HostLoadedGame(mode);
 	if(padHidden){
 		char *pad = (char *)CPad::GetPad(0);
 		float *mouse = (float *)(A_MOUSESTATE + 8);

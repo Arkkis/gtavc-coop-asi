@@ -8,10 +8,11 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 
 ### Connection
 - REPORT BUG (the CO-OP page, either player): both games' logs reach the crash server under one id (`report_bug`)
-- Host / join (the CO-OP page in the main and pause menus, or F9 / F10), disconnect from that page, online hosting through the router, session key
+- Host / join (the CO-OP page in the main and pause menus, or F9 / F10; from the main menu HOST and HOST ONLINE take a new game or a save slot, each slot with its completion percentage), disconnect from that page, online hosting through the router, session key
 - Version check (game, data file sizes, session key) and a protocol handshake (core `docs/WIRE.md`): builds whose protocols overlap link, optional pieces (the player's spoken lines) go only when both builds have them (`wire_player_line`, `wire_older_features`, `wire_too_old`); different data files allowed with a warning; a model the other game lacks shows as a stock one; different mods or mod settings (other plugins, their .ini/.cfg/.toml) warn on both screens, naming them (`mods_differ`)
-- Shared frame rate (30 / 60)
+- Shared frame rate (30 / 60): each game runs at its own FRAME RATE setting from the main menu on, a linked guest at the host's
 - A save loaded or a new game started by the host while linked: the link is made again; the guest's pause menu refuses both until it disconnects
+- A lost link: the host plays on and hosts again; the guest stays in the world and joins again by itself, its own new game (a join from the main menu) stays asleep. A save or new game picked meanwhile ends the rejoining
 - A linked guest writes no game save and loads no saved game, whoever asks (its menu, a save point, another mod calling the game's save or setting the menu's load flags): refused with a word on screen; its co-op profile still saves when the host saves; after the link both work again (`vc_guest_no_save`, `guest_kill_save`)
 
 ### Players

@@ -40,6 +40,8 @@ static void (__cdecl *frontendIdle)(void);
 void GameCoopBefore(void);
 void GameCoopAfter(void);
 void GameCoopHooks(void);
+void GameFrameCapHook(void);
+int GameMenuFrameCap(void);
 // hooks.cpp
 void GameCoreEngineHooks(void);
 void GameStartupEngineHooks(void);
@@ -82,9 +84,28 @@ GameProcessHook(void)
 	CoreFrame();
 }
 
+// the main menu at cap frames a second: WinMain has no limiter there, so the wait is here (a spin, as WinMain's own for a game frame)
+static LARGE_INTEGER menuFreq;
+static LONGLONG menuDue;	// when the next frame may start, in counter ticks
+static void
+MenuFrameWait(int cap)
+{
+	if(!cap || (!menuFreq.QuadPart && !QueryPerformanceFrequency(&menuFreq))) return;
+	LONGLONG step = menuFreq.QuadPart/cap;
+	LARGE_INTEGER t;
+	QueryPerformanceCounter(&t);
+	if(menuDue - t.QuadPart > step) menuDue = t.QuadPart;	// the rate was raised in the menu
+	while(t.QuadPart < menuDue){
+		Sleep(0);
+		QueryPerformanceCounter(&t);
+	}
+	menuDue = (t.QuadPart - menuDue > step ? t.QuadPart : menuDue) + step;	// a late frame does not make the next ones hurry
+}
+
 static void __cdecl
 FrontendIdleHook(void)
 {
+	MenuFrameWait(GameMenuFrameCap());
 	frontendIdle();
 	CoreMenuFrame();
 	{
@@ -105,6 +126,7 @@ GameHooks(int build)
 	patch::Begin("core", true);
 	gameProcess = (void (__cdecl*)(void))patch::Call(SITE_Idle_GameProcess_call, GameProcessHook);
 	frontendIdle = (void (__cdecl*)(void))patch::Call(SITE_EventHandler_FrontendIdle_call, FrontendIdleHook);
+	GameFrameCapHook();
 	updatePads = (void (__cdecl*)(void))patch::Call(SITE_CGame_Process_UpdatePads_call, UpdatePadsHook);
 	worldProcess = (void (__cdecl*)(void))patch::Call(SITE_CGame_Process_WorldProcess_call, WorldProcessHook);
 	GameCoopHooks();

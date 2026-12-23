@@ -804,6 +804,8 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 	cmpOp = op;
 	memcpy(cmpP, P, sizeof(P));
 	cmpSeen = false;
+	// a refused start: its trigger switched streaming off for a mission that never comes to switch it on again
+	if(skip && op == OP_LOAD_AND_LAUNCH_MISSION_INTERNAL) *(bool*)ADDR_CStreaming_ms_disableStreaming = false;
 	if(skip) s->m_nIp = ip; else r = run(s);
 	cmpScript = nil;
 	if(keyPut) memcpy(&CTheScripts::ScriptSpace[keyAt], keySaved, 8);

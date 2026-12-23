@@ -5,6 +5,17 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.21.0
+
+- Links with 0.20.0 to 0.20.10. The host needs the update.
+- HOST and HOST ONLINE on the main menu's CO-OP page now ask what to host: a new game or one of the save slots. A loaded save waits for the friend before it goes on, ENTER starts without them
+- Save slots show the completion percentage behind the last mission's name, on the game's own load, save and delete pages too
+- Fixed: the host's screen could stay black after walking into a mission's marker (the hotel lobby, for one) when another mission had begun during the fade
+- FRAME RATE on the CO-OP page now applies from the moment the game starts, in the main menu too, not only once the players are connected. A connected friend still runs at the host's rate, and with co-op switched off the game keeps its own
+- When the connection ends, a friend who joined from the main menu is no longer thrown into a new game of their own. They stay where they are and join again by themselves when the host is back. To play alone they load a save or start a new game from the pause menu, and the game then no longer rejoins by itself
+- Fixed: a wrecked car could become whole again on the other screen and blow up a second time after its driver died in it
+- Fixed: a car door that had fallen off could still show on the other player's screen
+
 ## 0.20.10
 
 - Links with 0.20.0 to 0.20.9. Each player gets the fix by updating their own game.
