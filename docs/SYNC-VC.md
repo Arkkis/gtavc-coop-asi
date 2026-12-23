@@ -19,7 +19,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - A mission hiding the player for a cutscene: shown again for both when the scene shows it
 - Cutscenes: only the host skips them; the scene's Tommy wears the clothes of the player he stands for, on both screens
 - The player model another mod loads (Rainbomizer): the other player sees it
-- Position, speed, heading, gait, animations (the other player's avatar)
+- Position, speed, heading, gait, animations, the legs' turn when walking diagonally (the other player's avatar)
 - Where the player looks and aims (lock-on: the exe has no free aim); throw strength
 - Controls held for both while the host's scene runs (cutscene, phone call)
 - The guest's ammo, for a mission's ammo checks
@@ -49,7 +49,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - How smoothly the other player's car moves: riding in it (`ride_host_drives`, `ride_guest_drives`, `ride_guest_drives_traffic`), watched from the street (`watch_host_drives`, `watch_guest_drives`)
 - Colours, variation parts, AI steering of mirrored vehicles
 - A fallen bike picked up rises on both screens
-- Fire truck cannon, police boat guns, Hunter rockets and gun, Sea Sparrow gun, helicopter guns, Voodoo hydraulics; a passenger works the fire truck cannon and the Rhino gun
+- Fire truck cannon, police boat guns, Hunter rockets and gun, Sea Sparrow gun, helicopter guns, Voodoo hydraulics; a passenger works the fire truck cannon and the Rhino gun (the gunner's mouse aims the fire truck's, its camera follows)
 - Drive-by from cars, bike handlebars and boats
 - Wheelies, stoppies, two wheels, insane stunts, unique stunt jumps (for the player who did them; both riding: the camera comes back to both, also to one who fell off)
 - Radio station

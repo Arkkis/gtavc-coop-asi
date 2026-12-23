@@ -116,7 +116,7 @@ static const Cmd cmds[] = {	// the handlers with a co-op line (their argument co
 	{OP_ATTACH_CHAR_TO_CAR, 8},
 	{OP_DETACH_CHAR_FROM_CAR, 1},
 	{OP_REMOVE_ALL_CHAR_WEAPONS,
-	1}, {OP_GET_POSITION_OF_ANALOGUE_STICKS, 1}, {OP_SET_CAR_FORWARD_SPEED, 2}, {OP_SET_AREA_VISIBLE, 1},
+	1}, {OP_GET_POSITION_OF_ANALOGUE_STICKS, 1}, {OP_GET_AMMO_IN_PLAYER_WEAPON, 2}, {OP_SET_CAR_FORWARD_SPEED, 2}, {OP_SET_AREA_VISIBLE, 1},
 		{OP_SET_CUTSCENE_ANIM_TO_LOOP, 0, 1},
 	{OP_SET_CHAR_OBJ_WALK_TO_CHAR, 2}, {OP_SET_CHAR_OBJ_AIM_GUN_AT_CHAR, 2}, {OP_SWITCH_SECURITY_CAMERA, 1}, {OP_DRAW_WEAPONSHOP_CORONA, 9},
 	{OP_FREEZE_CHAR_POSITION, 2},
@@ -972,6 +972,15 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 			int32 z[4] = {};
 			uint32 at2 = s->m_nIp - 4 * 3;
 			Store(s, &at2, 4, z);
+		}
+		break;
+	case OP_GET_AMMO_IN_PLAYER_WEAPON:
+		// the guest's shop visit: its own ammo. The stand-in gains 500 at each weapon the guest takes in hand, and at 9999 the shop sells
+		// no more
+		if(CCoop::GuestShopping()){
+			int32 n = CCoop::GuestAmmo(P[1]);
+			uint32 at2 = s->m_nIp - 3;
+			if(n >= 0) Store(s, &at2, 1, &n);
 		}
 		break;
 	case OP_FREEZE_CAR_POSITION:

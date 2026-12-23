@@ -346,6 +346,52 @@ AvatarPhone(void)
 	else if(!phone && proxy->m_pWeaponModel && proxy->m_wepModelID == MI_MOBILE) proxy->RemoveWeaponModel(MI_MOBILE);
 }
 
+// A player walking aslant under the mouse camera has its thighs turned to where it walks. The engine does so for the local player only, so
+// the turn goes over (coopFootTurn, gunLR on foot) and the avatar's thighs get the same two turns after its anims are worked out
+static float legsNow;
+static uint32 legsFrame;
+static struct {
+	float turn;	// eased: the state comes in steps
+	RtQuat put[2], under[2];	// the thighs as turned, and as the anims had them
+	void *was[2];
+} avatarLegs;
+void
+CoopLegsTurned(float a)	// the engine turned the local player's legs this frame
+{
+	legsNow = a;
+	legsFrame = CTimer::GetFrameCounter();
+}
+static void
+AvatarLegs(void)
+{
+	float &turn = avatarLegs.turn;
+	RtQuat *put = avatarLegs.put, *under = avatarLegs.under;
+	void **was = avatarLegs.was;
+	coopFootTurn = legsFrame == CTimer::GetFrameCounter() ? legsNow : 0.0f;
+	bool foot = proxy && proxy->m_rwObject && !proxy->bInVehicle && !proxy->DyingOrDead() && remote.guestVeh < 0 && remote.seatVeh < 0;
+	float want = foot ? remote.gunLR/COOP_GUN_SCALE : 0.0f;
+	if(Abs(want) > HALFPI) want = 0.0f;	// the engine's own stops at 50 degrees
+	turn += (want - turn)*(1.0f - powf(0.5f, CTimer::GetTimeStep()/(50.0f/30.0f)));
+	static uint32 said;
+	if(coopAudit && (coopFootTurn != 0.0f || want != 0.0f) && CoopEvery(said, 1000))
+		printf("[COOP] legs turned: mine %.2f, the avatar's %.2f\n", coopFootTurn, turn);
+	if(!foot || Abs(turn) < 0.01f){
+		was[0] = was[1] = nil;
+		return;
+	}
+	static const RwV3d side = { 0.0f, 0.0f, 1.0f }, along = { 1.0f, 0.0f, 0.0f };
+	for(int i = 0; i < 2; i++){
+		RpHAnimStdInterpFrame *f = proxy->m_pFrames[i ? PED_UPPERLEGR : PED_UPPERLEGL]->hanimFrame;
+		if(!f) continue;
+		if(f == was[i] && !memcmp(&f->q, &put[i], sizeof(RtQuat))) memcpy(&f->q, &under[i], sizeof(RtQuat));	// the anim skipped it
+		memcpy(&under[i], &f->q, sizeof(RtQuat));
+		RtQuatRotate(&f->q, &side, 0.1f*180.0f/PI, rwCOMBINEPOSTCONCAT);
+		RtQuatRotate(&f->q, &along, RADTODEG(turn), rwCOMBINEPOSTCONCAT);
+		memcpy(&put[i], &f->q, sizeof(RtQuat));
+		was[i] = f;
+	}
+}
+
 // Malibu's crowd: the door script's club part (main.scm 137752-141103) makes 25 dancers on the floor, five line dancers and a stage dancer
 // while $986 says the player is inside, and deletes them when it walks out. It only counts the host: a guest alone in the club would see a few
 // street peds and no dancers. The host makes the same crowd while the guest is in the club and the host is not, and
@@ -1942,6 +1988,7 @@ GameAfterPlacing(void)	// CCoop::PostWorld, after the avatar is placed: the bike
 	AvatarPhone();
 	AvatarChainsaw();
 	AvatarMinigun();
+	AvatarLegs();
 	ReseatBikeRiders(FindPlayerVehicle());
 	if(proxy && proxy->bInVehicle && proxy->m_pMyVehicle != FindPlayerVehicle()) ReseatBikeRiders(proxy->m_pMyVehicle);
 }

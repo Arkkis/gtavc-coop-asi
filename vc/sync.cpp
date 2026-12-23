@@ -947,6 +947,7 @@ EvadeDiveHook(CPed *p, void *, CPhysical *from, uint8 t)
 // pitch its player's), the mouse camera while riding pillion armed (co-op's Process_FollowCar_SA under CCoop::GunnerCam: here an orbit
 // round the bike written over the string camera's result, CCam::Process called at 0x46C7A3), and the crosshair right of and above the rider
 bool GamePillionCam(void);	// coop_game.cpp
+void CoopLegsTurned(float a);	// coop_game.cpp
 typedef bool (__thiscall *PointGunFn)(void *, float, float);
 static PointGunFn pointGun;
 static bool __fastcall PointGunHook(void *ik, void *, float yaw, float pitch)
@@ -958,12 +959,87 @@ static bool __fastcall PointGunHook(void *ik, void *, float yaw, float pitch)
 	GameSeatAimArm(p);
 	return r;
 }
+// the leg turn of a player walking aslant under the mouse camera: CPed::CalculateNewVelocity turns both thighs, the local player's alone
+typedef RtQuat *(__cdecl *QuatTurnFn)(RtQuat *, const RwV3d *, float, int);
+static QuatTurnFn legTurn;
+static RtQuat *__cdecl LegTurnHook(RtQuat *q, const RwV3d *axis, float deg, int op)
+{
+	CoopLegsTurned(DEGTORAD(deg));
+	return legTurn(q, axis, deg, op);
+}
 typedef void (__thiscall *CamProcFn)(CCam *);
 static CamProcFn camProc;
 static bool pcOn;
 static CVehicle *aimCar;	// the car and side (GameSeatSide) of the last aim
 static int aimSide;
 static float pcRel, pcPitch;	// the camera's heading off the bike's nose (left positive), its pitch (down positive)
+// the fire truck's cannon by mouse: the gunner's mouse turns it (within the exe's own up and down limits) and the camera looks along it.
+// A driver aims while it sprays; a passenger from any move of its mouse. Let go, the view swings back behind the truck by itself
+enum { HOSE_KEEP_DRIVER = 1000, HOSE_KEEP_PASSENGER = 3000 };	// ms the camera stays on the cannon after the last aim
+constexpr float HOSE_UD_MIN = 0.05f, HOSE_UD_MAX = 0.3f;	// CAutomobile::FireTruckControl's own (0x699E40, 0x699E44)
+static CVehicle *hoseCar;	// the truck whose cannon this player aims now
+static uint32 hoseUntil;
+static float hoseEase;	// 0..1: the turn onto the cannon's line, not a cut
+bool CannonAimed(CVehicle *v) { return v && v == hoseCar; }
+static bool HoseAims(CCam *c, CVehicle *v)
+{
+	if(!v || !CCoop::IsLinked() || v->GetModelIndex() != COOP_MODEL_FIRETRUCK || !CCoop::LocalWorksGun(v)) return false;
+	CPad *pad = CPad::GetPad(0);
+	if(pad->ArePlayerControlsDisabled() || CCutsceneMgr::IsRunning() || CCutsceneMgr::IsCutsceneProcessing()) return false;
+	if(c->Mode != CCam::MODE_CAM_ON_A_STRING || !TheCamera.m_bLookingAtPlayer || TheCamera.pToGarageWeAreIn
+	   || TheCamera.m_bWideScreenOn) return false;
+	// the look keys keep their view (and a passenger's drive-by out of the window)
+	typedef bool (__thiscall *LookFn)(CPad *);
+	if(((LookFn)FN_CPad_GetLookLeft)(pad) || ((LookFn)FN_CPad_GetLookRight)(pad) || ((LookFn)FN_CPad_GetLookBehindForCar)(pad)) return false;
+	bool drives = CCoop::LocalPlayerDrives(v);
+	CMouseControllerState &m = CPad::NewMouseControllerState;
+	float my = *(float *)((char *)&m + 0xC);	// up positive
+	uint32 now = CTimer::GetTimeInMilliseconds();
+	if(pad->GetCarGunFired() || (!drives && (m.x != 0.0f || my != 0.0f)))
+		hoseUntil = now + (drives ? HOSE_KEEP_DRIVER : HOSE_KEEP_PASSENGER);
+	else if(v != hoseCar) return false;
+	return (int32)(hoseUntil - now) > 0;
+}
+static void HoseCam(CCam *c, CVehicle *v)
+{
+	if(!HoseAims(c, v)){
+		if(hoseCar) printf("[COOP] cannon camera off\n");
+		hoseCar = nil;
+		return;
+	}
+	if(v != hoseCar){
+		hoseEase = 0.0f;
+		printf("[COOP] cannon camera on: the mouse aims the cannon\n");
+	}
+	hoseCar = v;
+	hoseEase = Min(hoseEase + 0.04f*CTimer::GetTimeStep(), 1.0f);
+	CAutomobile *a = (CAutomobile *)v;
+	CMouseControllerState &m = CPad::NewMouseControllerState;
+	float my = *(float *)((char *)&m + 0xC);	// up positive
+	float k = 0.0025f*c->FOV/70.0f;
+	a->m_fCarGunLR = CGeneral::LimitRadianAngle(a->m_fCarGunLR + m.x*k);	// right positive
+	a->m_fCarGunUD = Clamp(a->m_fCarGunUD + my*k, HOSE_UD_MIN, HOSE_UD_MAX);
+	float yaw = v->GetForward().Heading() - a->m_fCarGunLR;
+	float was = c->Front.Heading();
+	yaw = was + CGeneral::LimitRadianAngle(yaw - was)*hoseEase;
+	float down = 0.35f - a->m_fCarGunUD;	// from above the truck, so the water's arc and where it lands are in view
+	CVector front(-Sin(yaw)*Cos(down), Cos(yaw)*Cos(down), -Sin(down));
+	CVector target = v->GetPosition() + CVector(0.0f, 0.0f, 2.2f);
+	CVector src = target - front*9.0f;
+	CColPoint cp;
+	CEntity *hit = nil;
+	CWorld::pIgnoreEntity = v;
+	if(CWorld::ProcessLineOfSight(target, src, cp, hit, true, false, false, false, false, false, false, true))
+		src = cp.point + front*0.3f;
+	CWorld::pIgnoreEntity = nil;
+	src = c->Source + (src - c->Source)*hoseEase;
+	CVector right = CrossProduct(front, CVector(0.0f, 0.0f, 1.0f));
+	right.Normalise();
+	c->Front = front;
+	c->Source = src;
+	c->Up = CrossProduct(right, front);
+	AsiAt<CVector>(c, 0x120) = src + front*20.0f;	// m_cvecTargetCoorsForFudgeInter, as the pillion's below
+}
 static void __fastcall CamProcHook(CCam *c, void *)
 {
 	camProc(c);
@@ -971,8 +1047,10 @@ static void __fastcall CamProcHook(CCam *c, void *)
 	if(c != &TheCamera.Cams[TheCamera.ActiveCam] || !v || !GamePillionCam()){
 		if(pcOn) printf("[COOP] pillion camera off\n");
 		pcOn = false;
+		if(c == &TheCamera.Cams[TheCamera.ActiveCam]) HoseCam(c, v);
 		return;
 	}
+	hoseCar = nil;
 	int side = GameSeatSide();
 	if(!pcOn){
 		// a car passenger looks out of its window, and at its next aim from the same seat where it last aimed
@@ -2255,6 +2333,7 @@ SharedSightHooks(void)
 	patch::Begin("the pillion's aim");
 	pointGun = (PointGunFn)patch::Call(0x50B44A, PointGunHook);	// call to 0x52EC20 in CPed::AimGun (0x50B2C0)+0x18A
 	patch::Call(0x50B478, PointGunHook);	// call to 0x52EC20 in CPed::AimGun (0x50B2C0)+0x1B8
+	legTurn = (QuatTurnFn)patch::Call(0x50ABDC, LegTurnHook);	// call to RtQuatRotate in CPed::CalculateNewVelocity (0x50A640)+0x59C
 	camProc = (CamProcFn)patch::Call(0x46C7A3, CamProcHook);	// call to 0x48351A in 0x46C58C+0x217 (an unnamed function)
 	patch::End();
 	// CObject::ObjectDamage

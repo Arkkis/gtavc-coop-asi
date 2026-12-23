@@ -703,6 +703,7 @@ SwapKeptPad(void)
 	memcpy(pad0, padKept, sizeof(padKept));
 	memcpy(padKept, now, sizeof(padKept));
 }
+bool CannonAimed(CVehicle *v);	// sync.cpp
 static void __fastcall AutoControlHook(CVehicle *v)
 {
 	CPad *pad0 = CPad::GetPad(0);
@@ -715,7 +716,11 @@ static void __fastcall AutoControlHook(CVehicle *v)
 		memset(pad0->bHornHistory, 0, sizeof(pad0->bHornHistory));
 	}
 	padBlanked = blank;
+	// the mouse on the cannon does not steer the truck too (the menu's mouse steering)
+	uint8 &noMouseSteer = *(uint8 *)ADDR_CVehicle_m_bDisableMouseSteering, was = noMouseSteer;
+	if(CannonAimed(v)) noMouseSteer = 1;
 	autoControl(v);
+	noMouseSteer = was;
 	padBlanked = false;
 	if(blank) memcpy(pad0, padKept, sizeof(padKept));
 	if(CCoop::PrepareGuestPad(v)){

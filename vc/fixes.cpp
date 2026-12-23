@@ -127,6 +127,24 @@ static void __cdecl DummyRoomHook(const CVector &at, float r, bool a, int16 *n, 
 	if(*n == 0 && CoopDummyPoolFull()) *n = 1;
 }
 
+// A restart or load turns every object back into a dummy (CPopulation::ConvertAllObjectsToDummyObjects 0x53D430), loose car parts too, and
+// takes a full pool's nil dummy the same way (the crash). Few slots are spare, and those of the parts never came free again: a loose part is
+// deleted here, a street object stays real while the pool is full.
+typedef bool (__thiscall *CanDeleteFn)(CObject *);
+static CanDeleteFn canDeleteOrig;
+static bool __fastcall
+RestartToDummy(CObject *o)
+{
+	if(!canDeleteOrig(o)) return false;
+	if(o->ObjectCreatedBy == TEMP_OBJECT){
+		CWorld::Remove(o);
+		CWorld::RemoveReferencesToDeletedObject(o);
+		delete o;
+		return false;
+	}
+	return !CoopDummyPoolFull();
+}
+
 // 4. CGarages::AddOne (0x434120) never checks NumGarages >= NUM_GARAGES: past 32 it writes aGarages over CHeli::pHelis (0x813D10).
 typedef int16 (__cdecl *AddGarageFn)(float, float, float, float, float, float, float, float, uint8, int32);
 static AddGarageFn addGarage;
@@ -162,6 +180,7 @@ GameFixHooks(void)
 	// call to CWorld::FindObjectsKindaColliding in CPopulation::ManagePopulation (0x53D690)+0x2A1
 	patch::Begin("fix: dummy pool full");
 	kindaOrig = (KindaFn)patch::Call(SITE_DummyRoomHook_call, DummyRoomHook);
+	canDeleteOrig = (CanDeleteFn)patch::Call(SITE_RestartToDummy_call, RestartToDummy);	// the call to CObject::CanBeDeleted
 	patch::End();
 	// unnamed function, slot 6 of the vtable CCivilianPed::CCivilianPed stores (0x691BAC); slot 6 of the vtable CCopPed::CCopPed stores
 	// (0x691CE4); slot 6 of the vtable CEmergencyPed::CEmergencyPed stores (0x691D78); slot 6 of the vtable CPed::CPed stores (0x69272C);

@@ -1842,6 +1842,7 @@ const	MI_UZI	-	282		HAND
 enum	<anon@206>	-	int		HAND
 const	GAME_OBJECT	-	1		HAND
 const	MISSION_OBJECT	-	2		HAND
+const	TEMP_OBJECT	-	3		HAND
 const	CONTROLLED_SUB_OBJECT	-	5		HAND
 enum	<anon@207>	-	int		HAND
 const	RANDOM_CHAR	-	1		HAND
@@ -1986,6 +1987,8 @@ const	MITYPE_PED	MODEL_INFO_PED
 enum	PedNode	-	int		HAND
 const	PED_MID	-	1		HAND
 const	PED_UPPERARMR	-	4		HAND
+const	PED_UPPERLEGL	-	7		HAND
+const	PED_UPPERLEGR	-	8		HAND
 const	PED_HANDR	-	6		HAND
 const	PED_NODE_MAX	-	18		HAND
 enum	PedState	ePedState			
@@ -2020,6 +2023,7 @@ enum	PhoneState	-	int		HAND
 const	PHONE_STATE_9	-	9		HAND
 enum	RwOpCombineType	RwOpCombineType			
 const	rwCOMBINEPRECONCAT	sdk			
+const	rwCOMBINEPOSTCONCAT	sdk			
 enum	StreamFlags	eStreamingFlags			
 const	STREAMFLAGS_DONT_REMOVE	-	1		HAND
 const	STREAMFLAGS_SCRIPTOWNED	GAME_REQUIRED			

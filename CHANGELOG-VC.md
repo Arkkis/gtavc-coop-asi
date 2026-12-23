@@ -5,6 +5,14 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.20.8
+
+- Links with 0.20.0 to 0.20.7. Both players should update: the gun shop fix works in the host's game, and the legs turn only when both have this version.
+- Fixed: the friend could buy a weapon only once in a gun shop, and later nothing at all: the shop took their ammo for full
+- Fixed: the game could crash when a save was loaded or a new game started after a long session (no room left for street objects)
+- The mouse aims a fire truck's water cannon, for the driver while spraying and for a passenger at any time, and the camera turns with it
+- Fixed: a player walking diagonally seemed to slide on the other player's screen: the legs now turn to the walking direction there too
+
 ## 0.20.7
 
 - Links with 0.20.0 to 0.20.6. Both players should update: the freeze fix works in the host's game, the Vigilante fix in the friend's.
