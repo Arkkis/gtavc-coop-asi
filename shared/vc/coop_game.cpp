@@ -2160,7 +2160,49 @@ GameTurnHead(CEntity *e, float deg)
 	g.headWas = frame;
 	return true;
 }
-
+void
+GameNeedCollision(const CVector &at)
+{
+	// a scene with streaming off (The Party's yacht) starts with all collision let go and none loaded: the yacht's deck has a slot only
+	// CColStore::LoadCollision asks for. The player's ground stays, the scene's is its second position (as LoadColHook, hooks.cpp)
+	bool &off = *(bool *)ADDR_CStreaming_ms_disableStreaming, &second = *(bool *)ADDR_CColStore_LoadCollision_second;
+	CVector2D &secondAt = *(CVector2D *)ADDR_CColStore_LoadCollision_secondAt;
+	float &margin = *(float *)ADDR_CColStore_LoadCollision_margin;
+	bool wasOff = off, wasSecond = second;
+	CVector2D wasAt = secondAt, player = FindPlayerCoors();
+	off = false;
+	second = true;
+	secondAt = CVector2D(at.x, at.y);
+	margin = 0.0f;
+	((void (__cdecl *)(const CVector2D &))FN_CColStore_LoadCollision)(player);
+	margin = -119.0f;
+	CStreaming::LoadAllRequestedModels(false);
+	off = wasOff;
+	second = wasSecond;
+	secondAt = wasAt;
+}
+// the cutscene models' faces have bones of their own (tags from 5001); a street ped's has none
+bool
+GameJaw(CEntity *e, CVector axes[2])
+{
+	enum { BONE_HEAD = 5, BONE_JAW = 5018 };
+	RpClump *clump = e->m_rwObject && RwObjectGetType(e->m_rwObject) == rpCLUMP ? (RpClump*)e->m_rwObject : nil;
+	RpHAnimHierarchy *hier = clump ? GetAnimHierarchyFromSkinClump(clump) : nil;
+	if(!hier) return false;
+	int32 head = RpHAnimIDGetIndex(hier, BONE_HEAD), jaw = RpHAnimIDGetIndex(hier, BONE_JAW);
+	if(head < 0 || jaw < 0) return false;
+	e->UpdateRpHAnim();	// off the screen too
+	RwMatrix *mats = RpHAnimHierarchyGetMatrixArray(hier);
+	if(!mats) return false;
+	const RwMatrix &h = mats[head], &j = mats[jaw];
+	auto inHead = [&](const RwV3d &v){
+		return CVector(v.x*h.right.x + v.y*h.right.y + v.z*h.right.z, v.x*h.up.x + v.y*h.up.y + v.z*h.up.z,
+			v.x*h.at.x + v.y*h.at.y + v.z*h.at.z);
+	};
+	axes[0] = inHead(j.right);
+	axes[1] = inHead(j.up);
+	return true;
+}
 
 static bool IsRcModel(int m){ return m == MI_RCGOBLIN || m == MI_RCRAIDER || m == MI_RCBARON; }
 // the two players' RC toys fly through each other (the guest's pushed the host's chopper about)

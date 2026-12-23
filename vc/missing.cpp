@@ -16,5 +16,3 @@ void ScriptPlayerLooksAtChar(CPed *, CPed *) { NOTBUILT("ScriptPlayerLooksAtChar
 void ScriptPlayerStopsLooking(CPed *) { NOTBUILT("ScriptPlayerStopsLooking"); }
 void ScriptRestartCriticalMission(CVector, float) { NOTBUILT("ScriptRestartCriticalMission"); }
 void ScriptWarpPlayerFromCarToCoord(int, CVector) { NOTBUILT("ScriptWarpPlayerFromCarToCoord"); }
-// Vice City: co-op additions the original has no copy of
-void CCutsceneMgr::CoopEnsureAnim(const char *) { NOTBUILT("CCutsceneMgr::CoopEnsureAnim"); }

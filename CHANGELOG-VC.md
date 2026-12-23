@@ -5,6 +5,16 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.21.1
+
+- Links with 0.20.0 to 0.21.0
+- The second player in a story cutscene no longer jumps about the room: the places are chosen for the whole scene together, the player stays put while the scene stays near, and walks to a new place instead of appearing there. In a close-up they stay where they are and are hidden only when they would block the picture
+- Nobody walks through the second player in the yacht scene of The Party: every guest on the deck is kept clear of, for the whole scene
+- The joining player sees the two women on the deck in The Party move as they should: they stood without their animation
+- The second player is in the picture in many more cutscene shots: they were often placed outside it, or stayed hidden for the rest of a scene that had moved on
+- Fixed: after a new game or a loaded save while connected, a player with a chosen skin was shown as the standard Tommy
+- The second player in a cutscene looks at whoever is speaking, and turns the body only when the talk has moved well round them
+
 ## 0.21.0
 
 - Links with 0.20.0 to 0.20.10. The host needs the update.

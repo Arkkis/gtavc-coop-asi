@@ -120,11 +120,38 @@ static __declspec(naked) void CopySlotStub(void) { __asm {
 next:
 	push SITE_unnamed_401010_plusF0	// in 0x401010+0xF0 (an unnamed function)
 	ret } }
+// The scene's group gets a slot's anim only when the model of that name is in memory as the scene loads (0x401380). The host's script has the
+// two street women of The Party (wfyg1, wfyg2) loaded by then, the guest has them first with their object: the slot is filled now, as 0x401380 does
+void CCutsceneMgr::CoopEnsureAnim(const char *name)
+{
+	int *g = (int *)ADDR_CCutsceneMgr_ms_cutsceneAssociations;	// CAnimBlendAssocGroup: anim block, slots, their count, first id, group id
+	if(!g[0] || !g[1] || GetAnimHook(g, nil, name)) return;
+	int first = *(int *)(g[0] + 0x18), n = *(int *)(g[0] + 0x1C);	// the block's animations
+	for(int i = 0; i < n && i < g[2]; i++){
+		uintptr_t h = animLo + (first + i)*sizeof(CAnimBlendHierarchy);
+		if(h < animLo || h >= animHi || _stricmp((const char *)h, name)) continue;
+		CBaseModelInfo *mi = ((CBaseModelInfo *(__cdecl *)(const char *))FN_unnamed_4014D0)(name);
+		if(!mi || !mi->GetRwObject()) return;
+		RpClump *clump = ((RpClump *(__thiscall *)(CBaseModelInfo *))mi->vtbl[3])(mi);	// CreateInstance
+		if(!clump) return;
+		uint8 *a = (uint8 *)g[1] + i*0x3C;
+		((void (__cdecl *)(RpClump *))FN_RpAnimBlendClumpInit)(clump);
+		((void (__thiscall *)(void *, RpClump *, uintptr_t))FN_CAnimBlendAssociation_Init)(a, clump, h);
+		if(IsClumpSkinned(clump)) RpClumpForAllAtomics(clump, (RpAtomic *(*)(RpAtomic *, void *))FN_AtomicRemoveAnimFromSkinCB, nil);
+		((int (__cdecl *)(RpClump *))FN_RpClumpDestroy)(clump);
+		*(int16 *)(a + 0x2C) = (int16)(i + *(int16 *)&g[3]);
+		*(int16 *)(a + 0xE) = *(int16 *)&g[4];
+		printf("[COOP] cutscene anim %s: its model came after the scene, its slot filled now\n", name);
+		return;
+	}
+}
 typedef void (__cdecl *CutAnimFn)(const char *, void *);
 static CutAnimFn cutAnimOrig;
 static void __cdecl CutAnimHook(const char *name, void *obj)
-// data, used by CCutsceneMgr::SetCutsceneAnimToLoop
-{ if(GetAnimHook((int *)0x97867C, nil, name)) cutAnimOrig(name, obj); else printf("[COOP] cutscene anim %s not here: its object keeps no anim\n", name); }
+{
+	if(GetAnimHook((int *)ADDR_CCutsceneMgr_ms_cutsceneAssociations, nil, name)) cutAnimOrig(name, obj);
+	else printf("[COOP] cutscene anim %s not here: its object keeps no anim\n", name);
+}
 
 // The exe's ManagePopulation turns a far street object back into a dummy without checking the dummy pool's New (0x53D954): a full pool gives a nil
 // dummy and its matrix write crashes. Its room test (0x53D931) now

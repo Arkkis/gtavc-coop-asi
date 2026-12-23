@@ -45,6 +45,25 @@ Step_area(CPed *me, const char *verb, char *args)
 	CStreaming::RemoveBuildingsNotInArea(a);
 }
 
+// jump:off (host): the running mission script goes on at its offset off (a scene later in the mission, without playing up to it);
+// jump:main:off: it calls the main script's routine at off
+void
+Step_jump(CPed *me, const char *verb, char *args)
+{
+	CRunningScript *m = MissionScript();
+	if(!isHost || !m){
+		printf("[COOP] test: step jump: no mission script\n");
+		return;
+	}
+	if(!strncmp(args, "main:", 5)){
+		if(m->m_nStackPointer >= ARRAY_SIZE(m->m_anStack)) return;
+		m->m_anStack[m->m_nStackPointer++] = m->m_nIp;
+		m->m_nIp = atoi(args + 5);
+	}else
+		m->m_nIp = SIZE_MAIN_SCRIPT + atoi(args);
+	m->m_nWakeTime = 0;
+}
+
 // bursttyre:w (host): tyre w of the car the guest drives bursts on the host's copy, as a bullet or a spike strip does it
 void
 Step_bursttyre(CPed *me, const char *verb, char *args)

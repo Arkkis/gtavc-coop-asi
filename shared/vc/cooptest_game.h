@@ -3,7 +3,7 @@
 // declarations of the row functions cooptest_game.cpp defines. A test build only.
 #pragma once
 namespace CoopTest {
-StepFnType Step_perk, Step_cambehind, Step_area, Step_bursttyre, Step_drunk, Step_asset, Step_forsale, Step_listpicks, Step_takeasset,
+StepFnType Step_perk, Step_cambehind, Step_area, Step_jump, Step_bursttyre, Step_drunk, Step_asset, Step_forsale, Step_listpicks, Step_takeasset,
 	Step_counters, Step_listcounters, Step_proj, Step_throw, Step_listproj, Step_holdup, Step_cut, Step_gbursttyre, Step_crashheli,
 	Step_notarget, Step_gunship, Step_stunt, Step_storystats, Step_havoc, Step_worldflags, Step_garagewire, Step_vehgun, Step_bigflash,
 	Step_swatrope, Step_pedphone, Step_synced, Step_pilot, Step_stinger, Step_camera, Step_photo, Step_avweapon;
@@ -19,6 +19,7 @@ HookFn Hook_COOP_ANSWERCELL, Hook_COOP_RCGIVE, Hook_COOP_RCFLY, Hook_COOP_RCBOMB
 	{ "perk", Step_perk, "perk (host)" }, \
 	{ "cambehind", Step_cambehind, "cambehind (either side)" }, \
 	{ "area", Step_area, "area:N (host)" }, \
+	{ "jump", Step_jump, "jump:off or jump:main:off (host: the mission script goes on there)" }, \
 	{ "bursttyre", Step_bursttyre, "bursttyre:w (host)" }, \
 	{ "drunk", Step_drunk, "drunk:n (host)" }, \
 	{ "asset", Step_asset, "asset:n (host)" }, \

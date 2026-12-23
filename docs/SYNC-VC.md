@@ -2,7 +2,7 @@
 
 What `SYNC-VC.md` lists, checked on the plugin. Each item below "Verified" passed its scenarios on the 2026-12-03/04 builds
 (`ASI_GAME=vc core/tools/asi-scn.sh`, Wine, no sound; one rerun alone for the ones that failed with two pairs). The extras
-singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and stunt hints) are not in the plugin by design.
+singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not in the plugin by design.
 
 ## Verified
 
@@ -130,6 +130,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Property prices, money waiting at owned businesses (one amount, whoever collects it); the guest buys a property at its own pickup (`buy_lnkvbuy_guest`)
 
 ## Not verified: no scenario on the plugin
+- The other player shown beside the player in a story cutscene: made and planned by each game alike, nothing sent; in the chosen skin, after a restart while linked too (watched as pictures: `core/tools/cutfollow-review.sh`)
 - Bus fares
 - Map changes, gates and doors
 - Adrenaline slow motion
@@ -139,7 +140,7 @@ singleplayer lacks (skins, cutscene partner, noclip, rear mirror, package and st
 - Cars and people near either player are not removed while out of view (a sharp turn made them vanish around the joined player); the street counts stay at the game's own level (`vc_pop_*` pass, none checks the removal itself)
 
 ## Not in the plugin
-- Skins and outfits from another image, a skin's voice lines; the cutscene partner (the other player shown beside the player in a cutscene)
+- Skins and outfits from another image, a skin's voice lines
 - Controller cheats (the PC exe has none)
 - Free aim (the exe aims with a lock-on only)
 - The other player's car radio heard on foot beside it (`radio_outside`, n/a): an extra singleplayer lacks
