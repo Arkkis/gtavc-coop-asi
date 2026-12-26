@@ -89,9 +89,9 @@ CmpHook(CRunningScript *s, void *, int flag)
 }
 
 
-// --- damage (the top of CPed::InflictDamage, PedFight.cpp, and CVehicle::InflictDamage, Vehicle.cpp)
+// --- damage (the top of CPed::InflictDamage and CVehicle::InflictDamage)
 uint32 NowMs(void);
-// CPed::FightStrike: a ped's blow lands where CPed::Fight found its fist, foot or head (TransformToNode, PedFight.cpp). A skinned ped's
+// CPed::FightStrike: a ped's blow lands where CPed::Fight found its fist, foot or head (TransformToNode). A skinned ped's
 // frame, pose and bones follow only when it is drawn: a ped fighting the guest behind the host's camera struck from where it was last
 // drawn (melee-guest 20 and 40 m behind the host: the touch point 23 and 44 m from the avatar, 0 hits in 704 blows), and with only its
 // frame brought along, from its last drawn pose (0.9 m off, fist never out: 0 hits in 406), so no ped's fists ever hurt a guest who
@@ -127,7 +127,7 @@ static bool __fastcall FightStrikeHook(CPed *p, void *, CVector *at, bool weapon
 		// 40 m behind the host's camera stale too (touch point 0.25 m off, 0 hits in 321)
 		for(int i = 0; i < n; i++)
 			if(CPed *q = ((CPed **)(b + 0x56C))[i]) if(!q->IsPlayer() && q->m_rwObject && !q->GetIsOnScreen()) PoseNow(q);
-		// the node CPed::Fight takes for m_curFightMove (PedFight.cpp; FIGHTMOVE_KNEE 4 .. FIGHTMOVE_GROUNDKICK 17)
+		// the node CPed::Fight takes for m_curFightMove (FIGHTMOVE_KNEE 4 .. FIGHTMOVE_GROUNDKICK 17)
 		int node;
 		switch(*(int32 *)(b + 0x518)){
 		case 4: node = 11; break;	// knee: PED_LOWERLEGR

@@ -3,9 +3,10 @@
 // in CPad::UpdateMouse (0x4AD820) at its call to the DirectInput read _InputGetMouseState (0x5FF290): every read joins a running
 // total of the raw counts, and the game is handed that total averaged over the last few milliseconds instead of the raw read --
 // as a fraction of a count (UpdateMouse makes whole counts floats: MouseFine writes the exact share over them after it; whole counts
-// stepped a slow hand 0, 1, 0, 1 a frame, worst up and down, where the camera is slower and the hand moves less). Nothing is lost or added: the average returns to the whole total when the
-// mouse rests, and the wheel and the buttons pass through untouched. The window is [mouse] smoothing in coopvc.ini, milliseconds
-// (0 = off: the raw counts); the camera follows half a window late, so a window near a frame's length smooths without a felt lag.
+// stepped a slow hand 0, 1, 0, 1 a frame, worst up and down, where the camera is slower and the hand moves less). Nothing is lost or
+// added: the average returns to the whole total when the mouse rests, and the wheel and the buttons pass through untouched.
+// The window is [mouse] smoothing in coopvc.ini, milliseconds (0 = off: the raw counts); the camera follows half a window late, so a
+// window near a frame's length smooths without a felt lag.
 #include "engine.h"
 #include "coop.h"
 #include "../core/src/patch.h"
@@ -26,7 +27,8 @@ static double smoothHanded[2];	// the smoothed total the game has been handed so
 static double smoothHandedFine[2];	// the same, exactly: what MouseFine gives the game
 static double fineMove[2];	// this frame's exact share, for MouseFine
 static bool fineReady;	// MouseReadSmooth made fineMove this frame (smoothing on, the read ok)
-static void (__fastcall *padUpdateMouse)(void *pad, void *) = (void (__fastcall *)(void *, void *))0x4AD820;	// CPad::UpdateMouse, thiscall: where the site led before us
+// CPad::UpdateMouse, thiscall: where the site led before us
+static void (__fastcall *padUpdateMouse)(void *pad, void *) = (void (__fastcall *)(void *, void *))FN_CPad_UpdateMouse;
 static int64_t smoothQpf, smoothWindow;	// the counter's frequency; the window in its units
 static int smoothMs;	// the smoothing now and from the menu (ui.cpp): 0 = off, the hook stays in and hands the raw counts
 static int (__cdecl *inputMouseRead)(void *state);	// _InputGetMouseState (0x5FF290): where the site led before us

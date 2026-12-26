@@ -331,7 +331,7 @@ static __declspec(naked) void SeatFullStub(void) { __asm {
 	popad
 	done: ret } }
 // PedSetInCarCB's loop at 0x5003F0 sends each passenger out when someone takes the wheel (`push ebp; push 10h; call CPed::SetObjective`
-// at 0x500427, passenger in ecx, car in ebp): the other player's avatar, a player and a host ped's mirror ride on (Ped.cpp, the
+// at 0x500427, passenger in ecx, car in ebp): the other player's avatar, a player and a host ped's mirror ride on (the
 // co-op check in that loop; a mirror leaves when the host's ped does)
 static void __cdecl PassengerOutC(CPed *p, CVehicle *v)
 {
@@ -504,7 +504,7 @@ WaterPush(WaterJet *jet)
 }
 
 // CBike::ProcessControl, `m_fLeanLRAngle = m_fLeanLRAngle2` of a moving bike (0x611D3D, every lean branch meets there): a ridden bike placed from
-// the other side's state keeps that side's lean (GameSetBikeLean); its own from the placed speeds leaned it hard for the smallest turn (Bike.cpp).
+// the other side's state keeps that side's lean (GameSetBikeLean); its own from the placed speeds leaned it hard for the smallest turn.
 static void __cdecl
 BikeLeanHold(CBike *b)
 {

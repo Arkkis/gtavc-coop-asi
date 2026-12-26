@@ -136,7 +136,7 @@ struct AsiVptr { void **vtbl; };
 #define ASI_MEMBERS_CVehicle ASI_POOLED(A3(0x5BAB20, 0, 0))
 #define ASI_MEMBERS_CObject ASI_POOLED(A3(0x4E4070, 0, 0))
 #define ASI_MEMBERS_CCamera static inline bool bFreeCam = false;	// co-op's FREE_CAM: the original has no free camera
-// co-op's GTA_PS2_STUFF controller cheats (missing.cpp): the PC original reads keyboard cheats only
+// co-op's controller cheats (missing.cpp): the PC original reads keyboard cheats only
 #define ASI_MEMBERS_CPad void AddToCheatString(char c);
 #define ASI_MEMBERS_CMenuManager enum { ISLAND_LOADING_LOW, ISLAND_LOADING_MEDIUM, ISLAND_LOADING_HIGH }; \
 	static inline int8 m_PrefsIslandLoading = ISLAND_LOADING_LOW;

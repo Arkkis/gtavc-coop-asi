@@ -71,6 +71,7 @@ constexpr uintptr_t FN_CPad_GetLookBehindForCar = 0x4AAC30;
 constexpr uintptr_t FN_CPad_GetLookRight = 0x4AAC60;
 constexpr uintptr_t FN_CPad_GetLookLeft = 0x4AAC90;
 constexpr uintptr_t FN_CPad_AddToPCCheatString = 0x4ABD20;
+constexpr uintptr_t FN_CPad_UpdateMouse = 0x4AD820;	// thiscall
 constexpr uintptr_t FN_CPlayerInfo_MakePlayerSafe = 0x4BBC10;
 constexpr uintptr_t FN_FindPlayerCentreOfWorld = 0x4BC0A0;
 constexpr uintptr_t FN_FindPlayerCentreOfWorld_NoSniperShift = 0x4BC020;
@@ -269,7 +270,9 @@ constexpr uintptr_t ADDR_FrontEndMenuManager = 0x869630;	// CGame::Process: mov 
 constexpr uintptr_t ADDR_CWanted_MaximumWantedLevel = 0x6910D8;
 constexpr uintptr_t ADDR_CWanted_nMaximumWantedLevel = 0x6910DC;
 constexpr uintptr_t ADDR_CVehicle_m_bDisableMouseSteering = 0x69C610;	// the menu's mouse steering, off when set
-constexpr uintptr_t ADDR_CHud_BigMessageInUse = 0x938258;	// float[6]: CHud::SetBigMessage (0x5565B0) takes no text while its style's is not 0; style 2's is set by the draw (0x55BA85), cleared only once the text is empty (0x55BCC0)
+// float[6]: CHud::SetBigMessage (0x5565B0) takes no text while its style's is not 0; style 2's is set by the draw (0x55BA85),
+// cleared only once the text is empty (0x55BCC0)
+constexpr uintptr_t ADDR_CHud_BigMessageInUse = 0x938258;
 constexpr uintptr_t ADDR_CWorld_Players = 0x94AD28;
 constexpr uintptr_t ADDR_CTimer_m_snTimeInMilliseconds = 0x974B2C;
 constexpr uintptr_t ADDR_CCarCtrl_LastTimeMiamiViceGenerated = 0x9751A8;
@@ -342,7 +345,8 @@ constexpr uintptr_t SITE_TimerBeat_call_4A5C6A = 0x4A5C6A;	// the call TimerBeat
 constexpr uintptr_t SITE_TimerBeat_call_4A5D87 = 0x4A5D87;	// the call TimerBeat replaces
 constexpr uintptr_t SITE_Idle_GameProcess_call = 0x4A5DA0;	// Idle: call CGame::Process
 constexpr uintptr_t SITE_NoMouse_call = 0x4AB6CA;	// the call NoMouse replaces
-constexpr uintptr_t SITE_MouseFine_call = 0x4AB6CA;	// CPad::UpdatePads: call CPad::UpdateMouse (0x4AD820), MouseFine's site (mouse.cpp; NoMouse's too, test only)
+// CPad::UpdatePads: call CPad::UpdateMouse (0x4AD820), MouseFine's site (mouse.cpp; NoMouse's too, test only)
+constexpr uintptr_t SITE_MouseFine_call = 0x4AB6CA;
 constexpr uintptr_t ADDR_CPad_PCTempMouseControllerState_x = 0x7DD868;	// float x, y: what UpdateMouse made of the read (count * invert sign)
 constexpr uintptr_t ADDR_CPad_NewMouseControllerState_x = 0x94D790;	// float x, y: copied from the temp at UpdateMouse's end
 constexpr uintptr_t ADDR_MousePointerStateHelper = 0xA10A4C;	// bool invert x, bool invert y (UpdateMouse: only while the menu is shut)

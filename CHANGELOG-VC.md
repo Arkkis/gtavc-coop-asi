@@ -5,6 +5,23 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+- What a mission does reaches the other player sooner: camera cuts, sounds, texts, fades and map markers went out up to a tenth of a second late
+- The other player and the traffic are shown closer to where they really are
+- The ping shown no longer includes a frame of waiting: it read about 30 ms too high at 30 fps
+- The host saving the game at a save point no longer stops the friend: their controls stay free and their screen no longer fades
+- A lost packet no longer holds up what happened in it: hits, pickups taken, explosions and broken windows go twice at once
+- Lamp posts, bins and other street objects break, cars show their damage, and pickups and effects appear on the other screen sooner
+- A pedestrian's line is no longer lost when a packet is
+- A mission's counters and clocks change on the friend's screen at once
+- The bars at the top and bottom of the screen during the host's own stunt jump or shop visit stay off the friend's screen
+- The sounds and screen effects of a private taxi job stay with the player who drives it, for both taxis
+- A mission that sets a car's health or damage protection no longer changes another car the friend has just got into
+- The host going through an interior door or into a clothes shop no longer makes the friend's game stop to load, or moves their camera
+- Food stands heal only the player who bought the food, and the weapons a door takes away and gives back stay with the player who used it
+- The blades of a helicopter flown by a pedestrian or a mission turn on the friend's screen again: they stood still since 0.18.0
+- The friend's shots at a mission's targets and objects count in the host's game again: they did nothing since 0.18.0
+- Fixed a crash on the friend's screen: a modded four-door car only the host has is shown as a two-door one there, and a rear door left swinging had nothing to draw
+
 ## 0.21.1
 
 - Links with 0.20.0 to 0.21.0

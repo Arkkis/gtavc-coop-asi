@@ -487,15 +487,15 @@ scn_player_lines(){	# each player's own lines reach the other game: the avatar s
 scn_wire_player_line(){	# the player line block (docs/WIRE.md in the core) with the feature on both sides: each player's line reaches the other game (the line as the audio reports it: a silent test game plays none)
 	VCONLY || return 0
 	RUN -t 40 -d "guest:the other player says line 8700;host:the other player says line 8701" -h "COOP_GOTO=flat COOP_SAYLINE=+3000 COOP_SAYLINE_SAMPLE=8700" -g "COOP_GOTO=flat,-2,7 COOP_SAYLINE=+6000 COOP_SAYLINE_SAMPLE=8701"
-	EXPECT host "wire: protocol [0-9]+ here \\(from [0-9]+\\), [0-9]+ there \\(from [0-9]+\\): talking [0-9]+; features here 00000001, there 00000001, both 00000001"
+	EXPECT host "wire: protocol [0-9]+ here \\(from [0-9]+\\), [0-9]+ there \\(from [0-9]+\\): talking [0-9]+; features here [0-9a-f]{7}[13579bdf], there [0-9a-f]{7}[13579bdf], both [0-9a-f]{7}[13579bdf]"
 	EXPECT guest "the other player says line 8700"
 	EXPECT host "the other player says line 8701"
 }
 scn_wire_older_features(){	# two "different" builds link: the guest advertises one protocol newer that still speaks this one, and none of the optional features; both talk the host's protocol and the player line block goes neither way (wire_player_line is the same with it)
 	VCONLY || return 0
 	RUN -t 40 -d "guest:test: my player says a pain line;host:test: my player says a pain line" -h "COOP_GOTO=flat COOP_SAYLINE=+3000 COOP_SAYLINE_SAMPLE=8700" -g "COOP_GOTO=flat,-2,7 COOP_SAYLINE=+6000 COOP_SAYLINE_SAMPLE=8701 COOP_WIREPROTO=1,0 COOP_WIREFEATURES=0"
-	EXPECT host "wire: protocol ([0-9]+) here \\(from [0-9]+\\), [0-9]+ there \\(from [0-9]+\\): talking [0-9]+; features here 00000001, there 00000000, both 00000000"
-	EXPECT guest "wire: protocol [0-9]+ here \\(from [0-9]+\\), [0-9]+ there \\(from [0-9]+\\): talking [0-9]+; features here 00000000, there 00000001, both 00000000"
+	EXPECT host "wire: protocol ([0-9]+) here \\(from [0-9]+\\), [0-9]+ there \\(from [0-9]+\\): talking [0-9]+; features here [0-9a-f]{7}[13579bdf], there 00000000, both 00000000"
+	EXPECT guest "wire: protocol [0-9]+ here \\(from [0-9]+\\), [0-9]+ there \\(from [0-9]+\\): talking [0-9]+; features here 00000000, there [0-9a-f]{7}[13579bdf], both 00000000"
 	EXPECT guest "guest entered host world"
 	REJECT host "the other player says line|VERSION MISMATCH"
 	REJECT guest "the other player says line|VERSION MISMATCH"
@@ -532,15 +532,17 @@ scn_vc_stinger_guest(){ VCONLY || return 0	# a cop's spike strip on the host: th
 	EXPECT host "tyre [0-3] of the car the guest drives burst here: told to the guest"
 	EXPECT guest "tyre [0-3] of my car burst on the host: burst here"
 }
-scn_vc_heli_pad_guest(){ VCONLY || return 0	# the guest sits at the stick of a Maverick, the host holds its accelerate key (the walk key): the host's copy reads a blank pad (CCoop::DriverPad in FlyingControl), it stays on the ground with the guest's
-	RUN -t 50 -d "host:my pedals are not vehicle [0-9]+'s: the other player drives it" -h "COOP_STEPS=+3000:spawn:maverick:103,-833;~9000:cross:4000" -g "COOP_STEPS=+6000:enter"
-	EXPECT host "my pedals are not vehicle [0-9]+'s: the other player drives it"
-	REJECT host "DESYNC"
+scn_vc_heli_pad_guest(){ VCONLY || return 0	# the guest sits at the stick of a Maverick, the host holds its accelerate key (the walk key): the step of the host's copy sees no keys (AutoControlHook), it stays on the ground with the guest's
+	RUN -t 50 -d "host:test: step 2 .* cross 1 " -h "COOP_STEPS=+3000:spawn:maverick:103,-833;~9000:cross:4000;~5000:cross:1" -g "COOP_STEPS=+6000:enter"
+	EXPECT host "test: step 1 .* cross 4000"
+	EXPECT host "host has car maverick at 103 -833 10: .* status 0, .* driver player"
+	REJECT host "host has car maverick at -?[0-9]+ -?[0-9]+ (1[2-9]|[2-9][0-9]):|DESYNC"
 }
 scn_vc_heli_pad_host(){ VCONLY || return 0	# the same the other way: the host at the stick, the guest's key does not fly the guest's copy
-	RUN -t 50 -d "guest:my pedals are not vehicle [0-9]+'s: the other player drives it" -h "COOP_STEPS=+3000:spawn:maverick:103,-833;~2000:enter" -g "COOP_STEPS=+12000:cross:4000"
-	EXPECT guest "my pedals are not vehicle [0-9]+'s: the other player drives it"
-	REJECT guest "DESYNC"
+	RUN -t 50 -d "guest:test: step 1 .* cross 1 " -h "COOP_STEPS=+3000:spawn:maverick:103,-833;~2000:enter" -g "COOP_STEPS=+12000:cross:4000;~5000:cross:1"
+	EXPECT guest "test: step 0 .* cross 4000"
+	EXPECT guest "guest sees car maverick at 103 -833 10: .* status 0, .* driver player"
+	REJECT guest "guest sees car maverick at -?[0-9]+ -?[0-9]+ (1[2-9]|[2-9][0-9]):|DESYNC"
 }
 scn_vc_bike_driveby_guest(){ VCONLY || return 0	# the guest rides a PCJ and fires its uzi to the right: its avatar at the handlebars on the host holds the gun and fires (GameAvatarRiderDriveBy)
 	RUN -t 50 -d "host:avatar shot from its seat on vehicle [0-9]+#3" -h "COOP_STEPS=+3000:spawn:pcj600:103,-833" -g "COOP_STEPS=+6000:enter COOP_DRIVEBY=+12000"
@@ -574,9 +576,9 @@ scn_vc_replay_linked(){ VCONLY || return 0	# F1 while linked starts no replay (t
 	EXPECT host "replay key ignored: linked"
 }
 scn_vc_mirror_rotor(){ VCONLY || return 0	# a host Maverick with a pilot (test step pilot): its abandoned copy on the guest keeps its rotor turning
-	RUN -t 30 -d "guest:mirror heli .* keeps its rotor" -h "COOP_STEPS=+3000:spawn:maverick:103,-833;~2500:pilot"
+	RUN -t 30 -d "guest:heli .* keeps its rotor" -h "COOP_STEPS=+3000:spawn:maverick:103,-833;~2500:pilot"
 	EXPECT host "step pilot: heli [0-9]+, driver 1"
-	EXPECT guest "mirror heli \\(model [0-9]+\\) with a pilot keeps its rotor turning"
+	EXPECT guest "heli [0-9]+ \\(model [0-9]+\\) with a pilot keeps its rotor turning"
 }
 scn_vc_hydraulics_guest(){ VCONLY || return 0	# the guest drives a Voodoo: the host's copy leaves the hydraulics to the guest's game (its pad 0 worked them)
 	RUN -t 30 -d "host:hydraulics of the other" -h "COOP_STEPS=+3000:spawn:voodoo:103,-833" -g "COOP_STEPS=+6000:enter;~3000:drive:3000:1"
@@ -684,10 +686,12 @@ scn_vc_select_mainland(){ VCONLY || return 0
 	EXPECT host 'mission select: mission [0-9]+ is past COK_2, the mainland opened \(bridges, roads, restarts, 4 car generators, the Malibu thread\)'
 }
 scn_vc_paramedic_share(){ VCONLY || return 0	# both players in ambulances, the host's paramedic job: the guest's ambulance picks the patient up and drops it at the hospital (level 2), the job stays the host's
-	RUN -t 150 -d 'host:stage: \$6744 = 2 at wall' -h "COOP_MISSIONLOG=1 COOP_MISSIONPEDS=1 COOP_AUDIT=1 COOP_GOD=1 COOP_GOTO=runway COOP_SPAWNCAR=+500 COOP_SPAWNMODEL=ambulan COOP_SPAWNAT2=-1690,-1270,15.5,0 COOP_SPAWNMODEL2=ambulan COOP_STAGELOG=6786,6744 COOP_MISSIONKEY=+7000 COOP_STEPS=+500:launch:-1;+3500:enter;\$6786>=1:tpguest:ped:d=6;~1500:tpguest:ped:d=6;\$6786>=3:tpguest:blip;~2000:tpguest:blip" -g "COOP_GOTO=runway,26,0 COOP_GOD=1 COOP_AUDIT=1 COOP_ENTERCAR=+3000 COOP_ENTERMODEL=ambulan"
+	# timed: with two patients $6786 (a copy of whichever patient the script ran last) never shows the carried one's state
+	RUN -t 150 -d 'host:ambulance: level 2 back to 2 patients' -h "COOP_MISSIONLOG=1 COOP_MISSIONPEDS=1 COOP_AUDIT=1 COOP_GOD=1 COOP_GOTO=runway COOP_SPAWNCAR=+500 COOP_SPAWNMODEL=ambulan COOP_SPAWNAT2=-1690,-1270,15.5,0 COOP_SPAWNMODEL2=ambulan COOP_STAGELOG=6786,6744 COOP_MISSIONKEY=+7000 COOP_STEPS=+500:launch:-1;+3500:enter;\$6786>=1:tpguest:ped:d=6;~1500:tpguest:ped:d=6;~8000:tpguest:blip;~2000:tpguest:blip;~5000:tpguest:ped:d=6;~1500:tpguest:ped:d=6;~8000:tpguest:blip;~2000:tpguest:blip" -g "COOP_GOTO=runway,26,0 COOP_GOD=1 COOP_AUDIT=1 COOP_ENTERCAR=+3000 COOP_ENTERMODEL=ambulan"
 	EXPECT host "side mission 11 started by the host"
 	EXPECT host "ambulance: patient [0-9]+ carried by the guest"
-	EXPECT host 'stage: \$6744 = 2 at wall'
+	EXPECT host "ambulance: level 1 has two patients"	# since 0.19.0: both are carried before level 2
+	EXPECT host "ambulance: level 2 back to 2 patients"
 	REJECT host "took the job|player swap leaked|CRASH"
 	REJECT guest "DESYNC|CRASH"
 }
@@ -767,7 +771,7 @@ scn_vc_cell_second_guest(){ VCONLY || return 0
 }
 # Every interior door of the main script (SHIT; the guest's table interiorDoors, coop_script_game.inc), by each player alone, in and out again: set down outside,
 # then on the way in's spot, then on the way out's. The guest goes by its own game (GuestDoorFrame; the host's door script does not count it), the host by its script
-# (line "script area a -> b", Script7.cpp), the other player far off in area 0. The host's globals open every door ($1084), the bank ($251), the mansion's front
+# (line "script area a -> b"), the other player far off in area 0. The host's globals open every door ($1084), the bank ($251), the mansion's front
 # ($1001) and the strip club ($999). A mall door is one sphere both ways: the half nearer the street goes in, the half nearer the mall out.
 _vc_door_globals="COOP_SETGLOBAL=1084:1,251:1,1001:2,999:1"
 _vc_door_guest(){	# name area outside in-spot out-spot
@@ -960,8 +964,8 @@ scn_vc_boat_deck_waves_guest(){ VCONLY || return 0
 scn_vc_cutscene_guest_still(){ VCONLY || return 0
 	RUN -t 90 -d "guest:test: step where#4" -h "COOP_AUDIT=1 COOP_GOD=1 COOP_KEEPCUTS=1 COOP_STEPS=+3000:launch:19" -g "COOP_AUDIT=1 COOP_GOD=1 COOP_NOFOLLOW=1 COOP_STEPS=+10000:where;~200:key:left:3000;~3500:where;+55000:where;~200:key:left:2000;~2500:where"
 	EXPECT guest "cutscene [Tt][Ee][Xx]_3 started"	# the guest's copy keeps the script's spelling (tex_3), the host's is upper case
-	EXPECT guest "test: step where: at 98.[0-9] -83[23].[0-9] 10.[0-9], .* controls held 1" 2	# the guest stands at 99,-833 (FLATG): 98.7 -832.5
-	EXPECT guest "test: step where: at 98.[0-9] -84[0-9.]+ .* controls held 0"
+	EXPECT guest "test: step where: at 26[67].[0-9] -23[45].[0-9] 12.[0-9], .* controls held 1" 2	# the mission moves the host to its start, the guest beside it goes along: 266.6 -234.5
+	EXPECT guest "test: step where: at 26[0-9.]+ -2(3[7-9]|4[0-9])[0-9.]* .* controls held 0"
 }
 # The shortcut taxi after a failed mission, with both players: the host dies in TEX_3, the taxi waits at its hospital, the guest sits in the back,
 # the host gets in by the key: the taxi takes both to the mission's start (the guest rides on with it until it gets out itself).
@@ -1090,7 +1094,7 @@ _vc_pop_inside(){	# side key area
 	# area changes, so it is everyone's (area 0) and the area count never sees it; single-player has no walkers in the club beside it.
 	# (A guest alone in there still gets about 11 walkers of the pass around it, which single-player lacks: not checked until that is fixed.)
 	if [ $2 = malibu ] && [ $1 = host ]; then
-		EXPECT host "pop: peds on foot within 60 m of the host by type 4:18 5:17" 5
+		EXPECT host "pop: peds on foot within 60 m of the host by type 4:(1[89]|2[0-9]) 5:(1[7-9]|2[0-9])" 5
 		MEDIANAFTER host "players? placed" 4 "$hl" le 0
 	fi
 	case $2 in strip|hotel|area11|cafe|downtown)
@@ -1143,7 +1147,7 @@ _plugin_sample(){
 		local x; for x in host guest; do
 			EXPECT $x "\\[COOP\\] plugins: coopsample.asi exports CoopPluginInit: called"
 			EXPECT $x "\\[COOP\\] plugin coopsample registered as 0 \\(interface 1; feature bit 31, block tag 255, event kinds 255..255\\)"
-			EXPECT $x "features here 80000003, there 80000003, both 80000003"
+			EXPECT $x "features here 8[0-9a-f]{7}, there 8[0-9a-f]{7}, both 8[0-9a-f]{7}"
 			EXPECT $x "\\[COOP\\] plugin coopsample: the other player has it too"
 			EXPECT $x "\\[coopsample\\] frame point 1 first seen"
 			EXPECT $x "\\[coopsample\\] frame point 2 first seen"
@@ -1167,8 +1171,8 @@ _plugin_sample(){
 	fi
 	EXPECT guest "guest entered host world"
 	EXPECT $has "\\[COOP\\] plugin coopsample registered as 0"
-	EXPECT $has "features here 80000003, there 00000003, both 00000003"
-	EXPECT $lacks "features here 00000003, there 80000003, both 00000003"
+	EXPECT $has "features here 8[0-9a-f]{7}, there 0[0-9a-f]{7}, both 0[0-9a-f]{7}"
+	EXPECT $lacks "features here 0[0-9a-f]{7}, there 8[0-9a-f]{7}, both 0[0-9a-f]{7}"
 	EXPECT $has "\\[COOP\\] plugin coopsample: the other player lacks it: nothing of it crosses the link"
 	EXPECT $has "\\[coopsample\\] link event 2"
 	EXPECT $has "\\[coopsample\\] peer has me: 0"

@@ -25,10 +25,12 @@ _rc_guest(){	# name launch x,y
 # the host drives its RC through the checkpoints, the guest's stays at the start: the host's count passes the race
 # Paramedic (76): the guest in an ambulance starts it with the side-mission key, picks up the first patient and drops it at the hospital: level 2 ($6744; its saved count $6753 resets in that frame)
 scn_oddjob_ambulance_guest(){ VCONLY || return 0
-	RUN -t 150 -d 'host:stage: \$6744 = 2 at wall' -h "COOP_MISSIONLOG=1 COOP_MISSIONPEDS=1 COOP_AUDIT=1 COOP_GOTO=runway COOP_SPAWNCAR=+0 COOP_SPAWNAT=-1684,-1290,15,0 COOP_SPAWNMODEL=ambulan COOP_STAGELOG=6786,6744 COOP_STEPS=+500:launch:-1;\$6786>=1:tpguest:ped:d=6;~1500:tpguest:ped:d=6;\$6786>=3:tpguest:blip;~2000:tpguest:blip" -g "COOP_GOTO=runway,0,5 COOP_GOD=1 COOP_AUDIT=1 COOP_ENTERCAR=+2500 COOP_ENTERMODEL=ambulan COOP_MISSIONKEY=+8000"
+	# timed: with two patients $6786 (a copy of whichever patient the script ran last) never shows the carried one's state
+	RUN -t 150 -d 'host:ambulance: level 2 back to 2 patients' -h "COOP_MISSIONLOG=1 COOP_MISSIONPEDS=1 COOP_AUDIT=1 COOP_GOTO=runway COOP_SPAWNCAR=+0 COOP_SPAWNAT=-1684,-1290,15,0 COOP_SPAWNMODEL=ambulan COOP_STAGELOG=6786,6744 COOP_STEPS=+500:launch:-1;\$6786>=1:tpguest:ped:d=6;~1500:tpguest:ped:d=6;~8000:tpguest:blip;~2000:tpguest:blip;~5000:tpguest:ped:d=6;~1500:tpguest:ped:d=6;~8000:tpguest:blip;~2000:tpguest:blip" -g "COOP_GOTO=runway,0,5 COOP_GOD=1 COOP_AUDIT=1 COOP_ENTERCAR=+2500 COOP_ENTERMODEL=ambulan COOP_MISSIONKEY=+8000"
 	EXPECT host "side mission [0-9]+ started by the guest"
 	EXPECT host 'stage: \$6786 = 3 at wall'
-	EXPECT host 'stage: \$6744 = 2 at wall'
+	EXPECT host "ambulance: level 1 has two patients"	# since 0.19.0: both are carried before level 2
+	EXPECT host "ambulance: level 2 back to 2 patients"
 	_oj_rejects
 }
 # Firefighter (77): the guest in a fire truck starts it, drives up to the burning car and puts it out with the cannon

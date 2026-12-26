@@ -396,7 +396,7 @@ void DestroyVehicleAndDriverAndPassengers(CVehicle *v)
 void CFireManager::SetScriptFireAudio(int16, bool) {}	// VC 1.0 has no command for it
 CVector CPhysical::GetSpeed(void) { return GetSpeed(CVector(0.0f, 0.0f, 0.0f)); }
 
-// The shortcut taxi for the guest (GameLogic.cpp) is in sync.cpp.
+// The shortcut taxi for the guest is in sync.cpp.
 
 // WARP_PLAYER_FROM_CAR_TO_COORD's taking out: the exe has it in line
 void WarpPlayerOutOfCar(CPlayerPed *ped)

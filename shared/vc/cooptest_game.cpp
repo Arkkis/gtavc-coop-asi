@@ -254,6 +254,7 @@ Step_cut(CPed *me, const char *verb, char *args)
 	if(!isHost) return;
 	int t = 0, a = 0, id = 0;
 	sscanf(args, "%d:%d:%d", &t, &a, &id);
+	NoTestScript noScript;
 	CCoop::CutEvent(t, a, id);
 	printf("[COOP] test: step cut: event %d a %d id %d\n", t, a, id);
 }

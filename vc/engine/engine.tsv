@@ -128,7 +128,7 @@ class	CCarAI	CCarAI
 class	CCarCtrl	CCarCtrl			
 class	CCarGenerator	CCarGenerator			
 field	CCarGenerator::m_nUsesRemaining	m_nEnabled	uint16		
-field	CCarGenerator::m_nVehicleHandle	m_pVehicle	int32		its vehicle's pool handle, -1 none (re3 m_nVehicleHandle; plugin-sdk types it a pointer, same size)
+field	CCarGenerator::m_nVehicleHandle	m_pVehicle	int32		its vehicle's pool handle, -1 none (exe: Setup 0x5A7107 sets -1, Process 0x5A7177 looks it up in CPools::ms_pVehiclePool; named as in plugin-sdk's III class, its VC one types it a pointer, same size)
 class	CCivilianPed	CCivilianPed			
 class	CClock	CClock			
 class	CClumpModelInfo	CClumpModelInfo			

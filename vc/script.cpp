@@ -291,7 +291,7 @@ GameCompareFilter(bool raw)
 		else if(P[0] == 0 && (P[1] == 19 || P[1] == 14)) raw = CCoop::MissionKey(s, raw);
 		if(P[0] == 0 && P[1] == 4) raw = GameCellKey(s, raw);
 		break;
-	// Script2.cpp: the copy of the guest's car as the guest's game saw it
+	// the copy of the guest's car as the guest's game saw it
 	case OP_IS_CAR_IN_AIR_PROPER: {
 		CVehicle *v = VehAt(P[0]);
 		if(v) raw = CCoop::ScriptCarInAir(v, raw);
@@ -304,7 +304,7 @@ GameCompareFilter(bool raw)
 	case OP_CAN_PLAYER_START_MISSION:
 		raw = CCoop::MissionStartTogether(s, GameCellCheck(s, 3, CWorld::Players[P[0]].m_pPed, raw));	// a mission: both players together
 		break;
-	case OP_IS_COLLISION_IN_MEMORY: {	// Script4.cpp: the host's island, or (linked) the guest's; a side job's its player's
+	case OP_IS_COLLISION_IN_MEMORY: {	// the host's island, or (linked) the guest's; a side job's its player's
 		CVector at = FindPlayerPed()->GetPosition();
 		raw = CCoop::SideOwned() ? CTheZones::GetLevelFromPosition(&at) == P[0] : CCoop::ScriptIslandHere(P[0]);
 		break;
@@ -530,14 +530,14 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		}
 		// the doors' script's hold is the walking player's own: not sent as a cut, the other player plays on (its hold locked the
 		// guest's controls while the host walked an interior door)
-		if(!(hostSide = CCoop::HostSideCommand() || CCoop::ClothesFor(s) == 1 || CCoop::DoorScript())) CCoop::scriptHoldsPlayer = P[1] == 0;
+		if(!(hostSide = CCoop::HostSideCommand() || CCoop::HostAloneCommand())) CCoop::scriptHoldsPlayer = P[1] == 0;
 		break;
 	case OP_DO_FADE:
 		if(CCoop::GuestOwnsCamera()){
 			s->m_nIp = ip;
 			return 0;
 		}
-		if(CCoop::ClothesFor(s) == 1 || CCoop::DoorScript()) CCoop::HostOwnFade();
+		if(CCoop::HostAloneCommand()) CCoop::HostOwnFade();
 		break;
 	case OP_POINT_CAMERA_AT_PLAYER: case OP_POINT_CAMERA_AT_CAR: case OP_POINT_CAMERA_AT_CHAR: case OP_RESTORE_CAMERA:
 	case OP_SET_FIXED_CAMERA_POSITION:
@@ -788,6 +788,11 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		if(!v || !CCoop::IsGuestCar(v)) return run(s);
 		break;
 	}
+	case OP_SET_PLAYER_HEALTH:	// the guest's own meal at a food stand (main script FUD): the host's health stays
+		if(P[0] != 0 || !CCoop::GuestScript()) return run(s);
+		CCoop::CutEvent(CUT_PLAYER_HEALTH, Min(P[1], (int32)CWorld::Players[0].m_nMaxHealth));
+		s->m_nIp = ip;
+		return 0;
 #include "coop_script_cmds_before.inc"	// the cases both games share
 	}
 	// the guest passed it: the handler is not asked. Its NOT bit is set here, as the exe's ProcessOneCommand does per command (+0x82)
@@ -853,7 +858,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		}
 		break;
 	case OP_SET_CAR_HEAVY:
-		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_HEAVY, P[1] != 0);
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_HEAVY, P[1] != 0, P[0]);
 		break;
 	case OP_TURN_CHAR_TO_FACE_CHAR: {
 		CPed *p = PedAt(P[0]);
@@ -861,11 +866,13 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		break;
 	}
 	case OP_HAS_PICKUP_BEEN_COLLECTED:
-		if(cmpSeen && cmpRaw){	// the info help goes to whoever took the pickup; VC's save points are pickups
+		if(!(cmpSeen && cmpRaw)) CCoop::SavePointCheck(s, false);
+		else{	// the info help goes to whoever took the pickup; VC's save points are pickups
 			bool byGuest = CCoop::GuestCollected(P[0]);
 			CCoop::ScriptPlayer(s, byGuest ? 1 : 0);
 			CCoop::guestLocateScript = byGuest ? (void *)s : nil;
 			s->m_coop.guestLocate = byGuest;
+			CCoop::SavePointCheck(s, !byGuest);
 			int i = P[0] & 0xFFFF;
 			if(i < NUMPICKUPS && CPickups::aPickUps[i].m_eModelIndex == MI_PICKUP_CLOTHES) CCoop::ClothesPickup(s, byGuest);
 		}
@@ -876,7 +883,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		break;
 	}
 	case OP_ANCHOR_BOAT:
-		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_ANCHORED, P[1] != 0);
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_ANCHORED, P[1] != 0, P[0]);
 		break;
 	case OP_UNDRESS_CHAR:
 		if(isPlayer && coopFor != 1) CCoop::CutEvent(CUT_UNDRESS_CHAR, 0, 0, 0, nil, name);
@@ -927,7 +934,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		break;
 	}
 	case OP_SET_CAR_FORWARD_SPEED:
-		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_FORWARD_SPEED, (int)(F(1) * 100.0f));
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_FORWARD_SPEED, (int)(F(1) * 100.0f), P[0]);
 		break;
 	case OP_SET_CUTSCENE_ANIM_TO_LOOP:
 		CCoop::CutEvent(CUT_CUTSCENE_ANIM_LOOP, 0, 0, 0, nil, name);
@@ -943,7 +950,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		break;
 	}
 	case OP_SET_HELI_STABILISER:
-		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_HELI_STABILISER, P[1] != 0);
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_HELI_STABILISER, P[1] != 0, P[0]);
 		break;
 	case OP_SHUT_PLAYER_UP:
 		if(P[0] == 0) CCoop::CutEvent(CUT_SHUT_PLAYER_UP, P[1] != 0);
@@ -986,7 +993,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		}
 		break;
 	case OP_FREEZE_CAR_POSITION:
-		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_FROZEN, P[1] != 0);
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_FROZEN, P[1] != 0, P[0]);
 		break;
 	case OP_DISABLE_CUTSCENE_SHADOWS:
 		CCoop::CutEvent(CUT_CUTSCENE_SHADOWS_OFF);
@@ -1001,7 +1008,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		if(P[0] == 0) CCoop::CutEvent(CUT_DRUNKENNESS, P[1]);
 		break;
 	case OP_SET_CAN_BURST_CAR_TYRES:
-		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_TYRES_DONT_BURST, !P[1]);
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_TYRES_DONT_BURST, !P[1], P[0]);
 		break;
 	case OP_FIRE_HUNTER_GUN: {
 		CVehicle *v = VehAt(P[0]);
@@ -1022,7 +1029,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		CCoop::CutEvent(CUT_LOAD_UNCOMPRESSED_ANIM, 0, 0, 0, nil, name);
 		break;
 	case OP_FREEZE_CAR_POSITION_AND_DONT_LOAD_COLLISION:
-		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_FROZEN_NO_COLLISION, P[1] != 0);
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_FROZEN_NO_COLLISION, P[1] != 0, P[0]);
 		break;
 	case OP_PLAY_ANNOUNCEMENT:
 		CCoop::CutEvent(CUT_ANNOUNCEMENT, P[0]);
@@ -1031,7 +1038,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		CCoop::CutEvent(CUT_BIG_GUN_FLASH, 0, 0, 0, V(0), nil, V(3));
 		break;
 	case OP_DISARM_CAR_BOMB:
-		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_DISARM_BOMB, 0);
+		CCoop::CutEvent(CUT_CAR_FLAG, CARFLAG_DISARM_BOMB, 0, P[0]);
 		break;
 	case OP_STORE_CAR_PLAYER_IS_IN:
 		if(storeVar) CCoop::SideStoredCar(storeVar);
@@ -1097,7 +1104,7 @@ static __declspec(naked) void PassengerSeatStub(void) { __asm {
 	ret } }
 
 // the zone test of GET_RANDOM_CHAR_IN_ZONE (0x455F0C, call CTheZones::PointLiesWithinZone (pos*, zone), ped in ebx): also within 90 m of
-// the side job's driver, not a fare just dropped (Script3.cpp)
+// the side job's driver, not a fare just dropped
 static bool __cdecl FareZone(CVector *pos, void *zone, CPed *ped)
 {
 	if(!((bool (__cdecl *)(CVector *, void *))FN_CTheZones_PointLiesWithinZone)(pos, zone)) return false;	// CTheZones::PointLiesWithinZone
@@ -1113,7 +1120,7 @@ static __declspec(naked) void FareZoneStub(void) { __asm {
 	add esp, 12
 	ret } }
 
-// the cutscene's player object wears the mission starter's skin, and the other player follows it through the scene (Script3.cpp)
+// the cutscene's player object wears the mission starter's skin, and the other player follows it through the scene
 typedef CCutsceneObject *(__cdecl *CutObjFn)(int);
 static CutObjFn cutObjOrig;
 static CCutsceneObject *__cdecl CutObjHook(int model)
@@ -1126,7 +1133,7 @@ static CCutsceneObject *__cdecl CutObjHook(int model)
 	return o;
 }
 
-// CRunningScript::Init: the co-op state of a script slot starts empty (Script.cpp; the side table outlives the slot's last script)
+// CRunningScript::Init: the co-op state of a script slot starts empty (the side table outlives the slot's last script)
 typedef void (__thiscall *InitFn)(CRunningScript *);
 static InitFn scriptInit;
 static void __fastcall

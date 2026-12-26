@@ -12,16 +12,16 @@ scn_half_pcj_guest(){	# the guest on its PCJ starts PCJ Playground, the host on 
 scn_half_pcj_guest_clock(){	# the guest alone rides PCJ Playground (the host on foot far off) and passes the first checkpoint: the clock starts and shows on the guest (hand test 2026-11-08: "guest doesn't see the timer")
 	VCONLY || return 0
 	RUN -t 60 -d "guest:mission timer 6456 counter" -h "COOP_GOD=1 COOP_AUDIT=1 COOP_STAGELOG=1607,1613 COOP_STEPS=+1000:tp:452,-392,-100;~800:spawn:pcj600:455,-395,0;~500:cue:1;~4000:launch:90;~6000:tpguest:460,-400.4,18:wait" -g "COOP_GOD=1 COOP_NOFOLLOW=1 COOP_STEPS=@cue:1:tp:457,-395,-100;~1500:enter:0:wait"
-	EXPECT host "T4X4_1 timer halved for co-op"
+	EXPECT host "T4X4_1 timer kept whole for co-op"
 	EXPECT guest "mission timer 6456 counter"
 	REJECT host "SCRIPT DECODE FAULT|mission failed"
 }
 scn_half_pcj_parked(){	# both players come to PCJ Playground: a second PCJ stands beside the generator's (ParkedBike, put there while both were 50 m off); the guest gets on it, the host on one at the generator spot (the test spawns it: the generator had not made one yet), and the mission starts
 	VCONLY || return 0
-	RUN -t 90 -d "host:T4X4_1 timer halved for co-op;guest:test: step enter: mirror vehicle" -h "COOP_GOD=1 COOP_AUDIT=1 COOP_STEPS=+1000:tp:570,-300,-100;~500:cue:1;~6000:spawn:pcj600:507.4,-308.8,0;~500:cue:2;~1500:tp:510,-311,14;~1000:enter:0:wait" -g "COOP_GOD=1 COOP_NOFOLLOW=1 COOP_STEPS=@cue:1:tp:575,-300,-100;@cue:2:tp:503,-309,14;~800:enter:0:wait"
+	RUN -t 90 -d "host:T4X4_1 timer kept whole for co-op;guest:test: step enter: mirror vehicle" -h "COOP_GOD=1 COOP_AUDIT=1 COOP_STEPS=+1000:tp:570,-300,-100;~500:cue:1;~6000:spawn:pcj600:507.4,-308.8,0;~500:cue:2;~1500:tp:510,-311,14;~1000:enter:0:wait" -g "COOP_GOD=1 COOP_NOFOLLOW=1 COOP_STEPS=@cue:1:tp:575,-300,-100;@cue:2:tp:503,-309,14;~800:enter:0:wait"
 	EXPECT host "second co-op playground PCJ parked"
 	EXPECT guest "test: step enter: mirror vehicle [0-9]+ model 191"
-	EXPECT host "T4X4_1 timer halved for co-op"
+	EXPECT host "T4X4_1 timer kept whole for co-op"
 	REJECT host "SCRIPT DECODE FAULT|mission failed"
 	REJECT guest "DESYNC"
 }

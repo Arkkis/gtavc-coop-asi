@@ -9,7 +9,7 @@ scn_mission_bud_2_guest(){	# the host does the meeting (a guest's hits on the tw
 }
 # The guest alone at the BUD_2 meeting marker did not satisfy LOCATE_STOPPED_PLAYER_ON_FOOT_3D: not a locate bug but the companion rule (CCoop::CompanionWithHostOnly): the two goons that follow the host
 # (dgoonc, SET_PLAYER_AS_LEADER) with none following the guest mean the guest passes no script locate (`locates: the guest does not count while dgoonc rides with the host`, companion_with_host).
-# The locate-stopped path itself (the five LOCATE_STOPPED_* loops of Script5.cpp use CCoop::PlayerCandidate: stopped = the guest's speed) is proven without a mission in vc_locate_stopped_guest:
+# The locate-stopped path itself (the five LOCATE_STOPPED_* loops use CCoop::PlayerCandidate: stopped = the guest's speed) is proven without a mission in vc_locate_stopped_guest:
 scn_vc_locate_stopped_guest(){	# the guest walks 3 s alone, then stands: what a LOCATE_STOPPED check sees of it (PlayerCandidate, the one function all five loops ask) says moving, then stopped again
 	VCONLY || return 0
 	RUN -t 40 -d "host:locate: guest at [-0-9]+ [-0-9]+ [-0-9]+ inVeh 0 stopped 0;host:locate: guest at [-0-9]+ [-0-9]+ [-0-9]+ inVeh 0 stopped 1#4" -h "COOP_TESTLOCATE=1" -g "COOP_WALK=+3000"

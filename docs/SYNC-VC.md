@@ -106,7 +106,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - A save point reached by the guest opens no save menu (the guest cannot save or load a game while linked)
 - No replay while linked, on either side (`vc_replay_linked`)
 - Garages: Pay 'n' Spray, bomb shop, hideouts (their camera and repair for the guest too)
-- Shops: Ammu-Nation, hardware stores, clothes shops for either player
+- Shops: Ammu-Nation, hardware stores, clothes shops for either player; what the visit does (camera, fade, letterbox, health of a food stand) is the visitor's alone
 - Store holdups by the guest (its mouse-camera crosshair counts as aiming: the exe raises no arm); a holdup's stars go to the player who held up the clerk, to both when both do
 - Mission sounds, music, the mission-passed jingle, script radio channel, credits
 - Script particle effects, camera shake, controller rumble, on-screen pictures a mission draws

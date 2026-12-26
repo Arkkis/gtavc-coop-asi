@@ -142,6 +142,9 @@ ParaRunAs(CRunningScript *s, const CommandStart &at, int who, bool retry)
 	return r;
 }
 
+// this job's level 1 got its second patient here: only then is level 2's count put back (not in single player)
+static bool raised;
+
 static int8
 RunParamedicCommand(CRunningScript *s, const CommandStart &at, int32 cmd)
 {
@@ -158,7 +161,6 @@ RunParamedicCommand(CRunningScript *s, const CommandStart &at, int32 cmd)
 	// level's end), so the twelve patient slots still last the twelve levels. The reward (level squared x 50) is the level's
 	if(off == 774 && CoopScriptVar(6743) == 0){
 		int32 &count = CoopScriptVar(6744), level = CoopScriptVar(6756);
-		static bool raised;	// this job's level 1 got its second patient here: only then is level 2's count put back (not in single player)
 		if(level == 1 && count == 1){	// a new job's first level, as main.scm made it
 			raised = CCoop::IsHostLinked();
 			if(raised){

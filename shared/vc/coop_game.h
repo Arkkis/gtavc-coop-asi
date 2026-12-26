@@ -214,7 +214,7 @@ static inline uint8 CoopArea(void){ return CGame::currArea; }	// the interior (o
 #define COOP_MAX_AREA AREA_PRINT_WORKS
 // NpcPed.fade bits 1-5: the interior a ped belongs to, 0 none. The engine draws peds and lets shots hit them in every area; linked, one made
 // inside an interior's ped-path box (the mall's shoppers, the station's police) is that interior's until it leaves the box (TagPedAreas), and a
-// game showing another area neither draws it (CoopAreaHides, Renderer.cpp) nor lets a player's shot stop at it (CoopShotPasses, World.cpp)
+// game showing another area neither draws it (CoopAreaHides) nor lets a player's shot stop at it (CoopShotPasses)
 #define CoopPedArea(p) ((p)->m_area > 0 && (p)->m_area <= COOP_MAX_AREA && (p)->m_area != AREA_EVERYWHERE ? (p)->m_area : 0)
 #define CoopSetPedArea(p, a) ((p)->m_area = (a))
 #define COOP_WEAPON_TYPES WEAPONTYPE_TOTALWEAPONS	// weapon types the info table has
@@ -545,7 +545,7 @@ extern uint32 coopScriptAreaMs;	// when a script's SET_AREA_VISIBLE last changed
 #define CoopObjSetArea(o, flags) do{ int8 a_ = (int8)(((flags) >> WOF_AREA_SHIFT) & WOF_AREA_MASK); if((o)->m_area != a_){ (o)->m_area = a_; \
 	printf("[COOP] world object model %d shows in area %d\n", (o)->GetModelIndex(), a_); } }while(0)
 void GameHeliSmokes(class CVehicle *v, bool on);
-bool GameIsGuestTaxi(class CVehicle *v);	// GameLogic.cpp, host: the shortcut taxi that waits for the guest
+bool GameIsGuestTaxi(class CVehicle *v);	// host: the shortcut taxi that waits for the guest
 void GameVehBitApply(class CVehicle *v, bool on);
 void GameGearGuard(class CVehicle *v);	// sync.cpp: a car's or bike's current gear back into 0..nNumberOfGears (logged once a car)
 // NpcVeh.vflags 128: MAKE_HELI_COME_CRASHING_DOWN (the host's copy falls and blows up, the mirror only smokes), or, on a Kaufman cab, the
@@ -586,7 +586,7 @@ void GameCellAudio(void *script, int slot);	// LOAD_MISSION_AUDIO in the call
 void GameCellTextFor(void *script);	// host: before each command
 // VC: the local pillion's shot flies where its camera looks (CWeapon::FireInstantHit)
 bool GamePillionShotTarget(class CEntity *shooter, const CVector &from, CVector &target, float range);
-bool GamePillionAiming(void);	// VC: the local player aims from a bike's pillion seat or a car's passenger seat (Hud.cpp draws the crosshair)
+bool GamePillionAiming(void);	// VC: the local player aims from a bike's pillion seat or a car's passenger seat (the HUD draws the crosshair)
 int GameSeatSide(void);	// VC: that seat: 0 a bike's pillion, 1 a car's left window, -1 its right
 // VC: a pillion's aim IK angles (CPed::AimGun): less its drive-by pose's own turn
 void GameSeatAim(class CPed *p, float &yaw, float &pitch);

@@ -590,7 +590,7 @@ static void __fastcall PhoneHook(void *info, void *)
 	}
 }
 
-// --- groups (PedAI.cpp): a follower keeps following the nearer player (CCoop::FollowNearerPlayer, before CPed::UpdateFromLeader), and
+// --- groups: a follower keeps following the nearer player (CCoop::FollowNearerPlayer, before CPed::UpdateFromLeader), and
 // the guest's stand-in, which never fights itself, has its followers go for whom the guest fights (CCoop::LeaderTarget: the leader looks
 // like attacking that ped for the call)
 typedef void (__thiscall *PedFn)(CPed *);
@@ -740,7 +740,7 @@ static void __cdecl ShotHook(void)
 	for(int i = 0; i < n; i++) spared[i]->bFireProof = wasProof[i];
 }
 
-// --- shared cheats (Pad.cpp): a cheat either player types on the keyboard runs in both games (CCoop::CheatTyped
+// --- shared cheats: a cheat either player types on the keyboard runs in both games (CCoop::CheatTyped
 // sends what was typed, CPad::CoopReplayCheat runs it here). A look and the suicide are the typer's own, a car is the host's, made beside
 // whoever typed it, and the host's blow-up-cars spares what the guest's game simulates (CCoop::CheatSparesCar). Controller cheats stay local.
 // CPad::AddToPCCheatString 0x4ABD20, KeyBoardCheatString 0xA10942 (30, newest first)
@@ -880,8 +880,8 @@ static bool __fastcall PedCommentHook(void *sm, void *, uint32 n)
 	return true;
 }
 // The PC game's hush after any comment said (cPedComments::Process 0x5DDB00: m_bDelay, this + 0x48B, loads nothing for 6 s) holds back
-// the players' lines too, so they were all but never heard: with a player's line at the queue's head the hush is lifted, as on PS2 and in
-// reVC (FIX_BUGS). Queue at this: 2 x 20 comments of 28 bytes, order lists at +0x460 (20 each), counts at +0x488, the active queue +0x48A.
+// the players' lines too, so they were all but never heard: with a player's line at the queue's head the hush is lifted.
+// Queue at this: 2 x 20 comments of 28 bytes, order lists at +0x460 (20 each), counts at +0x488, the active queue +0x48A.
 typedef void (__thiscall *CommentsProcessFn)(void *);
 static CommentsProcessFn commentsProcess;
 static void __fastcall CommentsProcessHook(void *q, void *)
@@ -1351,9 +1351,9 @@ static void __cdecl ClearExcitingHook(const CVector &at, float r, uint8 b)
 	// The host's wasted/busted restart clears the whole world (CGameLogic::Update: radius 4000 around the host): linked, the guest still
 	// stands in it and saw every ped and car near it vanish. What is within the mirror range of the guest stays (made mission entities for
 	// the call, as the guest's car above); a script's CLEAR_AREA (a small radius) clears as before
-	static CPed *peds[256];
-	static CVehicle *cars[256];
-	static uint8 pedWas[256], carWas[256];
+	static CPed *peds[256];	// style-ok: function-static, scratch, refilled every call
+	static CVehicle *cars[256];	// style-ok: function-static, scratch, refilled every call
+	static uint8 pedWas[256], carWas[256];	// style-ok: function-static, scratch, refilled every call
 	int np = 0, nc = 0;
 	if(CCoop::IsHostLinked() && r >= 1000.0f){
 		CPedPool *pp = CPools::GetPedPool();
@@ -1813,7 +1813,7 @@ static void __cdecl UpdateShortCutHook(void)
 	updateShortCut();
 }
 
-// the ice cream van the guest drives sells here too: its driver is the avatar (PedAI.cpp: the buyers' IsPlayer checks of the van's driver,
+// the ice cream van the guest drives sells here too: its driver is the avatar (the buyers' IsPlayer checks of the van's driver,
 // OBJECTIVE_GOTO_ICE_CREAM_VAN_ON_FOOT and _WAIT_ON_FOOT_AT_ICE_CREAM_VAN, calls 0x51D0AB, 0x51D146, 0x51E99E)
 typedef bool (__fastcall *IsPlayerFn)(CPed *, void *);
 static IsPlayerFn isPlayerOrig;
@@ -1858,7 +1858,9 @@ GameSyncFrame(void)
 		float &rotor = *(float *)((char *)v + 0x4F4);	// CAutomobile::m_aWheelSpeed[1]
 		// a host heli with a pilot (a script's, the AI's, or the remote player's) keeps its blades turning
 		// (the other player's heli is STATUS_PLAYER here and on the host no mirror: its own driver test, LocalPlayerDrives, is enough)
-		if(CCoop::IsLinked() && v->pDriver && v->IsRealHeli() && !CCoop::LocalPlayerDrives(v) && v->bEngineOn){
+		// (a mirror with an AI pilot is STATUS_ABANDONED: the exe switches its engine off between two lists)
+		if(CCoop::IsLinked() && v->pDriver && v->IsRealHeli() && !CCoop::LocalPlayerDrives(v)
+			&& (v->bEngineOn || (CCoop::IsMirror(v) && v->GetStatus() != STATUS_PLAYER))){
 			static uint32 rotorSaid;
 			if(CoopEveryAt(NowMs(), rotorSaid, 2000)){
 				printf("[COOP] heli %d (model %d) with a pilot keeps its rotor turning\n",

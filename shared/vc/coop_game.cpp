@@ -2382,7 +2382,7 @@ GameHeliSmokes(CVehicle *v, bool on)
 	printf("[COOP] mirror heli %d comes crashing down %d\n", CPools::GetVehiclePool()->GetIndex(v), on);
 }
 
-// NpcVeh.vflags 128 on the guest: a Kaufman cab with it is the shortcut taxi the host made for this player (GameLogic.cpp), any other car a heli coming down
+// NpcVeh.vflags 128 on the guest: a Kaufman cab with it is the shortcut taxi the host made for this player, any other car a heli coming down
 void GameGuestTaxiMirror(CVehicle *v, bool on);
 void
 GameVehBitApply(CVehicle *v, bool on)
@@ -2390,7 +2390,7 @@ GameVehBitApply(CVehicle *v, bool on)
 	if(v->GetModelIndex() == MI_KAUFMAN) GameGuestTaxiMirror(v, on);
 	else GameHeliSmokes(v, on);
 }
-// host: the guest is dead or under arrest (GameLogic.cpp: its taxi is made when that ends)
+// host: the guest is dead or under arrest (its taxi is made when that ends)
 bool
 GameGuestOutOfPlayNow(void)
 {
