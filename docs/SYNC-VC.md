@@ -116,11 +116,12 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - A failure fails both players
 
 ### Side jobs and odd jobs
-- Taxi: one taxi each, one shift total of fares and money
+- Taxi: one taxi each, each its own job: fares, money, clock and end (one ending leaves the other running)
 - Paramedic: patients shared, either ambulance picks up and delivers, one level and timer
 - Fire truck: one target fire; passenger cannon or the partner's own truck
 - Vigilante: one target, either player's kill counts; either player may get out of the police car while the other sits in one (the job goes on with that car)
 - Street races, RC races, Alloy Wheels of Steel, The Driver, Hotring: each player its own checkpoints and place
+- Pizza Boy: one job, level and clock; each player its own pizzas, filled by its own visit to the shop
 - Odd jobs (pizza, ice cream, checkpoint jobs, chopper checkpoints with a second helicopter, the shooting range)
 - Rampages: shared (unlimited ammo for both, including drive-by Uzi and a start while either sits in a vehicle); the guest's kills count by the weapon it used, its drive-by for any submachine gun rampage; either player's death fails it; hostile street gangs go for the guest as for the host
 - Either player's death or arrest fails the job for both

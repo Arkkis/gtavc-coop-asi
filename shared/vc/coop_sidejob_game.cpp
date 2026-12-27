@@ -208,8 +208,19 @@ GameSideCarrier(void)
 	return r;
 }
 
+// the pizza run's count on the guest's screen is its own
+int32
+GameGuestCounter(uint32 off, int32 value)
+{
+	const CRunningScript *job = (const CRunningScript*)host.oddJob;
+	bool pizzas = off == 8008*4 && job && strcasecmp(job->m_abScriptName, "PIZZA") == 0;
+	return pizzas && host.game.ojPass != 2 ? host.game.ojPizzas : value;
+}
+
 // ---------------------------------------------------------------- odd jobs (79-96) with two players
 static void VrBegin(int n);
+enum { PIZZA_START = 6 };	// the guest's own pizzas at the job's start, as the script gives the host
+static void VrGuestLine(const wchar *text, uint32 ms = 100);
 static bool pizzaTwo;	// Pizza: level 1 was made two customers (PizzaCommand)
 static bool vrStory;	// the armed script is a story mission with a race in it (BIKE1, BANKJO3): only the race runs its own way
 // (a job's start: no pass of the last one left open)
@@ -218,6 +229,8 @@ GameOddJob(int n)
 {
 	host.game.ojPass = 0;
 	pizzaTwo = false;
+	host.game.ojPizzas = PIZZA_START;
+	memset(host.game.ojSlotAt, 0, sizeof(host.game.ojSlotAt));
 	// Cone Crazy (CARPRK1) clears nothing: the main script's car park code filled the roof ($5028) for the guest up there (its area
 	// checks pass for either player), so its parked cars stand in the course. The script's own roof box; $5028 stays set, or the
 	// roof is filled again. A seated guest's car is kept (its avatar is a mission char)
@@ -322,14 +335,156 @@ IceCreamCommand(CRunningScript *s, const CommandStart &at, int32 cmd, int8 *r)
 	return true;
 }
 
-// Pizza (PIZZA): the throw (mission 6055-6582, GOSUBbed from the delivery loop: in scooter $7965, look left or right with fire throws
-// one of the shared pizzas $8008 from the scooter, latch $8009) runs for the host, then again for the guest on its own pizza scooter with
-// its keys and its own latch
+// Pizza's stock: the job keeps one count ($8008, on both screens, filled for both by either player's visit to the shop). Linked, it is the
+// host's and the guest has its own (host.game.ojPizzas, swapped in for its throw pass): a visit fills only the visitor's, and a player who
+// is out gets the way back to the shop on its own map and screen, while the other goes on
+enum {
+	PIZZA_FULL = 6,
+	PIZZA_VAR = 8008,
+	PIZZA_THROWN = 8009,	// the throw key's latch
+	PIZZA_SHOP = 8036,	// the shop's x, y, z
+	PIZZA_ALL_DONE = 8007,	// 1: every customer of the level served, both are sent to the shop by the script
+	PIZZA_OUT_SAID = 123,	// 1: the script is in its own "out of pizzas" state (begun before the link)
+	PIZZA_SLOTS = 7976	// the six thrown pizzas (objects) the customers look at, each named by the count it was thrown at
+};
+static int32 pizzaBlip[2] = { -1, -1 };	// the way back to the shop, the host's and the guest's
+
+static void
+PizzaMarker(int who, bool on)	// who 0 the host, 1 the guest
+{
+	int32 &blip = pizzaBlip[who];
+	if(on == (blip != -1)) return;
+	if(!on){
+		CRadar::ClearBlip(blip);
+		blip = -1;
+		return;
+	}
+	float *shop = (float*)CTheScripts::GetPointerToScriptVariable(PIZZA_SHOP*4);
+	blip = CRadar::SetCoordBlip(BLIP_COORD, CVector(shop[0], shop[1], shop[2]), 5, BLIP_DISPLAY_BOTH);
+	CRadar::ChangeBlipScale(blip, 3);
+	int8 was = host.drawOwner;
+	host.drawOwner = who + 1;
+	CCoop::BlipCreated(CRadar::GetActualBlipArrayIndex(blip));
+	host.drawOwner = was;
+	printf("[COOP] pizza: the %s is out of pizzas: the shop is on its map\n", who ? "guest" : "host");	// always on
+}
+
+void
+GamePizzaOver(void)
+{
+	for(int who = 0; who < 2; who++) PizzaMarker(who, false);
+}
+
+// the player stands still at the shop on a pizza scooter, as the script's own check asks (LOCATE_STOPPED_PLAYER_IN_CAR_3D, 5 m)
 static bool
-PizzaCommand(CRunningScript *s, const CommandStart &at, int8 *r)
+AtPizzaShop(int who)
+{
+	const float reach = 5.0f;	// metres
+	CVehicle *v = DrivesModel(who == 1, MI_PIZZABOY);
+	if(!v || v->m_vecMoveSpeed.MagnitudeSqr() >= 0.0001f) return false;
+	float *shop = (float*)CTheScripts::GetPointerToScriptVariable(PIZZA_SHOP*4);
+	CVector d = v->GetPosition() - CVector(shop[0], shop[1], shop[2]);
+	return Abs(d.x) <= reach && Abs(d.y) <= reach && Abs(d.z) <= reach;
+}
+
+// once a round of the job's loop: who stands at the shop is filled up, who is out is shown the way
+static void
+PizzaStockRound(void)
+{
+	bool scripts = CoopScriptVar(PIZZA_ALL_DONE) != 0 || CoopScriptVar(PIZZA_OUT_SAID) != 0;	// the script sends both there itself
+	int32 *stock[2] = { &CoopScriptVar(PIZZA_VAR), &host.game.ojPizzas };
+	for(int who = 0; who < 2; who++){
+		if(!scripts && *stock[who] < PIZZA_FULL && AtPizzaShop(who)){
+			*stock[who] = PIZZA_FULL;
+			printf("[COOP] pizza: the %s fetched pizzas (host %d, guest %d)\n", who ? "guest" : "host", *stock[0], *stock[1]);	// always on
+		}
+		bool out = !scripts && *stock[who] <= 0 && DrivesModel(who == 1, MI_PIZZABOY);
+		if(out && pizzaBlip[who] == -1){
+			if(who) VrGuestLine(TheText.Get("PIZ1_02"), 5000);
+			else{
+				CCoop::textFor = 1;
+				CMessages::AddMessageJumpQ(TheText.Get("PIZ1_02"), 5000, 1);
+			}
+		}
+		// (off its scooter for a moment: the marker stays)
+		if(out || *stock[who] > 0 || scripts) PizzaMarker(who, out);
+	}
+}
+
+// the commands of the job's loop that read or fill the one count; true: the command was run here
+static bool
+PizzaStockCommand(CRunningScript *s, int ip, int8 *r)
+{
+	int32 &hosts = CoopScriptVar(PIZZA_VAR);
+	switch(ip){
+	case 1095:	// the loop's WAIT
+		PizzaStockRound();
+		return false;
+	case 1833: case 2512:{	// any pizzas left? none sends both back and takes the customers off both maps: each player is sent alone here
+		if(CoopScriptVar(PIZZA_OUT_SAID) != 0) return false;
+		int32 was = hosts;
+		hosts = 1;
+		*r = s->ProcessOneCommandInner();
+		hosts = was;
+		return true;
+	}
+	case 1287: case 2296: case 2452:{	// a visit fills the count: the visitor's alone
+		bool at[2] = { AtPizzaShop(0), AtPizzaShop(1) };
+		if(!at[0] && !at[1]) at[s->m_coop.player == 2] = true;
+		int32 was = hosts;
+		*r = s->ProcessOneCommandInner();
+		if(!at[0]) hosts = was;
+		if(at[1]) host.game.ojPizzas = PIZZA_FULL;
+		printf("[COOP] pizza: filled for %s (host %d, guest %d)\n",	// always on
+			at[0] && at[1] ? "both" : at[1] ? "the guest" : "the host", hosts, host.game.ojPizzas);
+		return true;
+	}
+	}
+	return false;
+}
+
+// the guest's latch and count in for its throw pass, and back out
+static void
+PizzaSwap(void)
+{
+	int32 &thrown = CoopScriptVar(PIZZA_THROWN), &count = CoopScriptVar(PIZZA_VAR);
+	int32 t = thrown;
+	thrown = host.game.ojThrown;
+	host.game.ojThrown = t;
+	t = count;
+	count = host.game.ojPizzas;
+	host.game.ojPizzas = t;
+}
+
+// a thrown pizza goes into the slot of its thrower's count: the other player's, thrown at the same count and still in the air, moves to the
+// slot used longest ago (else its customer never saw it)
+static void
+PizzaSlotKept(int slot, int32 was)
+{
+	const uint32 flightMs = 8000;
+	uint32 now = NowMs();
+	uint32 *at = host.game.ojSlotAt;
+	bool flying = at[slot] && (int32)(now - at[slot]) < (int32)flightMs;
+	uint32 wasAt = at[slot];
+	at[slot] = now;
+	if(!flying || was == CoopScriptVar(PIZZA_SLOTS + slot)) return;
+	int oldest = -1;
+	for(int i = 0; i < PIZZA_FULL; i++){
+		if(i == slot) continue;
+		if(oldest < 0 || !at[i] || (at[oldest] && (int32)(at[i] - at[oldest]) < 0)) oldest = i;
+	}
+	CoopScriptVar(PIZZA_SLOTS + oldest) = was;
+	at[oldest] = wasAt;
+}
+
+// Pizza (PIZZA): the throw (mission 6055-6582, GOSUBbed from the delivery loop: in scooter $7965, look left or right with fire throws
+// one of the pizzas $8008 from the scooter, latch $8009) runs for the host, then again for the guest on its own pizza scooter with
+// its keys, its own latch and its own pizzas
+static bool
+PizzaCommand(CRunningScript *s, const CommandStart &at, int32 cmd, int8 *r)
 {
 	int ip = at.ip - SIZE_MAIN_SCRIPT;
-	int32 *scooter = CTheScripts::GetPointerToScriptVariable(7965*4), *thrown = CTheScripts::GetPointerToScriptVariable(8009*4);
+	int32 *scooter = CTheScripts::GetPointerToScriptVariable(7965*4);
 	// two customers on level 1 while linked (the level's customers are made from 1355: $7994 the count, which is also the level, $7995
 	// the ones made): each player has one to deliver to from the start. Level 2 is back to two ($7994 went 2 -> 3 at the level's end),
 	// so the job still ends after level 10's ten
@@ -346,16 +501,14 @@ PizzaCommand(CRunningScript *s, const CommandStart &at, int8 *r)
 		}
 	}
 	if(host.game.ojPass == 0){
-		if(ip != 6055) return false;
+		if(ip != 6055) return PizzaStockCommand(s, ip, r);
 		OddJobPassBegin(1, scooter, DrivesModel(false, MI_PIZZABOY));
 	}else if(ip == 6582){
 		bool guestPass = host.game.ojPass == 2;
 		OddJobPassEnd(scooter);
 		// the command at the block's end as usual
 		if(guestPass){
-			int32 t = *thrown;
-			*thrown = host.game.ojThrown;
-			host.game.ojThrown = t;
+			PizzaSwap();
 			return false;
 		}
 		CVehicle *gv = DrivesModel(true, MI_PIZZABOY);
@@ -365,20 +518,28 @@ PizzaCommand(CRunningScript *s, const CommandStart &at, int8 *r)
 			CVehicle *rv = host.sensor ? GuestDrives() : nil;
 			printf("[COOP] pizza: the guest presses fire: look left %d right %d, its vehicle model %d%s, pizzas %d, its latch %d\n",
 				(remote.act & COOP_ACT_LEFT) != 0, (remote.act & COOP_ACT_RIGHT) != 0, rv ? rv->GetModelIndex() : -1,
-				gv ? "" : " (no pizza scooter: no throw)", *CTheScripts::GetPointerToScriptVariable(8008*4), host.game.ojThrown);
+				gv ? "" : " (no pizza scooter: no throw)", host.game.ojPizzas, host.game.ojThrown);
 		}
 		host.game.ojFireSeen = fire;
 		if(!gv) return false;
 		OddJobPassBegin(2, scooter, gv);	// the host's pass ended: the guest's, on its own scooter
-		int32 t = *thrown;
-		*thrown = host.game.ojThrown;
-		host.game.ojThrown = t;
+		PizzaSwap();
 		s->m_nIp = SIZE_MAIN_SCRIPT + 6055;
 		*r = 0;
 		return true;
 	}
 	int32 left = *CTheScripts::GetPointerToScriptVariable(8008*4);
+	// the thrown pizza's object into a slot (SET_VAR_INT_TO_VAR_INT, a global first)
+	static const int SET_VAR_INT_TO_VAR_INT = 0x84;
+	int slot = -1;
+	if(cmd == SET_VAR_INT_TO_VAR_INT){
+		uint32 arg = at.ip + 3;	// behind the command and the argument's type
+		slot = (uint16)CTheScripts::Read2BytesFromScript(&arg)/4 - PIZZA_SLOTS;
+	}
+	bool slots = slot >= 0 && slot < PIZZA_FULL;
+	int32 was = slots ? CoopScriptVar(PIZZA_SLOTS + slot) : 0;
 	*r = OddJobPassCommand(s);
+	if(slots) PizzaSlotKept(slot, was);
 	// always on
 	if(host.game.ojPass == 2 && *CTheScripts::GetPointerToScriptVariable(8008*4) < left)
 		printf("[COOP] pizza: the guest threw one (%d left)\n", *CTheScripts::GetPointerToScriptVariable(8008*4));
@@ -538,10 +699,10 @@ VrAtStart(int who)
 }
 
 static void
-VrGuestLine(const wchar *text)
+VrGuestLine(const wchar *text, uint32 ms)
 {
 	host.guestNow.text = text;
-	host.guestNow.time = 100;
+	host.guestNow.time = ms;
 	host.guestNow.flag = 1;
 	host.guestNow.start = CTimer::GetTimeInMilliseconds();
 }
@@ -629,7 +790,7 @@ GameOddJobCommand(CRunningScript *s, const CommandStart &at, int32 cmd, int8 *r)
 	if(vrStory) return false;
 	const char *n = s->m_abScriptName;
 	if(strcasecmp(n, "ICECRE1") == 0 && IceCreamCommand(s, at, cmd, r)) return true;
-	if(strcasecmp(n, "PIZZA") == 0 && PizzaCommand(s, at, r)) return true;
+	if(strcasecmp(n, "PIZZA") == 0 && PizzaCommand(s, at, cmd, r)) return true;
 	if(strcasecmp(n, "OVALRNG") == 0 && OvalCommand(s, at, cmd, r)) return true;
 	switch(cmd){
 	case COMMAND_LOCATE_CAR_2D: case COMMAND_LOCATE_CAR_3D: case COMMAND_LOCATE_STOPPED_CAR_2D: case COMMAND_LOCATE_STOPPED_CAR_3D:

@@ -23,8 +23,10 @@ Changes not yet in a release wait under Unreleased.
 - Fixed a crash on the friend's screen: a modded four-door car only the host has is shown as a two-door one there, and a rear door left swinging had nothing to draw
 - Fixed: FRAME RATE at 60 ran at 30 beside a 2026 version of ThirteenAG's widescreen fix, linked or not
 - Fixed a rare freeze while loading: a fault of the original game that could stop it for good on the loading screen
-- Fixed: when one player's taxi job ended, the other player's job ended with it but its fare or drop-off marker stayed on the map for good
+- Taxi jobs are each player's own now: one player failing or ending theirs no longer ends the other's, and each has their own fares, money and clock
+- Fixed: a taxi job's fare or drop-off marker could stay on the map for good after the job had ended
 - Fixed: the friend saw only the number of a mission's counter or clock, not its label (FARES in the taxi, the pizzas left on the pizza run)
+- Pizza Boy: each player has their own pizzas. Fetching more fills only the one who fetches, each sees their own count, and a player who runs out gets the way back to the shop on their own map
 
 ## 0.21.1
 

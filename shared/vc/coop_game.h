@@ -62,6 +62,8 @@ struct CoopHostGame {
 	bool ojTurn;	// the ice cream search's last turn was the guest's
 	// the job's vehicle variable as the script had it before the pass; the guest's own copy of pizza's "thrown" latch ($8009)
 	int32 ojVar, ojThrown; bool ojFireSeen;
+	int32 ojPizzas;	// pizza: the guest's own pizzas ($8008 is the host's)
+	uint32 ojSlotAt[6];	// pizza: when each thrown pizza's slot was last filled (NowMs), 0 never
 	bool seatSent;	// ArenaSeat: the guest was told to sit in the arena's spare car (event 88)
 	bool raceOn;	// HotringFrame: the race runs and the guest's laps are counted here
 	// the guest's next checkpoint index (the script's $7436), its finishing place (0 still racing), what event 89 last said
@@ -239,8 +241,6 @@ CoopIsCraneHook(CEntity *e)
 // reward flag $373 / help flag $375 (one count for both), banked for a second job
 static const int16 taxiGlobals[] = { 18, 313, 314, 372, 374, 6706, 6707, 6708, 6709, 6710, 6711, 6712, 6713, 6714, 6715, 6716, 6717,
 	6721, 6722, 6723, 6724, 6725, 6726, 6727, 6728, 6729, 6731, 6732, 6733, 6734, 6735, 6736, 6737, 6738, 6739 };
-// the shift's fares and money: banked (each job resets them at its start) but one total: what either job adds counts for both
-static const int16 taxiShared[] = { 6712, 6715 };
 #define COOP_TAXI_DEST_X 6725	// the fare's destination ($x, $y)
 #define COOP_TAXI_DEST_Y 6726
 #define COOP_TAXI_REGIONS 2	// the taxi's destination lists (mainland, beach) and the extra destinations of each (coop_sidejob_game.inc)
@@ -583,6 +583,7 @@ bool GameCellCheck(void *script, int what, class CPed *ped, bool def);
 // SET_CHAR_ANSWERING_MOBILE: true when the guest's own player does it (not the host's ped)
 bool GameCellAnswering(void *script, class CPed *ped, bool on);
 void GameCellAudio(void *script, int slot);	// LOAD_MISSION_AUDIO in the call
+void GamePizzaOver(void);	// VC, host: no pizza run (or no link): the markers back to the shop go
 void GameCellTextFor(void *script);	// host: before each command
 // VC: the local pillion's shot flies where its camera looks (CWeapon::FireInstantHit)
 bool GamePillionShotTarget(class CEntity *shooter, const CVector &from, CVector &target, float range);

@@ -981,6 +981,7 @@ HalfTimers(void)
 	}
 	if(!spareMission && host.game.spareRef) SpareVehicleDone();
 	ArenaSeat(m);
+	if(!m || strcasecmp(m->m_abScriptName, "PIZZA") != 0 || !isHost || !CCoop::IsHostLinked()) GamePizzaOver();
 	HotringFrame(m && strcasecmp(m->m_abScriptName, "OVALRNG") == 0 && isHost && CCoop::IsHostLinked());
 }
 
