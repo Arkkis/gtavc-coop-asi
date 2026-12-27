@@ -104,7 +104,7 @@ GameMenuCoopStart(int mode)
 
 // ---- the CO-OP page of the menu. The main menu and the pause menu get a
 // CO-OP row before Quit, leading to the exe's unused save page 22: HOST, HOST ONLINE, JOIN, DISCONNECT, REPORT BUG, PLAYER, CO-OP: ON/OFF,
-// FRAME RATE, BACK.
+// FRAME RATE, PLAYER TAG, PLAYER NAME, SETTINGS, BACK.
 // The rows lead back to the page itself, and CMenuManager::SwitchToNewScreen (0x4983EF, every row's page change) takes them there:
 // from the main menu a co-op new game (CCoop::MenuStart 1, 2, 3), from the pause menu the running game's F9, F11, F10 (CCoop::MenuKey)
 // and the menu closes. The page's way back is the row it was opened from (main or pause menu). A menu table another mod changed is left alone (logged).
@@ -212,9 +212,23 @@ InsertMenuRow(MenuPage &p, int at, const MenuRow &r)
 	return true;
 }
 
+static const int rowName = 9;	// PLAYER NAME's row on the CO-OP page
+
+// game.cpp, after the menu's frame in the main menu and in the pause menu: the name's typing holds its row
+void
+GameNameMenuFrame(void)
+{
+	if(!CCoop::NameTyping()) return;
+	void *menu = (void *)ADDR_FrontEndMenuManager;
+	bool shown = MenuActiveFlag(menu) && MenuCurrScreen(menu) == pageCoop;
+	if(shown) MenuCurrOption(menu) = rowName;	// the arrow keys and the mouse move it
+	CCoop::NameMenuFrame(shown);
+}
+
 static void __fastcall
 SwitchScreenHook(void *menu, int, int8 to)
 {
+	if(CCoop::NameTyping()) return;	// Enter, Esc and the letters are the name's
 	int32 screen = MenuCurrScreen(menu), option = MenuCurrOption(menu);
 	if(to == pageCoop && screen == pageCoop && option == 3){	// DISCONNECT
 		bool mainMenu = MenuGameNotLoaded(menu);
@@ -241,6 +255,14 @@ SwitchScreenHook(void *menu, int, int8 to)
 	}
 	if(to == pageCoop && screen == pageCoop && option == 7){	// FRAME RATE: 30 <-> 60, the menu stays open (the row's text follows)
 		CCoop::FpsMenuNext();
+		return;
+	}
+	if(to == pageCoop && screen == pageCoop && option == 8){	// PLAYER TAG: on <-> off, the menu stays open (the row's text follows)
+		CCoop::TagMenuNext();
+		return;
+	}
+	if(to == pageCoop && screen == pageCoop && option == rowName){	// PLAYER NAME: typed into the row, the menu stays open
+		CCoop::NameMenuPick();
 		return;
 	}
 	if(to == pageSets && screen == pageSets){	// SETTINGS: the key rows arm their capture, the value rows cycle (below)
@@ -317,7 +339,8 @@ GameMenuPageHooks(void)
 		strcpy(c.name, "CO_MENU");
 		c.prev = pageNone;
 		c.parent = 2;
-		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "CO_SKIN", "CO_ONOF", "CO_FPS", "CO_SETS", "FEDS_TB" };
+		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "CO_SKIN", "CO_ONOF", "CO_FPS", "CO_TAG", "CO_NAME",
+			"CO_SETS", "FEDS_TB" };
 		const int back = ARRAY_SIZE(rows) - 1;
 		for(int i = 0; i < (int)ARRAY_SIZE(rows); i++){
 			c.row[i].action = i < back ? actChange : actBack;
@@ -326,7 +349,7 @@ GameMenuPageHooks(void)
 			c.row[i].align = 3;
 		}
 		c.row[0].x = 320;
-		c.row[0].y = 100;	// the exe's own row start (it writes 320,100 for its auto-placed rows); the rest stack under it
+		c.row[0].y = 76;	// higher than the exe's own row start (100), so all 12 rows fit; the rest stack under it
 		MenuRow r = { (int16)actChange, "CO_MENU", 0, (int8)pageCoop, 0, 0, 3, 0 };
 		InsertMenuRow(p[pageMain], 2, r);
 		InsertMenuRow(p[pagePause], 6, r);
@@ -340,7 +363,7 @@ GameMenuPageHooks(void)
 			memset(&s, 0, sizeof(s));
 			memcpy(s.name, "CO_SETS", 8);
 			s.prev = (int8)pageCoop;
-			s.parent = (int8)pageCoop;
+			s.parent = rowName + 1;	// a row, not a page: back on SETTINGS (a row past the page's last left none picked)
 			static const char *srows[] = { "CO_KHOS", "CO_KJOI", "CO_KONL", "CO_KPAS", "CO_SMS", "CO_SMTU", "CO_SUPD", "CO_SCHN", "CO_SCRP",
 				"CO_SREV", "FEDS_TB" };
 			const int sback = ARRAY_SIZE(srows) - 1;
