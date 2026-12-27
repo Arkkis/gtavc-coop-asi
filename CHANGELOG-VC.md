@@ -3,8 +3,9 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
-## Unreleased
+## 0.22.0
 
+- Links with 0.20.0 to 0.21.1. Both players should update: the player tag and the counter labels need it on both games
 - New: over the other player's head a small tag shows their name, armour, health and weapon (over the car while they sit in one). Set your name in the game: menu, CO-OP, PLAYER NAME, type it and press Enter; without one it says PLAYER 1 (host) or PLAYER 2. Each player turns it on or off for themselves: pause menu, CO-OP, PLAYER TAG. It is on by default
 - What a mission does reaches the other player sooner: camera cuts, sounds, texts, fades and map markers went out up to a tenth of a second late
 - The other player and the traffic are shown closer to where they really are
