@@ -67,6 +67,7 @@ WorldProcessHook(void)
 	GameCoopAfter();
 }
 
+void GameNameMenuFrame(void);	// ui.cpp: the CO-OP page's PLAYER NAME row while it is typed into
 static void __cdecl
 GameProcessHook(void)
 {
@@ -82,6 +83,7 @@ GameProcessHook(void)
 		void GameMenuFrameEnd(void);
 		GameMenuFrameEnd();
 	}
+	GameNameMenuFrame();
 	CoreFrame();
 }
 
@@ -112,6 +114,7 @@ FrontendIdleHook(void)
 	{
 		void GameSettingsMenuFrame(void);	// ui.cpp: the SETTINGS page's key capture
 		GameSettingsMenuFrame();
+		GameNameMenuFrame();
 	}
 }
 
