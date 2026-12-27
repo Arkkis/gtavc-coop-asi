@@ -23,11 +23,15 @@ LoadHostMissionText(const CutEv &e)
 	char key[8], now[8];
 	memcpy(key, e.name, 7);
 	key[7] = 0;
+	// events carry names in lower case; the exe looks the table up by its exact name, all upper case, and loads none when it finds none
+	// (a counter then showed its number with no label)
+	for(char *c = key; *c; c++) *c = toupper(*c);
 	TheText.GetNameOfLoadedMissionText(now);
 	// always on
 	if(key[0] && strcmp(key, now) != 0){
 		TheText.LoadMissionText(key);
-		printf("[COOP] mission text %s loaded\n", key);
+		TheText.GetNameOfLoadedMissionText(now);
+		printf("[COOP] mission text %s %s\n", key, now[0] ? "loaded" : "not found in this game's text file");
 	}
 }
 
