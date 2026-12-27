@@ -2458,14 +2458,27 @@ GameBurstTyre(CVehicle *v, int wheel)
 	v->BurstTyre(wheel, true);
 }
 float GameMaxArmour(void) { return CWorld::Players[CWorld::PlayerInFocus].m_nMaxArmour; }
+// a weapon's HUD icon, as CHud::Draw finds it (0x5584E3): the texture named as its model in the model's own dictionary; bare hands: the HUD's fist
+static void *
+WeaponIconTexture(int weapon)
+{
+	int model = CWeaponInfo::GetWeaponInfo((eWeaponType)weapon)->m_nModelId;
+	if(model <= 0) return *(void **)A3(0xA10744, 0xA1074C, 0xA0F74C);	// CHud::Sprites[0]
+	CBaseModelInfo *mi = AsiModelInfo(model);
+	int slot = mi ? AsiAt<int16>(mi, 0x26) : -1;	// CBaseModelInfo::m_txdSlot
+	TxdDef *def = slot >= 0 ? CTxdStore::ms_pTxdPool->GetSlot(slot) : nil;
+	void *dict = def ? AsiAt<void *>(def, 0) : nil;	// TxdDef::texDict: nil while the model is not loaded
+	if(!dict) return nil;
+	return AsiFn<void *(__cdecl *)(void *, const char *)>(A3(0x64E060, 0, 0))(dict, mi->m_name);	// RwTexDictionaryFindNamedTexture
+}
+
 bool
 GameDrawWeaponIcon(int weapon, const CRect &to)
 {
-	if(weapon < 0 || weapon > WEAPONTYPE_CAMERA) return false;
-	void **icon = (void **)A3(0xA10744, 0xA1074C, 0xA0F74C) + weapon;	// CHud::Sprites, a texture each: the first ones are the weapons' by their number
-	if(!*icon) return false;
+	void *texture = weapon >= 0 && weapon <= WEAPONTYPE_CAMERA ? WeaponIconTexture(weapon) : nil;	// a CSprite2d is this one pointer
+	if(!texture) return false;
 	CRGBA white(255, 255, 255, 255);
-	((void (__thiscall *)(void *, const CRect &, const CRGBA &))FN_CSprite2d_Draw_rect_rgba)(icon, to, white);
+	((void (__thiscall *)(void *, const CRect &, const CRGBA &))FN_CSprite2d_Draw_rect_rgba)(&texture, to, white);
 	return true;
 }
 
