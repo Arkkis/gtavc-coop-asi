@@ -1161,6 +1161,11 @@ TextGetHook(void *text, void *, const char *key)
 		AsciiToUnicode(CCoop::TagMenuText(), tag);
 		return tag;
 	}
+	if(key && !strcmp(key, "CO_NAME")){	// and the PLAYER NAME row the name, also while it is typed
+		static wchar name[64];	// style-ok: function-static, the game keeps the returned text
+		AsciiToUnicode(CCoop::NameMenuText(), name);
+		return name;
+	}
 	if(key && !strcmp(key, "CO_FPS")){	// and the FRAME RATE row its rate
 		static wchar fps[24];	// style-ok: function-static, the game keeps the returned text
 		AsciiToUnicode(CCoop::FpsMenuText(), fps);
