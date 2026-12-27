@@ -1300,7 +1300,8 @@ static bool hostWasOnMission;
 static void
 MissionEndOffs(const MiscGame &gm)
 {
-	if(hostWasOnMission && !gm.onMission){
+	bool on = gm.onMission == 1;	// (2: the host's own taxi job)
+	if(hostWasOnMission && !on){
 		// fading out: its last step clears the blur (CMBlur::ClearDrunkBlur), a plain 0 leaves it on
 		if(CPlayerPed *me = FindPlayerPed()) if(me->m_nDrunkenness) me->m_nFadeDrunkenness = 1;
 		CPad::GetPad(0)->SetDrunkInputDelay(0);
@@ -1309,7 +1310,7 @@ MissionEndOffs(const MiscGame &gm)
 		DMAudio.ShutUpPlayerTalking(false);
 		printf("[COOP] the host's mission is over: my drunkenness, overlays, HUD flash and shut-up off\n");
 	}
-	hostWasOnMission = gm.onMission;
+	hostWasOnMission = on;
 }
 
 void

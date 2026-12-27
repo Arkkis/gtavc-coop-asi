@@ -423,19 +423,11 @@ GameTextsSwapped(void)
 // this radar nor marked in the world (out of use for the draw); on the guest a coordinate blip standing in for a car, ped or object the
 // host marked with no copy here keeps its arrow
 static bool blipHid[NUMRADARBLIPS];
-static int32 missionFlagWas;	// the script's on-a-mission flag, out while the host's map is drawn beside the guest's own taxi job
 static int blipHideDepth;	// the 3D markers' call runs inside the HUD's (VC): the inner pair must not forget what the outer hid
 static void
 HideBlips(void)
 {
 	if(blipHideDepth++) return;
-	// the engine shows no contact points on a mission: the guest's taxi job hid the host's
-	missionFlagWas = 0;
-	if(CCoop::IsHostLinked() && CTheScripts::IsPlayerOnAMission() && !CCoop::OnMissionFor(false)){
-		int32 &flag = *(int32 *)&CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag];
-		missionFlagWas = flag;
-		flag = 0;
-	}
 	for(int i = 0; i < NUMRADARBLIPS; i++){
 		sRadarTrace &t = CRadar::ms_RadarTrace[i];
 		blipHid[i] = t.m_bInUse && CCoop::BlipHiddenHere(i);
@@ -446,9 +438,11 @@ static void
 ShowBlips(void)
 {
 	if(--blipHideDepth) return;
-	if(missionFlagWas) *(int32 *)&CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] = missionFlagWas;
 	for(int i = 0; i < NUMRADARBLIPS; i++) if(blipHid[i]) CRadar::ms_RadarTrace[i].m_bInUse = true;
 }
+// a contact's icon and its cylinder: the engine shows neither on a mission (CTheScripts::IsPlayerOnAMission, asked in the radar's
+// DrawCoordBlip and Draw3dMarkers): the guest's own taxi job hid the host's
+static bool __cdecl OnMissionHere(void) { return CCoop::OnMissionFor(false); }
 typedef void (__cdecl *VoidFn)(void);
 static VoidFn hudDraw, draw3dMarkers;
 // CRadar::ShowRadarTraceWithHeight (0x4C32F0, every radar dot): the other player's is drawn as an arrow turned to its heading (CCoop::RadarTrace)
@@ -544,6 +538,11 @@ static void HelpNote(const wchar *msg)
 static void __cdecl
 SetHelpHook(wchar *msg, int quick, int forever)
 {
+	// the hundredth fare's reward (the script notes it in $373 after this text): one count and one reward for both, whoever drove it
+	if(msg && CCoop::IsHostLinked() && CVehicle::bAllTaxisHaveNitro && !*CTheScripts::GetPointerToScriptVariable(373*4)
+		&& (CCoop::GuestTaxiCommand() || CCoop::HostAloneCommand()))
+		CCoop::textFor = 0;
+	else if(CCoop::GuestHelp(msg, quick != 0)) return;
 	HelpNote(msg);
 	setHelp(msg, quick, forever);
 }
@@ -1484,7 +1483,7 @@ static void __fastcall TimerProcessHook(void *e)
 		return;
 	}
 	int32 seconds = *CTheScripts::GetPointerToScriptVariable(off) / 1000;
-	if(seconds < 12 && lastSeconds >= 0 && seconds < lastSeconds) DMAudio.PlayFrontEndSound(0xA7, seconds);	// SOUND_CLOCK_TICK
+	if(lastSeconds < 12 && seconds < lastSeconds && !TheCamera.m_WideScreenOn) DMAudio.PlayFrontEndSound(0xA7, seconds);	// SOUND_CLOCK_TICK
 	lastSeconds = seconds;
 }
 static VoidFn darkelUpdate, clockUpdate;
@@ -2186,6 +2185,8 @@ ScreenSideHooks(void)
 	patch::Begin("radar blips by side");
 	hudDraw = (VoidFn)patch::Hook(FN_CHud_Draw, HudDrawHook, 10);
 	draw3dMarkers = (VoidFn)patch::Call(SITE_MarkersHook_call, MarkersHook);
+	patch::Call(0x4C3F5C, OnMissionHere);	// CTheScripts::IsPlayerOnAMission in CRadar::Draw3dMarkers (0x4C3D80), a contact's cylinder
+	patch::Call(0x4C5697, OnMissionHere);	// the same in CRadar::DrawCoordBlip (0x4C5680), a contact's icon
 	traceOrig = (TraceFn)patch::Hook(FN_unnamed_4C32F0, TraceHook, 5);
 	patch::End();
 }

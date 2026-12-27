@@ -3,6 +3,16 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## Unreleased
+
+- Fixed: a player's fare or drop-off marker could go off the map when the other player ended a taxi job of their own
+- Fixed: the mission icons on the map stayed hidden for a player with no taxi job as long as the other one drove a taxi. They stay now; a mission itself can start once the other's taxi job is over, and the game says so at the contact
+- Fixed: the last seconds of one player's taxi clock ticked on the other player's game too
+- Taxi texts are each player's own: one player's message no longer cuts the other's short or takes its place, and ending a job no longer clears a help text on the other screen
+- Fixed: the cab of the first player on a taxi job could be cleared away like traffic once the other player had started a job
+- The reward for 100 taxi customers in all is announced to both players
+- With REVIVE on, a player with no taxi job of their own is no longer left lying down to wait for help while the other one drives a taxi
+
 ## 0.22.1
 
 - Links with 0.20.0 to 0.22.0. The host needs the update

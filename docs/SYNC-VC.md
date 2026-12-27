@@ -118,7 +118,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - A failure fails both players
 
 ### Side jobs and odd jobs
-- Taxi: one taxi each, each its own job: fares, money, clock and end (one ending leaves the other running)
+- Taxi: one taxi each, each its own job: fares, money, clock and its sound, markers, texts and end (one ending leaves the other running); the mission icons stay for a player with no job
 - Paramedic: patients shared, either ambulance picks up and delivers, one level and timer
 - Fire truck: one target fire; passenger cannon or the partner's own truck
 - Vigilante: one target, either player's kill counts; either player may get out of the police car while the other sits in one (the job goes on with that car)
