@@ -588,13 +588,14 @@ DoorGates(void)
 {
 	uint8 g = 0;
 	if(CoopScriptVar(1084) == 1) g |= DOOR_OPEN;
-	if(CoopScriptVar(313) == 0) g |= DOOR_STRIP;
+	bool onMission = CCoop::OnMissionFor(true);	// $313, not for the host's own taxi job
+	if(!onMission) g |= DOOR_STRIP;
 	if(CoopScriptVar(999) == 1) g |= DOOR_STRIP2;
 	if(CoopScriptVar(996) == 0) g |= DOOR_MALIBU;
 	if(CoopScriptVar(1001) > 1) g |= DOOR_MANSION_FRONT;
 	if(CoopScriptVar(239) == 0) g |= DOOR_MANSION;
 	if(CoopScriptVar(251) == 1) g |= DOOR_BANK;
-	if(CoopScriptVar(313) == 0 || CoopScriptVar(997) == 1 || CoopScriptVar(1000) == 1) g |= DOOR_POLICE;
+	if(!onMission || CoopScriptVar(997) == 1 || CoopScriptVar(1000) == 1) g |= DOOR_POLICE;
 	return g;
 }
 
@@ -1299,7 +1300,8 @@ static bool hostWasOnMission;
 static void
 MissionEndOffs(const MiscGame &gm)
 {
-	if(hostWasOnMission && !gm.onMission){
+	bool on = gm.onMission == 1;	// (2: the host's own taxi job)
+	if(hostWasOnMission && !on){
 		// fading out: its last step clears the blur (CMBlur::ClearDrunkBlur), a plain 0 leaves it on
 		if(CPlayerPed *me = FindPlayerPed()) if(me->m_nDrunkenness) me->m_nFadeDrunkenness = 1;
 		CPad::GetPad(0)->SetDrunkInputDelay(0);
@@ -1308,7 +1310,7 @@ MissionEndOffs(const MiscGame &gm)
 		DMAudio.ShutUpPlayerTalking(false);
 		printf("[COOP] the host's mission is over: my drunkenness, overlays, HUD flash and shut-up off\n");
 	}
-	hostWasOnMission = gm.onMission;
+	hostWasOnMission = on;
 }
 
 void

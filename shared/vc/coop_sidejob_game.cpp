@@ -996,6 +996,18 @@ static const float taxiVanillaCentre[COOP_TAXI_REGIONS][15][3] = {	// the vanill
 	{ 520.7f, 507.5f, 10.1f },
 	{ 433.0f, 68.1f, 10.0f } },
 };
+void
+GameSwapStoredCar(int32 &handle, bool &wasTraffic)
+{
+	int32 &index = *(int32*)ADDR_CTheScripts_StoreVehicleIndex;
+	bool &random = *(bool*)ADDR_CTheScripts_StoreVehicleWasRandom;
+	int32 h = index;
+	bool was = random;
+	index = handle;
+	random = wasTraffic;
+	handle = h;
+	wasTraffic = was;
+}
 const TaxiDest &GameTaxiDest(int region, int k){ return taxiDests[region][k]; }
 bool
 GameTaxiDestOpen(int region, int k)	// Starfish Island's gates: the east one opens with $1157 (after COL_3), the west one with $236 (COK_2 passed)

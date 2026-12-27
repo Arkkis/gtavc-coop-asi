@@ -406,10 +406,17 @@ void GameTextAfter(void)
 {
 	for(int i = 0; i < 8 + 6*4; i++){
 		const void *t = TextSlot(i);
-		if(t && t != textWas[i]) textOwner[t] = i < 8 ? CCoop::TextFor() : CCoop::TextFor((i - 8) / 4);
+		// (the guest's own taxi job's queue is the guest's as a whole: tagged by its text, the host's same line went blank here)
+		if(t && t != textWas[i] && !CCoop::GuestTexts()) textOwner[t] = i < 8 ? CCoop::TextFor() : CCoop::TextFor((i - 8) / 4);
 	}
 	for(int i = 0; i < NUMRADARBLIPS; i++) if(BlipKey(i) && BlipKey(i) != blipWas[i]) CCoop::BlipCreated(i);
 	GameTextBefore();	// tagged: a later call sees only what came after (hooks.cpp calls this around the inner command too)
+}
+
+void
+GameTextsSwapped(void)
+{
+	for(int i = 0; i < 8 + 6*4; i++) textWas[i] = TextSlot(i);
 }
 
 // --- radar blips (CRadar::DrawBlips, Draw3dMarkers): the other driver's side-job blips (its fare, its destination) are neither on
@@ -433,8 +440,11 @@ ShowBlips(void)
 	if(--blipHideDepth) return;
 	for(int i = 0; i < NUMRADARBLIPS; i++) if(blipHid[i]) CRadar::ms_RadarTrace[i].m_bInUse = true;
 }
+// a contact's icon and its cylinder: the engine shows neither on a mission (CTheScripts::IsPlayerOnAMission, asked in the radar's
+// DrawCoordBlip and Draw3dMarkers): the guest's own taxi job hid the host's
+static bool __cdecl OnMissionHere(void) { return CCoop::OnMissionFor(false); }
 typedef void (__cdecl *VoidFn)(void);
-static VoidFn hudDraw, draw3dMarkers;
+static VoidFn hudDraw, draw3dMarkers, pauseMapBlips;
 // CRadar::ShowRadarTraceWithHeight (0x4C32F0, every radar dot): the other player's is drawn as an arrow turned to its heading (CCoop::RadarTrace)
 typedef void (__cdecl *TraceFn)(float, float, uint32, uint8, uint8, uint8, uint8, uint8);
 static TraceFn traceOrig;
@@ -454,6 +464,12 @@ static void __cdecl HudDrawHook(void)	// also the side mission's clock: the gues
 	ShowBlips();
 	processed = was;
 	PillionCrosshair();
+}
+static void __cdecl PauseMapBlipsHook(void)
+{
+	HideBlips();
+	pauseMapBlips();
+	ShowBlips();
 }
 static void __cdecl MarkersHook(void)
 {
@@ -528,6 +544,11 @@ static void HelpNote(const wchar *msg)
 static void __cdecl
 SetHelpHook(wchar *msg, int quick, int forever)
 {
+	// the hundredth fare's reward (the script notes it in $373 after this text): one count and one reward for both, whoever drove it
+	if(msg && CCoop::IsHostLinked() && CVehicle::bAllTaxisHaveNitro && !*CTheScripts::GetPointerToScriptVariable(373*4)
+		&& (CCoop::GuestTaxiCommand() || CCoop::HostAloneCommand()))
+		CCoop::textFor = 0;
+	else if(CCoop::GuestHelp(msg, quick != 0)) return;
 	HelpNote(msg);
 	setHelp(msg, quick, forever);
 }
@@ -1443,16 +1464,32 @@ typedef void (__thiscall *TimerFn)(void *);
 static TimerFn timerProcess;
 static void __fastcall TimerProcessHook(void *e)
 {
+	int32 off = *(int32 *)e;
 	if(!CCoop::IsGuest()){
+		// the guest's taxi clock ticks here unseen, and its last seconds aloud: the exe beeps under 12 s, so it counts down from an hour more
+		int32 *left = off && CCoop::HideTimer() ? CTheScripts::GetPointerToScriptVariable(off) : nil;
+		if(!left || *left >= 13000){
+			timerProcess(e);
+			return;
+		}
+		enum { HOUR_MS = 3600000 };
+		int32 was = *left;
+		*left = was + HOUR_MS;
+		timerProcess(e);
+		*left -= HOUR_MS;
+		if(*left > 0) return;
+		*left = 0;	// run out: the exe ends the clock itself
 		timerProcess(e);
 		return;
 	}
 	// the host's value only (text packet); counting down here too ran ahead and the second flicked back
-	int32 off = *(int32 *)e;
-	if(!off) return;
 	static int32 lastSeconds = -1;
+	if(!off){
+		lastSeconds = -1;
+		return;
+	}
 	int32 seconds = *CTheScripts::GetPointerToScriptVariable(off) / 1000;
-	if(seconds < 12 && lastSeconds >= 0 && seconds < lastSeconds) DMAudio.PlayFrontEndSound(0xA7, seconds);	// SOUND_CLOCK_TICK
+	if(lastSeconds < 12 && seconds < lastSeconds && !TheCamera.m_WideScreenOn) DMAudio.PlayFrontEndSound(0xA7, seconds);	// SOUND_CLOCK_TICK
 	lastSeconds = seconds;
 }
 static VoidFn darkelUpdate, clockUpdate;
@@ -2154,6 +2191,9 @@ ScreenSideHooks(void)
 	patch::Begin("radar blips by side");
 	hudDraw = (VoidFn)patch::Hook(FN_CHud_Draw, HudDrawHook, 10);
 	draw3dMarkers = (VoidFn)patch::Call(SITE_MarkersHook_call, MarkersHook);
+	pauseMapBlips = (VoidFn)patch::Call(0x49B34C, PauseMapBlipsHook);	// call to CRadar::DrawBlips (0x4C4200) for the pause menu's map
+	patch::Call(0x4C3F5C, OnMissionHere);	// CTheScripts::IsPlayerOnAMission in CRadar::Draw3dMarkers (0x4C3D80), a contact's cylinder
+	patch::Call(0x4C5697, OnMissionHere);	// the same in CRadar::DrawCoordBlip (0x4C5680), a contact's icon
 	traceOrig = (TraceFn)patch::Hook(FN_unnamed_4C32F0, TraceHook, 5);
 	patch::End();
 }
