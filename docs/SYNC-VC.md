@@ -97,6 +97,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - Cutscenes, scripted cameras, mission gunships, muzzle flashes, helicopter dust. A scripted camera brings the people, cars and pickups around it to the guest as a cutscene does, however far they are from the players (Four Iron's golfers 330 m off: `tools/missions/spare/vc-tex1-scene.sh`)
 - On-screen texts, help boxes, subtitles, big messages, each shown to the player it belongs to; timer texts. A text that comes or goes is sent that frame (the mission title at a contact's marker lives about 90 ms before the opening cutscene; checked with a throw-away scenario: the title reaches the guest and both HUDs show it over the same second)
 - Radar blips, markers, arrows over targets, checkpoint cylinders and lights
+- Supply & Demand: the guest rides the boat's gun beside the host until the script lets the host go (the enemy gunmen it lets go one by one do not count); the boat of the talk before it stands still for both
 - Mission clocks and up to three counters; timers that assume one player halved (PCJ Playground's is kept whole)
 - Mission companions and followers (follow the nearer player; get into the driver's car; defend the guest, also after a blow of the guest landed on one of them)
 - Mission settings for the player: radar off, forced rain, health

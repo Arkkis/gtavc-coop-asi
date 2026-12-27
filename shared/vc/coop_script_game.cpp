@@ -113,6 +113,25 @@ OffMyStand(void)
 	}
 }
 
+// guest: my copy of the vehicle a scene's actors are attached to (Supply & Demand's talk in the boat) is held still while the scene is
+// loaded, as the script's FREEZE_CAR_POSITION holds the host's: the waves rocked the copy between two lists and the actors shook with it.
+// One that moves on the host is left to its lists.
+static void
+CutsceneRideFrame(void)
+{
+	const float STILL_SPEED = 0.02f;	// m per 20 ms step: the list places a slower vehicle where the host has it
+	if(!guest.game.cutRide) return;
+	CVehicle *v = CPools::GetVehicle(guest.game.cutRide);
+	MirrorVeh *m = v ? FindMirrorVeh(v) : nil;
+	bool hold = m && CCutsceneMgr::HasLoaded() && !Predicting(v) && m->speed.MagnitudeSqr() < STILL_SPEED*STILL_SPEED;
+	if(v && (bool)v->bIsFrozen != hold){
+		v->bIsFrozen = hold;
+		printf("[COOP] the scene's vehicle %d %s\n", m ? m->id : -1, hold ? "held still" : "let go");	// always on
+	}
+	if(hold) m->speed = m->turn = CVector(0.0f, 0.0f, 0.0f);
+	if(!v || !CCutsceneMgr::HasLoaded()) guest.game.cutRide = 0;
+}
+
 // guest: a cutscene object attached to a bone, frame or vehicle; a vehicle not made here yet is waited for
 static void
 AttachCutsceneObject(const CutEv &e)
@@ -148,7 +167,10 @@ AttachCutsceneObject(const CutEv &e)
 		n[8] = 0;
 		CCutsceneMgr::AttachObjectToFrame(o, to, n);
 	}
-	else CCutsceneMgr::AttachObjectToParent(o, to);
+	else{
+		CCutsceneMgr::AttachObjectToParent(o, to);
+		if(!Predicting((CVehicle*)to)) guest.game.cutRide = CPools::GetVehicleRef((CVehicle*)to);
+	}
 	printf("[COOP] cutscene object %d attached (%s) to %d\n",
 		e.id, e.type == CUT_CUTSCENE_BONE ? "bone" : e.type == CUT_CUTSCENE_COMPONENT ? "frame" : "vehicle", e.id2);
 }
@@ -1556,6 +1578,7 @@ GuestCutAttachFrame(void)
 		MirrorVeh *m = o ? FindMirrorVehById(guest.game.cutAttach[k].veh) : nil;
 		if(o && m && m->veh){
 			CCutsceneMgr::AttachObjectToParent(o, m->veh);
+			guest.game.cutRide = CPools::GetVehicleRef(m->veh);
 			printf("[COOP] cutscene object %d attached (vehicle) to %d, once its copy was here\n",
 				guest.game.cutAttach[k].obj, guest.game.cutAttach[k].veh);
 			guest.game.cutAttach[k].until = 0;
@@ -1570,6 +1593,7 @@ void
 GameGuestMiscFrame(void)
 {
 	GuestCutAttachFrame();
+	CutsceneRideFrame();
 	GuestDoorFrame();
 	GuestAreaFrame();
 	GuestStandFrame();

@@ -3,6 +3,12 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## Unreleased
+
+- Both players need this version
+- Fixed, Supply & Demand: the joined player fell off the boat as soon as the first enemy boat came close in the shooting. They now stay on it until the mission takes the host's player off
+- Fixed, Supply & Demand: Tommy and Lance shook on the joined player's screen during their talk in the boat
+
 ## 0.22.1
 
 - Links with 0.20.0 to 0.22.0. The host needs the update
