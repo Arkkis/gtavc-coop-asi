@@ -3,6 +3,13 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## Unreleased
+
+- Both players should update
+- Fixed: a player who had once ridden on the back of a bike died when that bike blew up, wherever they were by then
+- Fixed: taking the other player's bike while standing right beside it left them riding on by themselves on their own screen; they are now put off the bike at once
+- Fixed: holding the key to take the other player's seat threw the thief straight back out if the key was still down when they sat
+
 ## 0.22.1
 
 - Links with 0.20.0 to 0.22.0. The host needs the update

@@ -551,16 +551,18 @@ FireSniperHook(CWeapon *w, void *, CEntity *shooter)
 
 // --- cars
 // a script just warped the player into a car (CCoop::exitKeyHeldAtWarp) while the exit key, which also skips
-// cutscenes, is still down: the key is ignored until let go (else the host gets straight back out). CPlayerInfo::Process's two reads of it
+// cutscenes, is still down, or the held key stole the driver's seat: the key is ignored until let go (else the player gets straight back out). CPlayerInfo::Process's two reads of it
 // (0x4BD730 ExitVehicleJustDown, 0x4BD743 GetExitVehicle)
 static bool ExitKeyFilter(bool down)
 {
 	if(!CCoop::exitKeyHeldAtWarp) return down;
+	static bool said;	// one line a press, not one a frame
 	CPad *p = CPad::GetPad(0);
 	if(!((bool (__thiscall *)(CPad *))FN_CPad_GetExitVehicle)(p) && !((bool (__thiscall *)(CPad *))FN_CPad_ExitVehicleJustDown)(p))
-		CCoop::exitKeyHeldAtWarp = false;
+		CCoop::exitKeyHeldAtWarp = said = false;
 	else if(down){
-		printf("[COOP] exit key still down from before the script's warp into the car: ignored\n");
+		if(!said) printf("[COOP] exit key still down from before the script's warp into the car or the steal: ignored\n");
+		said = true;
 		down = false;
 	}
 	return down;
@@ -1810,6 +1812,13 @@ static void (__fastcall *killPeds)(CVehicle *);
 static void __fastcall KillPedsHook(CVehicle *v)
 {
 	CPed *drv = v->pDriver, *pas[8];
+	// an avatar still named by a seat of a car it does not sit in dies with that car wherever its player is: not aboard, out of the seat
+	for(int i = 0; i < 8; i++){
+		CPed *p = v->pPassengers[i];
+		if(!p || !CCoop::IsProxy(p) || (p->bInVehicle && p->m_pMyVehicle == v)) continue;
+		printf("[COOP] car %d blows up: the avatar in its seat %d does not sit there, spared\n", CPools::GetVehicleRef(v), i + 1);
+		v->pPassengers[i] = nil;
+	}
 	memcpy(pas, v->pPassengers, sizeof(pas));
 	if(drv && CCoop::IsProxy(drv)) v->pDriver = nil;
 	for(int i = 0; i < 8; i++) if(pas[i] && CCoop::IsProxy(pas[i])) v->pPassengers[i] = nil;
