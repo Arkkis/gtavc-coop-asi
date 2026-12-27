@@ -935,7 +935,7 @@ static void
 StationWanted(void)
 {
 	if(!isHost || !CCoop::IsLinked() || !haveRemote || remote.area != AREA_POLICE_STATION || !host.sensor || !host.sensor->m_pWanted) return;
-	if(*(int32*)&CTheScripts::ScriptSpace[313*4] != 0 || strncasecmp(remote.outfit, "player6", sizeof(remote.outfit)) == 0) return;
+	if(CCoop::OnMissionFor(true) || strncasecmp(remote.outfit, "player6", sizeof(remote.outfit)) == 0) return;
 	if(CCutsceneMgr::IsRunning()) return;
 	if(Abs(remote.pedPos[0] - 392.0f) < 5.0f && Abs(remote.pedPos[1] + 478.5f) < 5.0f && Abs(remote.pedPos[2] - 12.4f) < 5.0f) return;
 	// the way from the lobby box to the exit door (SHIT's exit area 399.3 -472.9 to 394.8 -469.3, main.scm 120199) is not past the lobby:

@@ -406,21 +406,36 @@ void GameTextAfter(void)
 {
 	for(int i = 0; i < 8 + 6*4; i++){
 		const void *t = TextSlot(i);
-		if(t && t != textWas[i]) textOwner[t] = i < 8 ? CCoop::TextFor() : CCoop::TextFor((i - 8) / 4);
+		// (the guest's own taxi job's queue is the guest's as a whole: tagged by its text, the host's same line went blank here)
+		if(t && t != textWas[i] && !CCoop::GuestTexts()) textOwner[t] = i < 8 ? CCoop::TextFor() : CCoop::TextFor((i - 8) / 4);
 	}
 	for(int i = 0; i < NUMRADARBLIPS; i++) if(BlipKey(i) && BlipKey(i) != blipWas[i]) CCoop::BlipCreated(i);
 	GameTextBefore();	// tagged: a later call sees only what came after (hooks.cpp calls this around the inner command too)
+}
+
+void
+GameTextsSwapped(void)
+{
+	for(int i = 0; i < 8 + 6*4; i++) textWas[i] = TextSlot(i);
 }
 
 // --- radar blips (CRadar::DrawBlips, Draw3dMarkers): the other driver's side-job blips (its fare, its destination) are neither on
 // this radar nor marked in the world (out of use for the draw); on the guest a coordinate blip standing in for a car, ped or object the
 // host marked with no copy here keeps its arrow
 static bool blipHid[NUMRADARBLIPS];
+static int32 missionFlagWas;	// the script's on-a-mission flag, out while the host's map is drawn beside the guest's own taxi job
 static int blipHideDepth;	// the 3D markers' call runs inside the HUD's (VC): the inner pair must not forget what the outer hid
 static void
 HideBlips(void)
 {
 	if(blipHideDepth++) return;
+	// the engine shows no contact points on a mission: the guest's taxi job hid the host's
+	missionFlagWas = 0;
+	if(CCoop::IsHostLinked() && CTheScripts::IsPlayerOnAMission() && !CCoop::OnMissionFor(false)){
+		int32 &flag = *(int32 *)&CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag];
+		missionFlagWas = flag;
+		flag = 0;
+	}
 	for(int i = 0; i < NUMRADARBLIPS; i++){
 		sRadarTrace &t = CRadar::ms_RadarTrace[i];
 		blipHid[i] = t.m_bInUse && CCoop::BlipHiddenHere(i);
@@ -431,6 +446,7 @@ static void
 ShowBlips(void)
 {
 	if(--blipHideDepth) return;
+	if(missionFlagWas) *(int32 *)&CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] = missionFlagWas;
 	for(int i = 0; i < NUMRADARBLIPS; i++) if(blipHid[i]) CRadar::ms_RadarTrace[i].m_bInUse = true;
 }
 typedef void (__cdecl *VoidFn)(void);
@@ -1443,14 +1459,30 @@ typedef void (__thiscall *TimerFn)(void *);
 static TimerFn timerProcess;
 static void __fastcall TimerProcessHook(void *e)
 {
+	int32 off = *(int32 *)e;
 	if(!CCoop::IsGuest()){
+		// the guest's taxi clock ticks here unseen, and its last seconds aloud: the exe beeps under 12 s, so it counts down from an hour more
+		int32 *left = off && CCoop::HideTimer() ? CTheScripts::GetPointerToScriptVariable(off) : nil;
+		if(!left || *left >= 13000){
+			timerProcess(e);
+			return;
+		}
+		enum { HOUR_MS = 3600000 };
+		int32 was = *left;
+		*left = was + HOUR_MS;
+		timerProcess(e);
+		*left -= HOUR_MS;
+		if(*left > 0) return;
+		*left = 0;	// run out: the exe ends the clock itself
 		timerProcess(e);
 		return;
 	}
 	// the host's value only (text packet); counting down here too ran ahead and the second flicked back
-	int32 off = *(int32 *)e;
-	if(!off) return;
 	static int32 lastSeconds = -1;
+	if(!off){
+		lastSeconds = -1;
+		return;
+	}
 	int32 seconds = *CTheScripts::GetPointerToScriptVariable(off) / 1000;
 	if(seconds < 12 && lastSeconds >= 0 && seconds < lastSeconds) DMAudio.PlayFrontEndSound(0xA7, seconds);	// SOUND_CLOCK_TICK
 	lastSeconds = seconds;
