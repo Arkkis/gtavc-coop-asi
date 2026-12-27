@@ -2482,6 +2482,7 @@ GameDrawWeaponIcon(int weapon, const CRect &to)
 	return true;
 }
 
+void GameFontNoShadow(void) { AsiFn<void (__cdecl *)(int16)>(A3(0x54FF20, 0, 0))(0); }	// CFont::SetDropShadowPosition
 bool
 GameWorldToScreen(const CVector &at, float &x, float &y)
 {
