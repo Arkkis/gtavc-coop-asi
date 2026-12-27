@@ -25,6 +25,8 @@ constexpr uintptr_t FN_CCutsceneMgr_CreateCutsceneObject = 0x406760;
 constexpr uintptr_t FN_RpAnimBlendClumpUpdateAnimations = 0x404690;	// RpAnimBlendClumpUpdateAnimations (renderware export)
 constexpr uintptr_t FN_RpAnimBlendClumpRemoveAllAssociations = 0x4077B0;
 constexpr uintptr_t FN_RpAnimBlendClumpInit = 0x407890;
+constexpr uintptr_t FN_CdStreamThread = 0x408270;
+constexpr uintptr_t FN_CdStreamSync = 0x4083D0;
 constexpr uintptr_t FN_CStreaming_StreamVehiclesAndPeds = 0x408C90;
 constexpr uintptr_t FN_CStreaming_StreamZoneModels = 0x40A050;
 constexpr uintptr_t FN_CStreaming_RequestSpecialModel = 0x40AA60;	// hooked at its entry by SpecialHook
@@ -240,6 +242,7 @@ constexpr uintptr_t ADDR_CPopulation_MaxNumberOfPedsInUseInterior = 0x694DCC;	//
 constexpr uintptr_t ADDR_ForegroundApp = 0x6D59FC;	// the focus flag the main loop tests (read at 0x5FFF82, 0x6004CE, 0x601096)
 constexpr uintptr_t ADDR_aScreens = 0x6D8B70;
 constexpr uintptr_t ADDR_CColStore_LoadCollision_margin = 0x6DBB88;	// data, used at 0x62A380
+constexpr uintptr_t ADDR_gpReadInfo = 0x6F76FC;	// the read channels; nil until the game starts its reader thread
 constexpr uintptr_t ADDR_CStreaming_islandLod1 = 0x6F7720;	// the model CStreaming::RequestBigBuildings requests for level 1
 constexpr uintptr_t ADDR_CStreaming_islandLod2 = 0x6F7724;	// the model CStreaming::RequestBigBuildings requests for level 2
 constexpr uintptr_t ADDR_GeneratePedCreationCoors_cursor = 0x7030D4;	// data, used at 0x4377F0
@@ -304,6 +307,8 @@ constexpr uintptr_t SITE_SkinsHook_call = 0x410723;	// the call SkinsHook replac
 constexpr uintptr_t SITE_AllFramesHook_call_40487C = 0x40487C;	// the call AllFramesHook replaces
 constexpr uintptr_t SITE_AllFramesHook_call_40489E = 0x40489E;	// the call AllFramesHook replaces
 constexpr uintptr_t SITE_CutSkipStub_call = 0x406331;	// the instruction CutSkipStub replaces
+constexpr uintptr_t SITE_ReadDoneStub_call = 0x40839F;	// left = 0; if(waits), in CdStreamThread: the code ReadDoneStub replaces
+constexpr uintptr_t SITE_ReadWaitStub_call = 0x408400;	// waits = 1; sleep, in CdStreamSync: the code ReadWaitStub replaces
 constexpr uintptr_t SITE_FbiNeeded_call = 0x408DF3;	// the call FbiNeeded replaces
 constexpr uintptr_t SITE_keepFbi_pointer = 0x408E8D;	// the operand that points at the global keepFbi replaces
 constexpr uintptr_t SITE_ArmyNeeded_call = 0x408F03;	// the call ArmyNeeded replaces

@@ -3,7 +3,9 @@
 // last frame, PositionPedOutOfCollision has no grid search. The 10 free ped slots are AddPopHook's (hooks.cpp).
 #include "engine.h"
 #include "coop.h"
+#include "../core/src/game.h"	// Log
 #include "../core/src/patch.h"
+#include "../core/src/readwait.h"
 
 // 1. CPed::DeleteRwObject (0x50D8D0, slot 6 of every ped vtable) is `call CEntity::DeleteRwObject; ret`: the clump goes and with it the seat anim
 // m_pVehicleAnim (+0x1F8) that the ped keeps pointing at (a seated player re-dressed by a mission start, the avatar's undress, a replayed
@@ -215,6 +217,29 @@ static float __cdecl
 WeaveDistance(float sqr)
 {
 	return sqr > 1.0f ? sqrtf(sqr) : 1.0f;
+}
+
+// 6. The game's wait for a file read (CdStreamSync 0x4083D0) and the end of a read in the reader thread (CdStreamThread 0x408270) can
+// miss each other, and the game then stands still for good while loading (core/src/readwait.h). In before the game makes the reader
+// thread: DllMain runs ahead of the exe's own start, and with a reader already there the code could be running while it changes, so the
+// fix stays out then.
+void
+GameReadWaitHooks(void)
+{
+	if(*(void **)ADDR_gpReadInfo){
+		Log("[COOP] patch: fix: lost wake-up of a file read OFF: the game's reader thread already runs");
+		return;
+	}
+	ReadWaitInit();
+	patch::Begin("fix: lost wake-up of a file read");
+	// the code round the two sites that they rely on: another mod's own cure of the same fault turns this one off
+	patch::Untouched(FN_CdStreamSync, SITE_ReadWaitStub_call - FN_CdStreamSync);
+	patch::Untouched(SITE_ReadWaitStub_call + 16, 10);	// busy = 0; return status
+	patch::Untouched(FN_CdStreamThread, SITE_ReadDoneStub_call - FN_CdStreamThread);
+	patch::Untouched(SITE_ReadDoneStub_call + 11, 20);	// je; ReleaseSemaphore; busy = 0
+	patch::CallAt(SITE_ReadWaitStub_call, ReadWaitStub, "\xC6\x43\x0D\x01\x8B\x43\x14\x6A\xFF\x50\xFF\x15\xEC\x23\x6F\x00", 16);
+	patch::CallAt(SITE_ReadDoneStub_call, ReadDoneStub, "\xC7\x43\x04\x00\x00\x00\x00\x80\x7B\x0D\x00", 11);
+	patch::End();
 }
 
 void
