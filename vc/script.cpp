@@ -746,6 +746,9 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		if(p && GameCellAnswering(s, p, P[1] != 0)) skip = true;
 		break;
 	}
+	case OP_LOAD_MISSION_TEXT:	// the second taxi job's: the table is the one loaded, and the first job's texts on screen are in its buffer
+		skip = CCoop::sideMission && CCoop::sideMission2;
+		break;
 	case OP_START_KILL_FRENZY:
 		CCoop::FrenzyKey(name);
 		break;
@@ -1020,6 +1023,8 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		CCoop::CutsceneObjectAttached(CPools::GetObject(P[0]));
 		break;
 	case OP_LOAD_MISSION_TEXT:
+		if(skip) break;
+		CCoop::MissionTextLoaded();
 		CCoop::CutEvent(CUT_LOAD_MISSION_TEXT, 0, 0, 0, nil, name);
 		break;
 	case OP_ENSURE_PLAYER_HAS_DRIVE_BY_WEAPON:
