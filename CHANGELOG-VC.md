@@ -21,6 +21,7 @@ Changes not yet in a release wait under Unreleased.
 - The blades of a helicopter flown by a pedestrian or a mission turn on the friend's screen again: they stood still since 0.18.0
 - The friend's shots at a mission's targets and objects count in the host's game again: they did nothing since 0.18.0
 - Fixed a crash on the friend's screen: a modded four-door car only the host has is shown as a two-door one there, and a rear door left swinging had nothing to draw
+- Fixed: FRAME RATE at 60 ran at 30 beside a 2026 version of ThirteenAG's widescreen fix, linked or not
 - Fixed a rare freeze while loading: a fault of the original game that could stop it for good on the loading screen
 
 ## 0.21.1
