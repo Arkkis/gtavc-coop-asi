@@ -2458,17 +2458,15 @@ GameBurstTyre(CVehicle *v, int wheel)
 	v->BurstTyre(wheel, true);
 }
 float GameMaxArmour(void) { return CWorld::Players[CWorld::PlayerInFocus].m_nMaxArmour; }
-// the weapons a player holds, by the exe's weapon number
-const char *
-GameWeaponName(int weapon)
+bool
+GameDrawWeaponIcon(int weapon, const CRect &to)
 {
-	static const char *const names[] = {	// style-ok: function-static, a constant table
-		"", "BRASS KNUCKLES", "SCREWDRIVER", "GOLF CLUB", "NIGHTSTICK", "KNIFE", "BASEBALL BAT", "HAMMER", "CLEAVER", "MACHETE",
-		"KATANA", "CHAINSAW", "GRENADES", "REMOTE GRENADES", "TEAR GAS", "MOLOTOVS", "ROCKET", "PISTOL", "PYTHON", "SHOTGUN",
-		"SPAS SHOTGUN", "STUBBY SHOTGUN", "TEC-9", "UZI", "INGRAM", "MP5", "M4", "RUGER", "SNIPER RIFLE", "LASER SNIPER",
-		"ROCKET LAUNCHER", "FLAMETHROWER", "M60", "MINIGUN", "DETONATOR", "", "CAMERA",
-	};
-	return weapon >= 0 && weapon < (int)ARRAY_SIZE(names) ? names[weapon] : "";
+	if(weapon < 0 || weapon > WEAPONTYPE_CAMERA) return false;
+	void **icon = (void **)A3(0xA10744, 0xA1074C, 0xA0F74C) + weapon;	// CHud::Sprites, a texture each: the first ones are the weapons' by their number
+	if(!*icon) return false;
+	CRGBA white(255, 255, 255, 255);
+	((void (__thiscall *)(void *, const CRect &, const CRGBA &))FN_CSprite2d_Draw_rect_rgba)(icon, to, white);
+	return true;
 }
 
 bool

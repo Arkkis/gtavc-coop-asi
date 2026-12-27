@@ -130,7 +130,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - Property prices, money waiting at owned businesses (one amount, whoever collects it); the guest buys a property at its own pickup (`buy_lnkvbuy_guest`)
 
 ## Not verified: no scenario on the plugin
-- The tag over the other player: health, armour, weapon and ammo (each player's own PLAYER TAG switch, on by default); the numbers go in the vitals block (core `docs/WIRE.md`). Built, not yet seen in a running game
+- The tag over the other player: name, armour, health and the weapon's icon (each player's own PLAYER TAG switch, on by default); the numbers go in the vitals block, the name in the name block (core `docs/WIRE.md`). Built, not yet seen in a running game
 - The other player shown beside the player in a story cutscene: made and planned by each game alike, nothing sent; in the chosen skin, after a restart while linked too (watched as pictures: `core/tools/cutfollow-review.sh`)
 - Bus fares
 - Map changes, gates and doors

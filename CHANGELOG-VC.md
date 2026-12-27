@@ -5,7 +5,7 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
-- New: over the other player's head a small tag shows their health, armour, weapon and ammo (over the car while they sit in one). Each player turns it on or off for themselves: pause menu, CO-OP, PLAYER TAG. It is on by default
+- New: over the other player's head a small tag shows their name, armour, health and weapon (over the car while they sit in one). Set your name with `name=` under `[coop]` in the plugin's .ini; without one it says PLAYER 1 (host) or PLAYER 2. Each player turns it on or off for themselves: pause menu, CO-OP, PLAYER TAG. It is on by default
 - What a mission does reaches the other player sooner: camera cuts, sounds, texts, fades and map markers went out up to a tenth of a second late
 - The other player and the traffic are shown closer to where they really are
 - The ping shown no longer includes a frame of waiting: it read about 30 ms too high at 30 fps
