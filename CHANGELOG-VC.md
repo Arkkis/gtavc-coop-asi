@@ -3,6 +3,11 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## 0.22.1
+
+- Links with 0.20.0 to 0.22.0. The host needs the update
+- Fixed: a taxi customer could ask for a place no car can reach. The three Leaf Links destinations are now on the roads around the golf course, and the two inside Starfish Island come up only once the story has opened the island
+
 ## 0.22.0
 
 - Links with 0.20.0 to 0.21.1. Both players should update: the player tag and the counter labels need it on both games

@@ -922,7 +922,8 @@ GameSideCommand(CRunningScript *s, const CommandStart &at, int32 cmd, int8 *r)
 // the extra taxi destinations, 20 for each of the TAXI script's two lists (TaxiDestination in coop_standin.cpp): the script draws 1-15
 // into $372 and takes the mainland list (MFARE1-2, WFARE3-15) while the player is in DTOWN, A_PORT, JUNKY, DOCKS, HAVANA or HAITI, else the
 // beach list (FARE1-15); the drop-off is a point $6725-$6727 the taxi stops within 4 m of (LOCATE_STOPPED_PLAYER_IN_CAR_3D 4 4 4), the
-// kerb lane beside each place, its z 1 m over the ground. Boxes here are that point +-4 m
+// kerb lane beside each place, its z 1 m over the ground. Boxes here are that point +-4 m. No car gets into Leaf Links (the way in is the
+// metal detector), so its three are on the roads round it
 static const TaxiDest taxiDests[COOP_TAXI_REGIONS][COOP_TAXI_EXTRAS] = {
 	{	// the mainland
 		{ -937.3f, -284.9f, 9.5f, 14.5f, 4.0f, 4.0f, "El Banco Corrupto Grande", "in Little Havana" },
@@ -957,11 +958,11 @@ static const TaxiDest taxiDests[COOP_TAXI_REGIONS][COOP_TAXI_EXTRAS] = {
 		{ 172.9f, -586.9f, 13.2f, 18.2f, 4.0f, 4.0f, "The Hotel", "in Washington Beach" },
 		{ 321.8f, -329.8f, 10.8f, 15.8f, 4.0f, 4.0f, "The Depot", "in Vice Point" },
 		{ 325.3f, 417.2f, 10.1f, 15.1f, 4.0f, 4.0f, "Pay 'n' Spray", "in Vice Point" },
-		{ 141.6f, 308.8f, 17.1f, 22.1f, 4.0f, 4.0f, "The Tennis Courts", "at Leaf Links" },
+		{ 159.0f, 245.0f, 18.1f, 23.1f, 4.0f, 4.0f, "The Tennis Courts", "at Leaf Links" },
 		{ 217.5f, 1235.1f, 16.2f, 21.2f, 4.0f, 4.0f, "The Beach Hotel", "in Vice Point" },
 		{ 516.0f, 1267.6f, 15.7f, 20.7f, 4.0f, 4.0f, "The North Hotel", "in Vice Point" },
-		{ 90.9f, 277.2f, 20.7f, 25.7f, 4.0f, 4.0f, "The Country Club", "at Leaf Links" },
-		{ 122.0f, 535.9f, 14.4f, 19.4f, 4.0f, 4.0f, "The Golf Course", "at Leaf Links" },
+		{ 55.8f, 198.6f, 18.1f, 23.1f, 4.0f, 4.0f, "The Country Club", "at Leaf Links" },
+		{ 264.6f, 350.0f, 10.1f, 15.1f, 4.0f, 4.0f, "The Golf Course", "at Leaf Links" },
 		{ 11.4f, 912.5f, 9.7f, 14.7f, 4.0f, 4.0f, "The Film Studios", "on Prawn Island" },
 		{ 28.6f, 1100.3f, 15.0f, 20.0f, 4.0f, 4.0f, "The Mansion", "on Prawn Island" },
 		{ -388.9f, -484.0f, 10.0f, 15.0f, 4.0f, 4.0f, "The Estate Gates", "on Starfish Island" },
@@ -996,6 +997,12 @@ static const float taxiVanillaCentre[COOP_TAXI_REGIONS][15][3] = {	// the vanill
 	{ 433.0f, 68.1f, 10.0f } },
 };
 const TaxiDest &GameTaxiDest(int region, int k){ return taxiDests[region][k]; }
+bool
+GameTaxiDestOpen(int region, int k)	// Starfish Island's gates: the east one opens with $1157 (after COL_3), the west one with $236 (COK_2 passed)
+{
+	if(region != 1 || (k != 17 && k != 18)) return true;	// The Estate Gates, The Villas; The East Gate is outside its gate
+	return *(int32*)CTheScripts::GetPointerToScriptVariable(1157*4) || *(int32*)CTheScripts::GetPointerToScriptVariable(236*4);
+}
 int
 GameTaxiRegion(int lo, int hi)	// the script's own zone test, on its player ($2 = player 0: the job's owner while a side mission runs)
 {
