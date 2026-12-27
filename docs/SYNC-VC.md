@@ -16,6 +16,8 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - A linked guest writes no game save and loads no saved game, whoever asks (its menu, a save point, another mod calling the game's save or setting the menu's load flags): refused with a word on screen; its co-op profile still saves when the host saves; after the link both work again (`vc_guest_no_save`, `guest_kill_save`)
 
 ### Players
+- The tag over the other player: name, armour, health and the weapon's icon, drawn on foot and over a car, hidden behind a building; the PLAYER TAG switch of each player (on by default) hides it and holds after a restart. The numbers go in the vitals block, the name in the name block (core `docs/WIRE.md`) (pair runs looked at, 2026-12-27)
+- PLAYER NAME on the CO-OP page, in the main and pause menus: typed into the row, Enter saves it, Esc keeps the old one; the other game's tag shows it within a second, also after a restart; an empty one is PLAYER 1 or PLAYER 2; a cheat typed as a name (ASPIRINE) does nothing (pair runs looked at, 2026-12-27)
 - The other player on the radar: an arrow turned the way it faces
 - A mission hiding the player for a cutscene: shown again for both when the scene shows it
 - Cutscenes: only the host skips them; the scene's Tommy wears the clothes of the player he stands for, on both screens
@@ -130,7 +132,6 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - Property prices, money waiting at owned businesses (one amount, whoever collects it); the guest buys a property at its own pickup (`buy_lnkvbuy_guest`)
 
 ## Not verified: no scenario on the plugin
-- The tag over the other player: name, armour, health and the weapon's icon (each player's own PLAYER TAG switch, on by default); the numbers go in the vitals block, the name in the name block (core `docs/WIRE.md`). Built, not yet seen in a running game
 - The other player shown beside the player in a story cutscene: made and planned by each game alike, nothing sent; in the chosen skin, after a restart while linked too (watched as pictures: `core/tools/cutfollow-review.sh`)
 - Bus fares
 - Map changes, gates and doors
