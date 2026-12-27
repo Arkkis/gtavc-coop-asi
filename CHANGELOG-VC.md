@@ -13,6 +13,8 @@ Changes not yet in a release wait under Unreleased.
 - Fixed: the cab of the first player on a taxi job could be cleared away like traffic once the other player had started a job
 - The reward for 100 taxi customers in all is announced to both players
 - With REVIVE on, a player with no taxi job of their own is no longer left lying down to wait for help while the other one drives a taxi
+- Fixed: a traffic bike could ride on through the streets with nobody on it, on both screens, after the joined player ran into it and its rider fell off. It now stays where it stopped. The host needs the update for this
+- Fixed: the rider of a bike in the distance could be invisible to the joined player. The joined player needs the update for this
 
 ## 0.22.1
 
