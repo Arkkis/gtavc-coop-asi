@@ -73,6 +73,9 @@ struct CoopHostGame {
 	float raceHostGap;	// the guest's 2D distance to the host's next checkpoint (a tie on progress goes to the nearer)
 	uint32 raceSentAt;	// when event 89 last went (resent every second)
 	bool fareTurn;	// SideFareCentre: the last fare search was centred on the partner's car (the next is the owner's)
+	// GameHostRides: the vehicle the script attached the host to with the guest beside it (a vehicle handle, 0 none), the guest's place on it
+	int32 rideVeh;
+	CVector rideGuestOff;
 };
 struct CoopGuestGame {
 	// ATTACH_CUTSCENE_OBJECT_TO_VEHICLE waiting for my copy of the vehicle (the event comes before the list that makes it; until 0 = free)
@@ -82,7 +85,10 @@ struct CoopGuestGame {
 	uint32 assetTookAt;
 	int8 cellSlot;	// 1 + the mission audio slot of the host's cellphone call: its voice follows the host's avatar (0 none)
 	int32 hooker;	// this game's handle of the prostitute it took over for its player's car (GameGuestSolicit), 0 none
-	// GuestRideFrame: the host's script attached the host to a vehicle (event 114), mine goes on its other side once my copy of it is here
+	// GuestRideFrame: the host's script attached the host to a vehicle (event 114), mine goes on it too once my copy of it is here: beside the
+	// host (rideBeside, the host's own place in rideHostOff) or on the other side (CoopRideBeside)
+	bool rideBeside;
+	CVector rideHostOff;
 	bool rideWant; int16 rideWeapon, rideType; int32 rideVeh; float rideRot; uint32 rideSince, rideWarpAt, rideLandAt; CVector rideOff;
 	// GuestStandFrame: the host's script put the host on a stand (event 86: the range's), mine goes beside it
 	bool standWant; int16 standWeapon, standType; int32 standRot; int32 standModel; uint32 standSince; CVector standAt, standOff;
@@ -572,6 +578,11 @@ void GameGearGuard(class CVehicle *v);	// sync.cpp: a car's or bike's current ge
 bool GameGuestSolicit(class CPed *p);
 // VC, host: GET_WHEELIE_STATS found nothing of the host's: the guest's last stunt results, once (EV_GAME 1)
 void GameGuestStunt(int32 *params);
+// VC, ATTACH_CHAR_TO_CAR of the host's player: the guest rides beside it, not on the other side: the host's gun covers one side of the vehicle
+// only (attach type 1 left, 3 right, a turn limit under a half turn), so a mission flown for it keeps every target on that side
+inline bool CoopRideBeside(int type, float limitDeg) { return (type == 1 || type == 3) && limitDeg < 180.0f; }
+#define COOP_RIDE_BESIDE_M 1.2f	// how far behind the host: the next door of the helicopter
+void GameHostRides(class CVehicle *v, const CVector &off, int type, float limitDeg);	// host: the script attached the host's player to v
 // VC, host: the guest holds a gun on this ped (IS_PLAYER_TARGETTING_CHAR: a store's clerk held up)
 bool GameGuestTargets(class CPed *ped);
 // VC: the local player collected an asset's revenue (the pickup stays): the other game empties its copy

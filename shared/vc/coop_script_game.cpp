@@ -79,7 +79,7 @@ StandBesideHost(const CutEv &e)
 		e.id, e.x, e.y, e.z, CoopLogWeapon(e.a));
 }
 
-// guest: the host's player was attached to a vehicle: mine rides its other side (GuestRideFrame places it)
+// guest: the host's player was attached to a vehicle: mine rides it too, beside the host or on its other side (GuestRideFrame places it)
 static void
 RideBesideHost(const CutEv &e)
 {
@@ -88,12 +88,19 @@ RideBesideHost(const CutEv &e)
 	guest.game.rideSince = NowMs();
 	guest.game.rideWeapon = e.a;
 	guest.game.rideVeh = e.id;
-	guest.game.rideType = e.col == 1 ? 3 : e.col == 3 ? 1 : e.col;	// the attach type faces 0 front 1 left 2 back 3 right: the other side faces out too
 	guest.game.rideRot = e.tx;
-	guest.game.rideOff = CVector(-e.x, e.y, e.z);	// the other side of the vehicle
+	guest.game.rideHostOff = CVector(e.x, e.y, e.z);
+	guest.game.rideBeside = CoopRideBeside(e.col, e.tx);
+	if(guest.game.rideBeside){
+		guest.game.rideType = e.col;
+		guest.game.rideOff = CVector(e.x, e.y - COOP_RIDE_BESIDE_M, e.z);
+	}else{	// the other side of the vehicle, facing out too (the attach type faces 0 front 1 left 2 back 3 right)
+		guest.game.rideType = e.col == 1 ? 3 : e.col == 3 ? 1 : e.col;
+		guest.game.rideOff = CVector(-e.x, e.y, e.z);
+	}
 	// always on
-	printf("[COOP] the host's script attached the host to vehicle %d (offset %.1f %.1f %.1f, facing %.0f, weapon %d): mine goes on its other side\n",
-		e.id, e.x, e.y, e.z, e.tx, CoopLogWeapon(e.a));
+	printf("[COOP] the host's script attached the host to vehicle %d (offset %.1f %.1f %.1f, facing %.0f, weapon %d): mine goes %s\n",
+		e.id, e.x, e.y, e.z, e.tx, CoopLogWeapon(e.a), guest.game.rideBeside ? "beside it" : "on its other side");
 }
 
 // guest: the host's player came off its stand or vehicle: mine too
@@ -319,7 +326,7 @@ GameRcEvent(const CutEv &e)
 		case CUT_ATTACH_CHAR_TO_OBJECT:
 			StandBesideHost(e);
 			break;
-		// ATTACH_CHAR_TO_CAR of the host's player (Phnom Penh '86: the door gun of Lance's helicopter): mine rides the other side
+		// ATTACH_CHAR_TO_CAR of the host's player (Phnom Penh '86: the door gun of Lance's helicopter): mine rides it too
 		// (GuestRideFrame)
 		case CUT_ATTACH_CHAR_TO_CAR:
 			RideBesideHost(e);
@@ -1349,7 +1356,8 @@ GameApplyMiscGame(const MiscGame &gm)
 }
 
 // A vehicle the host's script attached the host's player to (ATTACH_CHAR_TO_CAR: Phnom Penh '86, the helicopter's door gun): the guest is
-// attached to its copy of the vehicle on the other side, facing out of it, with the same gun. Its shots are its own (hit events).
+// attached to its copy of the vehicle with the same gun, beside the host or on the other side facing out (CoopRideBeside: the helicopter flies
+// round the island with its left side to it, all the mission's gunmen are on that side). Its shots are its own (hit events).
 static void
 GuestRideFrame(void)
 {
@@ -1403,8 +1411,9 @@ GuestRideFrame(void)
 	me->AttachPedToEntity(m->veh, guest.game.rideOff, guest.game.rideType, DEGTORAD(guest.game.rideRot), w);
 	guest.game.rideWant = false;
 	// always on
-	printf("[COOP] attached to my copy of vehicle %d on its other side at %.1f %.1f %.1f, weapon %d\n",
-		guest.game.rideVeh, FindPlayerCoors().x, FindPlayerCoors().y, FindPlayerCoors().z, CoopLogWeapon(w));
+	printf("[COOP] attached to my copy of vehicle %d %s at %.1f %.1f %.1f, weapon %d\n",
+		guest.game.rideVeh, guest.game.rideBeside ? "beside the host" : "on its other side",
+		FindPlayerCoors().x, FindPlayerCoors().y, FindPlayerCoors().z, CoopLogWeapon(w));
 }
 
 // The Shootist's range: the host's script stands the host's player on a stand (ATTACH_CHAR_TO_OBJECT: sniper mode, the gun, a turn limit) and

@@ -100,7 +100,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - Mission clocks and up to three counters; timers that assume one player halved (PCJ Playground's is kept whole)
 - Mission companions and followers (follow the nearer player; get into the driver's car; defend the guest, also after a blow of the guest landed on one of them)
 - Mission settings for the player: radar off, forced rain, health
-- Phnom Penh '86: the guest rides Lance's helicopter
+- Phnom Penh '86: the guest rides Lance's helicopter, at the rear door on the host's side (every gunman is on that side)
 - Cellphone: either player answers; every voice line of the call plays on the guest (a play arriving before its stream loaded is asked again: scn `cell_guest`)
 - Photos taken with the camera count (Martha's Mug Shot)
 - The guest's kills kept in a save

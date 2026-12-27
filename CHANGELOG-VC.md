@@ -3,6 +3,10 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## Unreleased
+
+- Phnom Penh '86: both players now shoot from the same side of the helicopter, the joined player from the door behind the host's. From the other side there was nobody to shoot: the helicopter keeps its left side to the island for the whole flight. Both players need this version
+
 ## 0.22.1
 
 - Links with 0.20.0 to 0.22.0. The host needs the update
