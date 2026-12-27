@@ -104,7 +104,7 @@ GameMenuCoopStart(int mode)
 
 // ---- the CO-OP page of the menu. The main menu and the pause menu get a
 // CO-OP row before Quit, leading to the exe's unused save page 22: HOST, HOST ONLINE, JOIN, DISCONNECT, REPORT BUG, PLAYER, CO-OP: ON/OFF,
-// FRAME RATE, BACK.
+// FRAME RATE, PLAYER TAG, SETTINGS, BACK.
 // The rows lead back to the page itself, and CMenuManager::SwitchToNewScreen (0x4983EF, every row's page change) takes them there:
 // from the main menu a co-op new game (CCoop::MenuStart 1, 2, 3), from the pause menu the running game's F9, F11, F10 (CCoop::MenuKey)
 // and the menu closes. The page's way back is the row it was opened from (main or pause menu). A menu table another mod changed is left alone (logged).
@@ -243,6 +243,10 @@ SwitchScreenHook(void *menu, int, int8 to)
 		CCoop::FpsMenuNext();
 		return;
 	}
+	if(to == pageCoop && screen == pageCoop && option == 8){	// PLAYER TAG: on <-> off, the menu stays open (the row's text follows)
+		CCoop::TagMenuNext();
+		return;
+	}
 	if(to == pageSets && screen == pageSets){	// SETTINGS: the key rows arm their capture, the value rows cycle (below)
 		GameSettingsMenuNext(option);
 		return;
@@ -317,7 +321,7 @@ GameMenuPageHooks(void)
 		strcpy(c.name, "CO_MENU");
 		c.prev = pageNone;
 		c.parent = 2;
-		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "CO_SKIN", "CO_ONOF", "CO_FPS", "CO_SETS", "FEDS_TB" };
+		const char *rows[] = { "CO_HOST", "CO_ONLN", "CO_JOIN", "CO_DISC", "CO_BUG", "CO_SKIN", "CO_ONOF", "CO_FPS", "CO_TAG", "CO_SETS", "FEDS_TB" };
 		const int back = ARRAY_SIZE(rows) - 1;
 		for(int i = 0; i < (int)ARRAY_SIZE(rows); i++){
 			c.row[i].action = i < back ? actChange : actBack;

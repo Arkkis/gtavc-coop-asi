@@ -2458,6 +2458,31 @@ GameBurstTyre(CVehicle *v, int wheel)
 	v->BurstTyre(wheel, true);
 }
 float GameMaxArmour(void) { return CWorld::Players[CWorld::PlayerInFocus].m_nMaxArmour; }
+// the weapons a player holds, by the exe's weapon number
+const char *
+GameWeaponName(int weapon)
+{
+	static const char *const names[] = {	// style-ok: function-static, a constant table
+		"", "BRASS KNUCKLES", "SCREWDRIVER", "GOLF CLUB", "NIGHTSTICK", "KNIFE", "BASEBALL BAT", "HAMMER", "CLEAVER", "MACHETE",
+		"KATANA", "CHAINSAW", "GRENADES", "REMOTE GRENADES", "TEAR GAS", "MOLOTOVS", "ROCKET", "PISTOL", "PYTHON", "SHOTGUN",
+		"SPAS SHOTGUN", "STUBBY SHOTGUN", "TEC-9", "UZI", "INGRAM", "MP5", "M4", "RUGER", "SNIPER RIFLE", "LASER SNIPER",
+		"ROCKET LAUNCHER", "FLAMETHROWER", "M60", "MINIGUN", "DETONATOR", "", "CAMERA",
+	};
+	return weapon >= 0 && weapon < (int)ARRAY_SIZE(names) ? names[weapon] : "";
+}
+
+bool
+GameWorldToScreen(const CVector &at, float &x, float &y)
+{
+	RwV3d in = { at.x, at.y, at.z }, out;
+	float w, h;
+	// CSprite::CalcScreenCoors; false: no test against the far plane
+	if(!AsiFn<bool (__cdecl *)(const RwV3d &, RwV3d *, float *, float *, bool)>(A3(0x5778B0, 0, 0))(in, &out, &w, &h, false) || out.z <= 0.0f)
+		return false;
+	x = out.x;
+	y = out.y;
+	return true;
+}
 
 void
 GameFixBike(CVehicle *v)
