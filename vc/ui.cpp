@@ -363,7 +363,7 @@ GameMenuPageHooks(void)
 			memset(&s, 0, sizeof(s));
 			memcpy(s.name, "CO_SETS", 8);
 			s.prev = (int8)pageCoop;
-			s.parent = (int8)pageCoop;
+			s.parent = rowName + 1;	// a row, not a page: back on SETTINGS (a row past the page's last left none picked)
 			static const char *srows[] = { "CO_KHOS", "CO_KJOI", "CO_KONL", "CO_KPAS", "CO_SMS", "CO_SMTU", "CO_SUPD", "CO_SCHN", "CO_SCRP",
 				"CO_SREV", "FEDS_TB" };
 			const int sback = ARRAY_SIZE(srows) - 1;
