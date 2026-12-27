@@ -444,7 +444,7 @@ ShowBlips(void)
 // DrawCoordBlip and Draw3dMarkers): the guest's own taxi job hid the host's
 static bool __cdecl OnMissionHere(void) { return CCoop::OnMissionFor(false); }
 typedef void (__cdecl *VoidFn)(void);
-static VoidFn hudDraw, draw3dMarkers;
+static VoidFn hudDraw, draw3dMarkers, pauseMapBlips;
 // CRadar::ShowRadarTraceWithHeight (0x4C32F0, every radar dot): the other player's is drawn as an arrow turned to its heading (CCoop::RadarTrace)
 typedef void (__cdecl *TraceFn)(float, float, uint32, uint8, uint8, uint8, uint8, uint8);
 static TraceFn traceOrig;
@@ -464,6 +464,12 @@ static void __cdecl HudDrawHook(void)	// also the side mission's clock: the gues
 	ShowBlips();
 	processed = was;
 	PillionCrosshair();
+}
+static void __cdecl PauseMapBlipsHook(void)
+{
+	HideBlips();
+	pauseMapBlips();
+	ShowBlips();
 }
 static void __cdecl MarkersHook(void)
 {
@@ -2185,6 +2191,7 @@ ScreenSideHooks(void)
 	patch::Begin("radar blips by side");
 	hudDraw = (VoidFn)patch::Hook(FN_CHud_Draw, HudDrawHook, 10);
 	draw3dMarkers = (VoidFn)patch::Call(SITE_MarkersHook_call, MarkersHook);
+	pauseMapBlips = (VoidFn)patch::Call(0x49B34C, PauseMapBlipsHook);	// call to CRadar::DrawBlips (0x4C4200) for the pause menu's map
 	patch::Call(0x4C3F5C, OnMissionHere);	// CTheScripts::IsPlayerOnAMission in CRadar::Draw3dMarkers (0x4C3D80), a contact's cylinder
 	patch::Call(0x4C5697, OnMissionHere);	// the same in CRadar::DrawCoordBlip (0x4C5680), a contact's icon
 	traceOrig = (TraceFn)patch::Hook(FN_unnamed_4C32F0, TraceHook, 5);
