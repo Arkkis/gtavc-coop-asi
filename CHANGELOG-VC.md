@@ -3,6 +3,11 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## Unreleased
+
+- Fixed: a traffic bike could ride on through the streets with nobody on it, on both screens, after the joined player ran into it and its rider fell off. It now stays where it stopped. The host needs the update for this
+- Fixed: the rider of a bike in the distance could be invisible to the joined player. The joined player needs the update for this
+
 ## 0.22.1
 
 - Links with 0.20.0 to 0.22.0. The host needs the update
