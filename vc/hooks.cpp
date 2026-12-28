@@ -1072,6 +1072,15 @@ static void __cdecl HeliRound(CVector *a, CVector *b, int dmg)
 
 static VehFn driveBy[3];	// the calls in CAutomobile, CBike and CBoat::ProcessControl
 void GameSeatDriveByPose(CPed *p);	// coop_game.cpp
+// The exe's drive-by starts every shot at the car model's front seat (the bullet, what it hits, the flash and the smoke). A shooter on the
+// back seat (seat 1 up): the model's front seat is the back one for the length of the call.
+static void SwapSeatPos(CVehicle *v)
+{
+	CVector *at = ((CVehicleModelInfo *)CModelInfo::GetModelInfo(v->GetModelIndex()))->m_positions;
+	CVector front = at[CAR_POS_FRONTSEAT];
+	at[CAR_POS_FRONTSEAT] = at[CAR_POS_BACKSEAT];
+	at[CAR_POS_BACKSEAT] = front;
+}
 static void DriveBy(VehFn fn, CVehicle *v)
 {
 	CCoop::UnswapPlayer();
@@ -1095,7 +1104,9 @@ static void DriveBy(VehFn fn, CVehicle *v)
 		// a car passenger's car is not its to drive, so the car's step blanked pad 0 (AutoControlHook): the call gets the real pad back,
 		// else the fire button never reads down
 		if(seat >= 0) SwapKeptPad();
+		if(seat >= 1) SwapSeatPos(v);
 		fn(v);
+		if(seat >= 1) SwapSeatPos(v);
 		if(seat >= 0) SwapKeptPad();
 		v->pDriver = driver;
 		v->pPassengers[0] = front;
