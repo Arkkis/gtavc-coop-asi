@@ -916,7 +916,8 @@ RoundVehHit(CVehicle *v, void *, CEntity *by, int w, float d, float x, float y, 
 
 // --- drive-by (CAutomobile/CBike/CBoat::DoDriveByShootings). The exe's drive-by is the driver's alone. The shooter is the local
 // player in any seat (CCoop::DriveByShooter): a passenger takes the driver's place for the call and leans out of its own side only (rear
-// left: left; the others: right); a driver with the other player in the front seat (mayFire false) shoots out of the left only. The look flags are CCam's at +8 (left) and +9 (right).
+// left: left; the others: right); a driver with the other player in the front seat (mayFire false) shoots out of the left only.
+// The look flags are CCam's at +8 (left) and +9 (right).
 // --- police helis (CHeli::UpdateHelis, GenerateHeli, ProcessControl): the guest's stars call helis too, a new one goes to the
 // player that needs it, one stays when only the host goes below the sea, and its shot is logged and seen by the guest
 // for CWanted::NumOfHelisRequired (thiscall, the host's wanted)

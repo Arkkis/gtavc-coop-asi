@@ -55,7 +55,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - Colours, variation parts, AI steering of mirrored vehicles
 - A fallen bike picked up rises on both screens
 - Fire truck cannon, police boat guns, Hunter rockets and gun, Sea Sparrow gun, helicopter guns, Voodoo hydraulics; a passenger works the fire truck cannon and the Rhino gun (the gunner's mouse aims the fire truck's, its camera follows); the water jet knocks down every ped it reaches, on the side that runs the ped
-- Drive-by from cars, bike handlebars and boats
+- Drive-by from cars (any seat, the driver too: left side only while the other player sits beside it), bike handlebars and boats
 - Wheelies, stoppies, two wheels, insane stunts, unique stunt jumps (for the player who did them; both riding: the camera comes back to both, also to one who fell off)
 - Radio station
 - RC toys (each player's own)

@@ -5,6 +5,12 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.23.1
+
+- Links with 0.20.0 to 0.23.0, but both players should update
+- Drive-by from the back seat: the bullets now start at the back seat. They came from the front seat
+- The driver can drive-by with the other player in the car: out of both sides, but only out of the left while the other player sits beside them. Until now the driver couldn't shoot at all with the other player aboard
+
 ## 0.23.0
 
 - Links with 0.20.0 to 0.22.8, but both players should update: the chat needs 0.23.0 on both sides
