@@ -901,7 +901,7 @@ scn_vc_door_host_on_guest_bike(){	# the host rides in on the pillion of the gues
 	VCONLY || return 0
 	local IFS='|'; set -- $(_vc_doors downtown); unset IFS
 	# both get on in the street by the shop: a far warp of the bike threw them off before the ground was in. Then one hop into the way in's spot, along the wall
-	RUN -t 90 -h "COOP_HOSTENTER=+17000 COOP_AUDIT=1 COOP_GOD=1 $_vc_door_globals COOP_STEPS=+1000:tp:-670,1190,11;~2000:spawn:pcj600:-666.2,1193,0;~500:cue:1;~24000:tpguest:-667.85,1210.9,11,90" -g "COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1 COOP_STEPS=@cue:1:tp:-664,1190,11;~3000:enter:0:wait"
+	RUN -t 90 -h "COOP_HOSTENTER=+17000 COOP_AUDIT=1 COOP_GOD=1 $_vc_door_globals COOP_STEPS=+1000:tp:-670,1190,11;~2000:spawn:pcj600:-666.2,1193,0,10.3;~500:cue:1;~24000:tpguest:-667.85,1210.9,11,90" -g "COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1 COOP_STEPS=@cue:1:tp:-664,1190,11;~3000:enter:0:wait"
 	EXPECT host "guest took seat 0 of vehicle"
 	EXPECT host "host vehicle [0-9]+ seat 1 "
 	EXPECT host "door: the guest's bike [0-9]+ is not deleted"
