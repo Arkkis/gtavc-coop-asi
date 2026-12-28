@@ -5,6 +5,11 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.22.7
+
+- Links with 0.20.0 to 0.22.6
+- Riding as a passenger in the other player's car is smoother: when the connection was uneven, the car turned in small jerks on the passenger's screen
+
 ## 0.22.6
 
 - Links with 0.20.0 to 0.22.5
