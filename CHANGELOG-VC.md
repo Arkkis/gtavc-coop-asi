@@ -3,6 +3,12 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## 0.22.3
+
+- Links with 0.20.0 to 0.22.2
+- A screen resolution the display refuses no longer ends the game with an error or a crash: the game goes to 640x480 instead, and you can pick another one in the display settings
+- Crash reports name the plugin's version and the other mods even when the game stops before the menu
+
 ## 0.22.2
 
 - Links with 0.20.0 to 0.22.1. Both players should update

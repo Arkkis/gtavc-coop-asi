@@ -298,6 +298,62 @@ GameReadWaitHooks(void)
 	patch::End();
 }
 
+// 8. The video mode change (0x601770) shuts the engine down and starts it in the new mode. When the display refuses that mode the exe asks
+// to quit and shows a message, with no camera left, and whatever still draws under the message (another mod, a window message) crashes.
+// The engine is started in a safe mode instead: 640x480 full screen, the one the exe itself takes at its first start, in 32 then 16 bits.
+enum { VIDEOMODE_EXCLUSIVE = 1 };
+static int safeModes[2];	// 32 and 16 bits, -1: the display has none
+typedef int (__cdecl *GetAdapterFn)(void);
+static GetAdapterFn getAdapter;
+static int __cdecl
+VideoModeSafeHook(void)
+{
+	safeModes[0] = safeModes[1] = -1;
+	int n = ((int (__cdecl*)(void))FN_unnamed_642B40)();
+	for(int i = 0; i < n; i++){
+		int mode[4];	// width, height, depth, flags
+		if(!((int *(__cdecl*)(int *, int))FN_unnamed_642B70)(mode, i)) continue;
+		if(mode[0] != 640 || mode[1] != 480 || !(mode[3] & VIDEOMODE_EXCLUSIVE)) continue;
+		if(mode[2] == 32) safeModes[0] = i;
+		if(mode[2] == 16) safeModes[1] = i;
+	}
+	return getAdapter();
+}
+
+typedef int (__cdecl *RsEventFn)(int event, void *param);
+static RsEventFn rsEvent;
+static int __cdecl
+VideoModeStartHook(int event, void *window)
+{
+	int *mode = (int *)ADDR_videoModeToSet;
+	int failed = *mode;
+	int ok = rsEvent(event, window);
+	if(ok) return ok;
+	Log("[COOP] video mode %d could not be set", failed);
+	for(int safe : safeModes){
+		if(safe < 0 || safe == failed) continue;
+		// only a failed start shuts the engine down again; one that came up and failed later cannot be started over
+		if(AsiAt<int>(*(void **)ADDR_rwEngine, 0x14C) != 0) break;
+		*mode = safe;
+		ok = rsEvent(event, window);
+		Log("[COOP] video mode %d (640x480), the safe one: %s", safe, ok ? "set instead" : "could not be set either");
+		if(!ok) continue;
+		*(int *)ADDR_FrontEndMenuManager_videoMode = *(int *)ADDR_FrontEndMenuManager_videoModeWanted = safe;
+		return ok;
+	}
+	return 0;	// the exe's own message and quit
+}
+
+// from DllMain: the mode can change before the first frame
+void
+GameVideoModeHooks(void)
+{
+	patch::Begin("fix: video mode the display refuses");
+	getAdapter = (GetAdapterFn)patch::Call(SITE_VideoModeSafeHook_call, VideoModeSafeHook);
+	rsEvent = (RsEventFn)patch::Call(SITE_VideoModeStartHook_call, VideoModeStartHook);
+	patch::End();
+}
+
 void
 GameFixHooks(void)
 {
