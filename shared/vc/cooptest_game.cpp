@@ -687,6 +687,26 @@ GameNewVehicle(int model, uint8 createdBy)
 bool GameFlyableHeli(int model) { return true; }
 
 
+// COOP_BADGROUND=<frame>: for a second the triangle the player's ped remembers standing on (CPed+0x120, three corners and a valid byte at
+// +0x24) is an upright one whose plane goes exactly through the ped: the exe's ground check divides 0 by 0 on it and says the ped stands at a
+// height that is no number
+bool
+Hook_COOP_BADGROUND(void)
+{
+	enum { STORED_TRIANGLE = 0x120, STORED_TRIANGLE_VALID = 0x144, LASTS_FRAMES = 30 };
+	CPed *me = FindPlayerPed();
+	int from = EnvFrame("COOP_BADGROUND");
+	if(!getenv("COOP_BADGROUND") || !me || me->bInVehicle || frames < from || frames >= from + LASTS_FRAMES) return false;
+	CVector p = me->GetPosition(), *corner = &AsiAt<CVector>(me, STORED_TRIANGLE);
+	corner[0] = CVector(p.x, p.y - 2.0f, p.z - 3.0f);
+	corner[1] = CVector(p.x, p.y + 2.0f, p.z - 3.0f);
+	corner[2] = CVector(p.x, p.y, p.z + 3.0f);
+	AsiAt<bool>(me, STORED_TRIANGLE_VALID) = true;
+	if(frames == from) printf("[COOP] test: my player stands in the plane of an upright triangle at %.2f %.2f %.2f\n", p.x, p.y, p.z);
+	if(frames == from + LASTS_FRAMES - 1) printf("[COOP] test: the upright triangle is over, my player at %.2f %.2f %.2f\n", p.x, p.y, p.z);
+	return false;
+}
+
 // test only (a linked guest): COOP_GUESTSAVE=<when>[,slot] calls the exe's save function as another mod would (default slot 7);
 // COOP_GUESTLOADFLAGS=<when>[,slot] sets the menu's load flags as another mod would (slot 1). Both are to be refused (GuestRefusesSave)
 static int
