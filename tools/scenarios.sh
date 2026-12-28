@@ -1251,3 +1251,10 @@ scn_vc_guest_no_save(){ VCONLY || return 0
 	local f="$root/$SANDBOX/wine-join$ASI_SLOT/drive_c/users/$USER/Documents/$USERFILES/GTAVCsf7.b"
 	[ ! -e "$f" ] || FAIL "guest: a save file was written: $f"
 }
+scn_upright_ground_guest(){	# the guest stands exactly in the plane of an upright triangle: the exe's ground check gave a height that is no number (the guest froze and crashed); COOP_PATCHOFF="ground hit" on the guest shows it
+	RUN -t 45 -d "guest:the upright triangle is over" -h "COOP_GOTO=flat" -g "COOP_GOTO=flat,-2,7 COOP_BADGROUND=+3000"
+	EXPECT guest "test: my player stands in the plane of an upright triangle"
+	EXPECT guest "fix: ground hit of an upright triangle passed over \\(stood on\\)"
+	EXPECT guest "test: the upright triangle is over, my player at -?[0-9.]+ -?[0-9.]+ [0-9.]+$"
+	REJECT guest "pose is no number|the camera had|HANG|CRASH"
+}
