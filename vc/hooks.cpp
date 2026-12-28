@@ -2,6 +2,7 @@
 // pattern: the same hooks, placed as each VC site is found.
 #include "engine.h"
 #include "coop.h"
+#include "coop_multi.h"
 #include "coop_game.h"
 #include "coop_packets.h"	// CutEv
 #include "coop_rules.h"	// the time compares on the NowMs clock (CoopEveryAt)
@@ -998,16 +999,6 @@ ViceCycleCop(void)
 {
 	return VICE_FIRST_COP_MODEL + 2*Clamp(*(int32 *)ADDR_CCarCtrl_MiamiViceCycle, 0, VICE_CYCLES - 1);
 }
-// host: the guest's stand-in has a wanted level that calls for the vice squad
-static bool
-GuestNeedsVice(void)
-{
-	if(!CCoop::SensorSwap(true)) return false;
-	CPlayerPed *p = FindPlayerPed();
-	bool need = p && CCoop::IsSensor(p) && p->m_pWanted && p->m_pWanted->AreMiamiViceRequired();
-	CCoop::SensorSwap(false);
-	return need;
-}
 static void
 ViceStateLog(const char *what)
 {
@@ -1040,7 +1031,7 @@ ViceNeeded(void *, void *)
 		}else if(viceLogStage == VICELOG_KEPT) viceLogStage = VICELOG_RELEASING;
 		return false;
 	}
-	viceKeepPair = *(int32 *)ADDR_CPopulation_NumMiamiViceCops == 0 && GuestNeedsVice();
+	viceKeepPair = *(int32 *)ADDR_CPopulation_NumMiamiViceCops == 0 && CCoop::GuestLawRequired(&CWanted::AreMiamiViceRequired);
 	if(viceLog && viceKeepPair && viceLogStage != VICELOG_KEPT){
 		ViceStateLog("for the guest's stars: the cycle's cops kept requested");
 		viceLogStage = VICELOG_KEPT;
@@ -1533,7 +1524,7 @@ static void __cdecl
 OneCarHook(void)
 {
 	int32 &cap = *(int32 *)ADDR_GenerateEmergencyServicesCar_cap;	// data, used by CCarCtrl::GenerateEmergencyServicesCar
-	maxCarsHere = CCoop::IsLinked() && CCoop::LawApart() ? cap * 2 : cap;
+	maxCarsHere = CCoop::IsLinked() ? cap * CCoop::PlayerGroups() : cap;
 	LawCountsHere();
 	if(!CCoop::IsLinked()){
 		oneCar();
@@ -1613,6 +1604,22 @@ SetWantedNoDropHook(CWanted *w, void *, int32 l)
 // CStreaming::Update loads the collision around the player; linked, the other player's ground loads too (AddCollisionNeededAtPosn(other,
 // exact)): a host outside found no ground in the guest's police station, so its pass made no officer there, and far cars and peds fell through.
 // The exe's second position wants the point 119 m inside a slot's box (0x6DBB88, read only by that test); the other player's takes any slot over it.
+// There is one second position: the slots under the other guests are kept where the exe drops them.
+struct ColSlot { float left, top, right, bottom; };	// CColStore's ColDef box, at 8 in its 0x30 bytes
+static RemoveModelFn colRemove;
+static bool colKeep;	// not in a cutscene away from the player: every guest's ground waits a scene
+static void __cdecl
+ColRemoveHook(int32 id)
+{
+	const ColSlot &s = *(const ColSlot *)(**(char ***)0xA0D8B4 + (id - 7885)*0x30 + 8);	// 0xA0D8B4 CColStore's pool
+	CoopPlace p;
+	for(int i = 0; colKeep && CoopMultiMany() && i < CoopMultiCount(); i++){
+		if(!CoopMultiPlace(i, p) || p.at.x < s.left || p.at.x > s.right || p.at.y < s.bottom || p.at.y > s.top) continue;
+		CStreaming::RequestModel(id, 8);	// as the exe asks for the slots it keeps
+		return;
+	}
+	colRemove(id);
+}
 typedef void (__cdecl *LoadColFn)(const CVector2D &);
 static LoadColFn loadCol;
 static void __cdecl
@@ -1625,6 +1632,7 @@ LoadColHook(const CVector2D &pos)
 	float &margin = *(float *)ADDR_CColStore_LoadCollision_margin;
 	CVector other;
 	bool update = from == SITE_CStreaming_Update_LoadCollision_1 || from == SITE_CStreaming_Update_LoadCollision_2;
+	colKeep = false;
 	// a cutscene away from the player: its floor and walls for the second player following the lead (the guest's ground waits a scene)
 	if(update && !second && CCoop::CutsceneLeadAt(&other)){
 		second = true;
@@ -1634,6 +1642,7 @@ LoadColHook(const CVector2D &pos)
 		margin = -119.0f;
 		return;
 	}
+	colKeep = update;
 	// CStreaming::Update's two calls; a script's own second position wins
 	if((from == SITE_CStreaming_Update_LoadCollision_1 || from == SITE_CStreaming_Update_LoadCollision_2) && !second && CCoop::OtherPlayerAt(&other)){
 		second = true;
@@ -1902,6 +1911,7 @@ SideActionHooks(void)
 	impact = (ImpactFn)patch::Hook(FN_CWeapon_DoBulletImpact, ImpactHook, 10);	// CWeapon::DoBulletImpact
 	patch::End();
 	patch::Begin("the other player's ground");
+	colRemove = (RemoveModelFn)patch::Call(0x62A667, ColRemoveHook);	// LoadCollision drops a slot: CStreaming::RemoveModel
 	loadCol = (LoadColFn)patch::Hook(0x62A380, LoadColHook, 7);	// CColStore::LoadCollision
 	patch::End();
 }

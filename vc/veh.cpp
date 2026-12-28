@@ -2,6 +2,7 @@
 // cars), as III's iii/veh.cpp. Each block is one patch feature; addresses read from the exe (tools/asi-exe.py vc).
 #include "engine.h"
 #include "coop.h"
+#include "coop_multi.h"
 #include "../core/src/patch.h"
 int CoreDescribePointer(unsigned long addr, char *out);	// core/src/core.cpp
 
@@ -179,7 +180,7 @@ static void __cdecl GarageCarBack(CEntity *e)
 // road block cop's target is never the hidden stand-in (the inlined FindPlayerPed at 0x443F61); a road block car made is logged.
 // The exe's GenerateRoadBlocks is 0x444280 (CGame::Process calls it at 0x4A4656; 0x443E10, called by CCarCtrl::RemoveDistantCars, makes a road block
 // car's cops; 0x44424C is its cops' Add)
-static bool guestInOrOut[300];
+static bool guestInOrOut[MULTI_MAX][300];
 typedef void (__cdecl *VoidFn)(void);
 static VoidFn roadOrig;
 static void __cdecl RoadHook(void)
@@ -192,9 +193,9 @@ static void __cdecl RoadHook(void)
 		return;
 	}
 	memcpy(mine, io, sizeof(mine));
-	memcpy(io, guestInOrOut, sizeof(mine));
+	memcpy(io, guestInOrOut[CoopMultiCur()], sizeof(mine));
 	roadOrig();
-	memcpy(guestInOrOut, io, sizeof(mine));
+	memcpy(guestInOrOut[CoopMultiCur()], io, sizeof(mine));
 	memcpy(io, mine, sizeof(mine));
 }
 static CPed *__cdecl RoadTarget(void) { return CCoop::AttackTarget(FindPlayerPed()); }
