@@ -1939,6 +1939,7 @@ GameFrameStart(void)
 	StationWanted();
 	ParkedBike();
 	PillionAim();
+	HostLiftFrame();
 }
 
 // A fallen bike is lifted by its own physics while bIsBeingPickedUp (CPed::EnterCar sets it 0.47 s into the pick-up/pull-up anim, the jump-on

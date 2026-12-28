@@ -42,7 +42,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - Interior people for a guest inside alone: Malibu with bouncers; the mall, the police station, the bank and the mansion, at the game's own interior cap (scenarios `vc_pop_in_<interior>_<solo|host|guest|both>`, `vc_pop_in_split_*`)
 - The guest walks into the mall through its door
 - Interior doors, colours, the way out (Ocean View, police stations, strip club, the mall)
-- The rooftop lifts of the three downtown towers: the ride, its fade and its camera are the player's who steps in; the other stays (not verified: no run yet)
+- The rooftop lifts of the three downtown towers: the ride, its fade and its camera are the player's who steps in; the other stays. A guest set down by one rides back 2 s later at the earliest, and only after it was off the spot that leads back (verified in two linked games on one PC, 2026-12-28; not on a bike)
 - Army base and golf club react to either player
 - The golf club's and the airport's security desks take only the weapons of the player who walks through, and lay them out for that player alone (each sees only their own): `tools/missions/spare/vc-golf-security.sh` (`golf_guest`, `golf_host`); each player sees only their own Leaf Links golf entrance security camera
 

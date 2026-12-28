@@ -77,7 +77,8 @@ struct CoopHostGame {
 	int32 rideVeh;
 	CVector rideGuestOff;
 	void *lift;	// GameLiftFade: the script taking the host through a rooftop lift, nil none
-	uint32 guestLiftAt;	// GameGuestLiftWaits: when a rooftop lift last set the guest down (NowMs), 0 never
+	uint32 guestLiftAt;	// HostLiftFrame: when a rooftop lift last set the guest down (NowMs), 0 once it may ride back
+	CVector guestLiftTo;	// and where
 };
 struct CoopGuestGame {
 	// ATTACH_CUTSCENE_OBJECT_TO_VEHICLE waiting for my copy of the vehicle (the event comes before the list that makes it; until 0 = free)
@@ -599,8 +600,9 @@ bool GameCellCheck(void *script, int what, class CPed *ped, bool def);
 bool GameCellAnswering(void *script, class CPed *ped, bool on);
 void GameCellAudio(void *script, int slot);	// LOAD_MISSION_AUDIO in the call
 bool GameLiftFade(class CRunningScript *s, bool out);	// host, DO_FADE: the fade of the host's own ride in a rooftop lift
-void GameGuestLifted(class CRunningScript *s);	// host: this script moves the guest; a rooftop lift does not take it again at once
-bool GameGuestLiftWaits(class CRunningScript *s);	// host: this script's locate is a rooftop lift's, asked of a guest just set down by one
+void GameGuestLifted(class CRunningScript *s, const CVector &to);	// host: this script moves the guest; a rooftop lift does not take it again at once
+bool GameGuestLiftWaits(class CRunningScript *s, const CVector &spot);	// host: this locate is the way back of the rooftop lift that set the guest down
+void HostLiftFrame(void);	// host: lets that guest ride back once it is off the spot
 bool GameHostInLift(class CRunningScript *s);	// host: this script is taking the host, and not the guest, through a rooftop lift
 void GamePizzaOver(void);	// VC, host: no pizza run (or no link): the markers back to the shop go
 void GameCellTextFor(void *script);	// host: before each command

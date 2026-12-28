@@ -420,14 +420,17 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		collPlayer = nil;
 		return r;
 	}
-	if(op == OP_LOCATE_PLAYER_ANY_MEANS_3D && GameGuestLiftWaits(s)){	// answered no: the lift's spot is the script's only such check
+	if(op == OP_LOCATE_PLAYER_ANY_MEANS_3D){
 		enum { LOCATE_3D_ARGS = 8 };	// the player, the place, the half sizes, the marker
-		Collect(s, &ip, LOCATE_3D_ARGS);
-		cmpScript = nil;
-		*((bool *)s + 0x82) = neg;
-		(s->*AsiFn<void (CRunningScript::*)(bool)>(FN_CRunningScript_UpdateCompareFlag))(false);
-		s->m_nIp = ip;
-		return 0;
+		uint32 after = ip;
+		Collect(s, &after, LOCATE_3D_ARGS);
+		if(GameGuestLiftWaits(s, *(CVector *)&params[1])){	// answered no
+			cmpScript = nil;
+			*((bool *)s + 0x82) = neg;
+			(s->*AsiFn<void (CRunningScript::*)(bool)>(FN_CRunningScript_UpdateCompareFlag))(false);
+			s->m_nIp = after;
+			return 0;
+		}
 	}
 	// a locate the guest alone satisfied: its save point must not open the host's menu, the mission it starts is the guest's
 	if(IsPlayerCheckCommand(op) && !(op < ARRAY_SIZE(at) && at[op])){
@@ -529,7 +532,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		}
 		printf("[COOP] script moves the guest to %.0f %.0f %.0f (its own check started this)\n", pos.x, pos.y, pos.z);
 		CCoop::CutEvent(CUT_PLAYER_COORDINATES, 0, 0, 0, &pos);
-		GameGuestLifted(s);
+		GameGuestLifted(s, pos);
 		s->m_nIp = ip;
 		return 0;
 	}
