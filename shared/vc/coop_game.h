@@ -73,9 +73,6 @@ struct CoopHostGame {
 	float raceHostGap;	// the guest's 2D distance to the host's next checkpoint (a tie on progress goes to the nearer)
 	uint32 raceSentAt;	// when event 89 last went (resent every second)
 	bool fareTurn;	// SideFareCentre: the last fare search was centred on the partner's car (the next is the owner's)
-	// GameHostRides: the vehicle the script attached the host to with the guest beside it (a vehicle handle, 0 none), the guest's place on it
-	int32 rideVeh;
-	CVector rideGuestOff;
 	void *lift;	// GameLiftFade: the script taking the host through a rooftop lift, nil none
 	uint32 guestLiftAt;	// HostLiftFrame: when a rooftop lift last set the guest down (NowMs), 0 once it may ride back
 	CVector guestLiftTo;	// and where
@@ -587,6 +584,15 @@ void GameGuestStunt(int32 *params);
 // only (attach type 1 left, 3 right, a turn limit under a half turn), so a mission flown for it keeps every target on that side
 inline bool CoopRideBeside(int type, float limitDeg) { return (type == 1 || type == 3) && limitDeg < 180.0f; }
 #define COOP_RIDE_BESIDE_M 1.2f	// how far behind the host: the next door of the helicopter
+// guest num's place on it: the second player beside the host or on the other side, the third on the side the second is not, the fourth behind
+// the third or the second; mirrored: on the side the host is not
+inline CVector
+CoopRideOff(const CVector &off, bool beside, int num, bool *mirrored)
+{
+	*mirrored = num == 2 ? !beside : num == 3 ? beside : true;
+	bool behind = num == 2 ? beside : num == 3 ? !beside : true;
+	return CVector(*mirrored ? -off.x : off.x, off.y - (behind ? COOP_RIDE_BESIDE_M : 0.0f), off.z);
+}
 void GameHostRides(class CVehicle *v, const CVector &off, int type, float limitDeg);	// host: the script attached the host's player to v
 // VC, host: the guest holds a gun on this ped (IS_PLAYER_TARGETTING_CHAR: a store's clerk held up)
 bool GameGuestTargets(class CPed *ped);

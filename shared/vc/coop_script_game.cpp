@@ -1,5 +1,6 @@
 // Vice City's own part of coop_script.cpp, compiled on its own: the RC toy events, mission contacts, interior doors and areas
 #include "coop_internal.h"
+#include "coop_multi.h"
 #include "CarGen.h"
 
 void GameCutsceneHead(const CutEv &e, char *name, bool loaded) {}	// (III's cutscene heads: VC cutscenes have none)
@@ -91,16 +92,13 @@ RideBesideHost(const CutEv &e)
 	guest.game.rideRot = e.tx;
 	guest.game.rideHostOff = CVector(e.x, e.y, e.z);
 	guest.game.rideBeside = CoopRideBeside(e.col, e.tx);
-	if(guest.game.rideBeside){
-		guest.game.rideType = e.col;
-		guest.game.rideOff = CVector(e.x, e.y - COOP_RIDE_BESIDE_M, e.z);
-	}else{	// the other side of the vehicle, facing out too (the attach type faces 0 front 1 left 2 back 3 right)
-		guest.game.rideType = e.col == 1 ? 3 : e.col == 3 ? 1 : e.col;
-		guest.game.rideOff = CVector(-e.x, e.y, e.z);
-	}
+	bool mirrored;
+	guest.game.rideOff = CoopRideOff(guest.game.rideHostOff, guest.game.rideBeside, CoopGuestNum(), &mirrored);
+	// the other side of the vehicle, facing out too (the attach type faces 0 front 1 left 2 back 3 right)
+	guest.game.rideType = !mirrored ? e.col : e.col == 1 ? 3 : e.col == 3 ? 1 : e.col;
 	// always on
 	printf("[COOP] the host's script attached the host to vehicle %d (offset %.1f %.1f %.1f, facing %.0f, weapon %d): mine goes %s\n",
-		e.id, e.x, e.y, e.z, e.tx, CoopLogWeapon(e.a), guest.game.rideBeside ? "beside it" : "on its other side");
+		e.id, e.x, e.y, e.z, e.tx, CoopLogWeapon(e.a), mirrored ? "on its other side" : "beside it");
 }
 
 // guest: the host's player came off its stand or vehicle: mine too
@@ -1486,6 +1484,7 @@ GuestStandFrame(void)
 	static const float sides[] = { 1.2f, -1.2f, 0.6f, -0.6f };
 	CVector off = guest.game.standOff;
 	float best = -1.0f, view[4];
+	int num = CoopGuestNum();
 	for(int i = 0; i < 4; i++){
 		me->m_vecAttachOffset = guest.game.standOff + CVector(sides[i], 0.0f, 0.0f);
 		me->PositionAttachedPed();
@@ -1500,6 +1499,8 @@ GuestStandFrame(void)
 			off = me->m_vecAttachOffset;
 		}
 	}
+	// more guests: one each side, the fourth player beyond the second
+	if(CoopMultiMany()) off = guest.game.standOff + CVector(num == 3 ? -1.2f : num == 4 ? 2.4f : 1.2f, 0.0f, 0.0f);
 	me->m_vecAttachOffset = off;
 	me->PositionAttachedPed();
 	guest.game.standWant = false;

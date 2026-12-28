@@ -1,5 +1,6 @@
 // Vice City's side of the co-op code (see coop_game.h)
 #include "coop_internal.h"
+#include "coop_multi.h"
 #include "Garages.h"
 #include "PathFind.h"
 #include "CarGen.h"
@@ -2766,13 +2767,15 @@ CoopShotBegin(CEntity *shooter)
 }
 
 // ---- both players at one side's guns of a vehicle (CoopRideBeside: Phnom Penh '86)
-static bool rideTogether;	// both ride it now: the avatar was put in its place this frame
+static bool rideTogether[3];	// per guest: both ride it now, its avatar was put in its place this frame
+static int32 hostRideVeh;	// host: the vehicle, its own place on it
+static CVector hostRideOff;
 
 void
 GameHostRides(CVehicle *v, const CVector &off, int type, float limitDeg)
 {
-	host.game.rideVeh = CCoop::IsHostLinked() && CoopRideBeside(type, limitDeg) ? CPools::GetVehicleRef(v) : 0;
-	host.game.rideGuestOff = CVector(off.x, off.y - COOP_RIDE_BESIDE_M, off.z);
+	hostRideVeh = CCoop::IsHostLinked() && CoopRideBeside(type, limitDeg) ? CPools::GetVehicleRef(v) : 0;
+	hostRideOff = off;
 }
 
 // Both sides, after the avatar is placed: on the vehicle, in its player's place. Drawn in the past as on foot, the guest's avatar hung in the
@@ -2781,19 +2784,20 @@ static void
 AvatarRidesBeside(void)
 {
 	const float RIDE_NEAR_M = 25.0f;	// its player is aboard, not still on the way there
-	rideTogether = false;
-	if(!CCoop::IsLinked()) host.game.rideVeh = 0;
+	int c = CoopMultiCur();
+	bool mirrored;
+	rideTogether[c] = false;
 	CPlayerPed *me = FindPlayerPed();
 	if(!CCoop::IsLinked() || !proxy || proxy->bInVehicle || proxy->DyingOrDead() || remote.pedState == COOP_PED_DIE
 		|| remote.pedState == COOP_PED_DEAD || !me || !me->m_attachedTo || !me->m_attachedTo->IsVehicle()) return;
 	CVehicle *v = (CVehicle*)me->m_attachedTo;
-	if(isHost ? !host.game.rideVeh || CPools::GetVehicle(host.game.rideVeh) != v : !guest.game.rideBeside) return;
-	CVector at = v->GetMatrix() * (isHost ? host.game.rideGuestOff : guest.game.rideHostOff);
+	if(isHost ? !hostRideVeh || CPools::GetVehicle(hostRideVeh) != v : !guest.game.rideBeside) return;
+	CVector at = v->GetMatrix() * (isHost ? CoopRideOff(hostRideOff, true, CoopGuestNum(), &mirrored) : guest.game.rideHostOff);
 	if((WireVec(remote.pedPos) - at).MagnitudeSqr() > RIDE_NEAR_M*RIDE_NEAR_M) return;
 	proxy->SetPosition(at);
 	proxy->GetMatrix().UpdateRW();
 	proxy->UpdateRwFrame();
-	rideTogether = true;
+	rideTogether[c] = true;
 }
 
 // a shot fired in one area does not stop at a ped of another (a player by the mall's wall shot the shoppers inside; the hotel's lobby lies
@@ -2803,7 +2807,7 @@ CoopShotPasses(CEntity *e)
 {
 	if(coopShotArea < 0 || !e->IsPed()) return false;
 	// (an area is set for the players' shots, not a gunman's) an arm's length apart at one side's guns, neither player shoots the other
-	if(rideTogether && (e == proxy || e == FindPlayerPed())) return true;
+	if((rideTogether[0] || rideTogether[1] || rideTogether[2]) && (e == proxy || CoopMultiIsProxy(e) || e == FindPlayerPed())) return true;
 	int a = PedShotArea((CPed*)e);
 	return a >= 0 && a != coopShotArea;
 }
