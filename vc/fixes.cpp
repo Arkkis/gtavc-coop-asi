@@ -3,6 +3,7 @@
 // last frame, PositionPedOutOfCollision has no grid search. The 10 free ped slots are AddPopHook's (hooks.cpp).
 #include "engine.h"
 #include "coop.h"
+#include "coop_game.h"
 #include "../core/src/game.h"	// Log
 #include "../core/src/patch.h"
 #include "../core/src/readwait.h"
@@ -421,6 +422,125 @@ GameVideoModeHooks(void)
 	patch::End();
 }
 
+// 9. The radio's MP3 station with no MP3 files on this machine (the other player picked it, or the files are gone): starting it from its beginning
+// falls back to the first station, starting it part way in (0x5D61CA) walks the empty list and reads through nil. Same fallback there.
+static __declspec(naked) void Mp3ListStub(void) { __asm {
+	mov edi, ds:[ADDR_mp3List]
+	test edi, edi
+	jz none
+	ret
+none:
+	add esp, 4
+	push SITE_StartStreamedFile_noMp3
+	ret } }
+
+// 10. A bike's PreRender (0x60E3E0) and its control (0x611050) ask for the lean animations of the rider's clump (+0x4C), and a rider undressed by
+// a script's outfit swap has none: no rider for that frame.
+static __declspec(naked) void BikeLeanRiderStub(void) { __asm {
+	mov edi, [ebp + 0x1A8]
+	test edi, edi
+	jz done
+	cmp dword ptr [edi + 0x4C], 0
+	jne done
+	xor edi, edi
+done:
+	ret } }
+static __declspec(naked) void BikeBrakeRiderStub(void) { __asm {
+	mov ebx, [ebp + 0x1A8]
+	test ebx, ebx
+	jz done
+	cmp dword ptr [ebx + 0x4C], 0
+	jne done
+	xor ebx, ebx
+done:
+	ret } }
+
+// 11. CPed::Dress (0x4EEFD0) takes for granted that the model CPed::Undress asked for is in memory. With a mod loader in the streaming the player's
+// outfit may not have come in, and the ped then gets no clump, which the exe reads at once. It is loaded here, else the outfit worn before.
+static char wornOutfit[24];
+typedef void (__thiscall *UndressFn)(CPed *, const char *);
+static UndressFn undress;
+static void __fastcall
+UndressHook(CPed *ped, int, const char *name)
+{
+	if(ped->IsPlayer() && CStreaming::HasModelLoaded(COOP_MODEL_PLAYER))
+		snprintf(wornOutfit, sizeof(wornOutfit), "%s", CModelInfo::GetModelInfo(COOP_MODEL_PLAYER)->GetModelName());
+	undress(ped, name);
+}
+static bool
+ModelReady(int model)
+{
+	return CStreaming::HasModelLoaded(model) && CModelInfo::GetModelInfo(model)->GetRwObject();
+}
+static PedFn dress;
+static void __fastcall
+DressHook(CPed *ped)
+{
+	int model = ped->m_modelIndex;
+	if(model >= 0 && !ModelReady(model)){
+		char asked[24];
+		snprintf(asked, sizeof(asked), "%s", CModelInfo::GetModelInfo(model)->GetModelName());
+		CStreaming::RequestModel(model, STREAMFLAGS_DONT_REMOVE | GAME_REQUIRED);
+		CStreaming::LoadAllRequestedModels(false);
+		bool ready = ModelReady(model);
+		Log("[COOP] the outfit %s was not loaded when it was put on: %s", asked, ready ? "loaded now" : "it does not load");
+		if(!ready && model == COOP_MODEL_PLAYER && wornOutfit[0]){
+			CStreaming::RequestSpecialModel(model, wornOutfit, STREAMFLAGS_DONT_REMOVE | GAME_REQUIRED);
+			CStreaming::LoadAllRequestedModels(false);
+			Log("[COOP] the outfit worn before, %s: %s", wornOutfit, ModelReady(model) ? "put on instead" : "does not load either");
+		}
+	}
+	dress(ped);
+}
+
+// 12. CFont::GetNumberLines (0x550C70) and CFont::GetTextRect (0x550720), used for text with a background, start a new line for a word that does
+// not fit, over and over for one wider than a whole line: the game froze. The line is made wide enough for the widest word while they count.
+static float
+WidestWord(wchar *text)
+{
+	float widest = 0.0f;
+	while(*text){
+		widest = std::max(widest, CFont::GetStringWidth(text, false));
+		while(*text && *text != ' '){
+			if(*text == '~'){	// a token, ~ to ~
+				text++;
+				while(*text && *text != '~') text++;
+				if(!*text) return widest;
+			}
+			text++;
+		}
+		if(*text) text++;
+	}
+	return widest;
+}
+struct WideLine {
+	float *limit, was;
+	WideLine(float start, wchar *text)
+	{
+		limit = (float *)(*(bool *)ADDR_CFont_centre ? ADDR_CFont_centreSize : ADDR_CFont_wrapX);
+		was = *limit;
+		float needed = start + WidestWord(text);
+		if(needed > was) *limit = needed + 1.0f;	// 1: the exe adds the letters up in another order
+	}
+	~WideLine() { *limit = was; }
+};
+typedef int (__cdecl *NumberLinesFn)(float x, float y, wchar *text);
+static NumberLinesFn numberLines;
+static int __cdecl
+NumberLinesHook(float x, float y, wchar *text)
+{
+	WideLine wide(*(bool *)ADDR_CFont_centre || *(bool *)ADDR_CFont_rightJustify ? 0.0f : x, text);
+	return numberLines(x, y, text);
+}
+typedef void (__cdecl *TextRectFn)(void *rect, float x, float y, wchar *text);
+static TextRectFn textRect;
+static void __cdecl
+TextRectHook(void *rect, float x, float y, wchar *text)
+{
+	WideLine wide(*(bool *)ADDR_CFont_centre ? 0.0f : x, text);
+	textRect(rect, x, y, text);
+}
+
 void
 GameFixHooks(void)
 {
@@ -473,5 +593,20 @@ GameFixHooks(void)
 	patch::Begin("fix: ground hit of an upright triangle");
 	storedGround = (StoredGroundFn)patch::Hook(FN_CCollision_IsStoredPolyStillValidVerticalLine, StoredGroundHook, 10);
 	modelGround = (ModelGroundFn)patch::Hook(FN_CCollision_ProcessVerticalLine, ModelGroundHook, 7);
+	patch::End();
+	patch::Begin("fix: MP3 station without MP3 files");
+	patch::CallAt(SITE_Mp3ListStub_call, Mp3ListStub, "\x8B\x3D\xE0\x53\x97\x00", 6);
+	patch::End();
+	patch::Begin("fix: bike rider without a model");
+	patch::CallAt(SITE_BikeLeanRider_call, BikeLeanRiderStub, "\x8B\xBD\xA8\x01\x00\x00", 6);
+	patch::CallAt(SITE_BikeBrakeRider_call, BikeBrakeRiderStub, "\x8B\x9D\xA8\x01\x00\x00", 6);
+	patch::End();
+	patch::Begin("fix: outfit put on before it is loaded");
+	undress = (UndressFn)patch::Hook(FN_CPed_Undress, UndressHook, 6);
+	dress = (PedFn)patch::Hook(FN_CPed_Dress, DressHook, 8);
+	patch::End();
+	patch::Begin("fix: text with a word wider than its line");
+	numberLines = (NumberLinesFn)patch::Hook(FN_CFont_GetNumberLines, NumberLinesHook, 5);
+	textRect = (TextRectFn)patch::Hook(FN_CFont_GetTextRect, TextRectHook, 6);
 	patch::End();
 }

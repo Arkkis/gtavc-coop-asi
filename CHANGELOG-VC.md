@@ -3,6 +3,14 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## Unreleased
+
+- Links with 0.20.0 to 0.22.4
+- Fixed a crash when a cutscene or mission changed a player's clothes while they sat on a bike
+- Fixed a crash when the other player tuned the car radio to the MP3 station and you have no MP3 files of your own
+- Fixed a crash when a mission changed the player's clothes and the outfit had not loaded, seen with modloader: it is loaded again, or the outfit worn before stays on
+- Fixed a freeze when a word on the screen was wider than its line, which mods that change the text size can cause
+
 ## 0.22.4
 
 - Links with 0.20.0 to 0.22.3
