@@ -152,7 +152,7 @@ static const Cmd cmds[] = {	// the handlers with a co-op line (their argument co
 	{OP_WARP_PLAYER_FROM_CAR_TO_COORD, 4},
 	{OP_CREATE_CAR, 4},
 	{OP_STORE_CAR_CHAR_IS_IN, 1},
-	{OP_STORE_CAR_PLAYER_IS_IN, 1, 2},
+	{OP_STORE_CAR_PLAYER_IS_IN, 1},
 	{OP_STORE_CAR_PLAYER_IS_IN_NO_SAVE, 1},
 	{OP_IS_PLAYER_WEARING, 1, 2},
 	{OP_IS_CHAR_IN_CAR, 2},
