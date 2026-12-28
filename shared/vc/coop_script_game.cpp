@@ -1596,7 +1596,8 @@ static const LiftRide liftRides[] = {	// read from main.scm (PICKUPS)
 #define COOP_LIFT_FROM_M 25.0f	// a rider is not held while its screen fades out: on a bike it is this far off the spot by the move
 #define COOP_LIFT_TO_M 5.0f	// and this near the place it is set down at the first time it is seen there
 
-#define COOP_LIFT_REST_MS 3000	// a guest set down by a lift is taken by none this long
+#define COOP_LIFT_REST_MS 3000	// a guest set down by a lift is not taken back this long, and then not before it stood off the way back
+#define COOP_LIFT_BACK_M 8.0f	// the spot that leads back is this near the place a lift sets down at (3 to 5 m)
 
 static bool
 LiftMoved(const CVector &from, const CVector &to)	// one step from a lift's spot to where that lift leads
@@ -1621,18 +1622,27 @@ LiftScript(CRunningScript *s)
 }
 
 // A lift sets the player down a metre or two from the spot that leads back. The guest was moved with its run key still down, ran onto that
-// spot and was taken back, up and down several times a second: it never got onto the roof.
+// spot and was taken back, up and down several times a second: it never got onto the roof. With the key held on it stands against the wall
+// inside that spot, so the time alone does not do: it rides back once it has left the spot and steps in again.
 void
-GameGuestLifted(CRunningScript *s)
+GameGuestLifted(CRunningScript *s, const CVector &to)
 {
-	if(LiftScript(s)) host.game.guestLiftAt = NowMs();
+	if(!LiftScript(s)) return;
+	host.game.guestLiftAt = NowMs();
+	host.game.guestLiftTo = to;
 }
 
 bool
-GameGuestLiftWaits(CRunningScript *s)
+GameGuestLiftWaits(CRunningScript *s, const CVector &spot, const CVector &half)
 {
-	return CCoop::IsHostLinked() && FindPlayerPed() == CCoop::GuestStandIn() && LiftScript(s)
-		&& CoopWithin(NowMs(), host.game.guestLiftAt, COOP_LIFT_REST_MS);
+	if(host.game.guestLiftAt == 0 || !CCoop::IsHostLinked() || FindPlayerPed() != CCoop::GuestStandIn() || !LiftScript(s)) return false;
+	if((spot - host.game.guestLiftTo).Magnitude() > COOP_LIFT_BACK_M) return false;
+	CVector off = FindPlayerCoors() - spot;
+	bool inside = Abs(off.x) <= half.x && Abs(off.y) <= half.y && Abs(off.z) <= half.z;
+	if(inside || CoopWithin(NowMs(), host.game.guestLiftAt, COOP_LIFT_REST_MS)) return true;
+	host.game.guestLiftAt = 0;
+	printf("[COOP] lift: the guest is off the way back, it may ride again\n");
+	return false;
 }
 
 // host, at a script's DO_FADE: true when it belongs to the host's own ride in a lift. The other fades of PICKUPS are the outfit pickups'.
