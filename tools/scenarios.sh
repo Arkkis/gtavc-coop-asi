@@ -897,6 +897,28 @@ scn_vc_door_host_guest_bike(){	# the host walks into the Ammu-Nation range while
 	REJECT host "its own check started this|the guest is the one in a car|guest left vehicle|the screen was black"
 	REJECT guest "player out at wall|DESYNC|CRASH"
 }
+scn_vc_door_host_on_guest_bike(){	# the host rides in on the pillion of the guest's bike: the host goes in alone, the script does not delete the bike under the guest
+	VCONLY || return 0
+	local IFS='|'; set -- $(_vc_doors downtown); unset IFS
+	RUN -t 80 -h "COOP_SPAWNCAR=+0 COOP_SPAWNMODEL=pcj600 COOP_SPAWNAT=1300,-868,15,0 COOP_HOSTENTER=+9000 COOP_AUDIT=1 COOP_GOD=1 $_vc_door_globals COOP_STEPS=+18000:tpguest:$3;~5000:tpguest:$4" -g "COOP_ENTERCAR=+5000 COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1"
+	EXPECT host "guest took seat 0 of vehicle"
+	EXPECT host "host vehicle [0-9]+ seat 1 "
+	EXPECT host "door: the guest's bike [0-9]+ is not deleted"
+	EXPECT host "script area 0 -> $2$"
+	EXPECT host "the host's own fade is over"
+	REJECT host "its own check started this|guest left vehicle|the screen was black|CRASH"
+	REJECT guest "player out at wall|DESYNC|CRASH"
+}
+scn_vc_contact_law1_guest(){	# the guest alone reaches Ken's contact (the main script's own thread LAW1, main.scm 45576): its fade out, the mission's fades and its end run through on both screens
+	VCONLY || return 0
+	RUN -t 230 -d "host:mission passed: LAW_1|mission failed" -h "COOP_MISSIONLOG=1 COOP_MISSIONPEDS=1 COOP_GOD=1 COOP_AUDIT=1 COOP_STEPS=+1000:startscript:45576;@2246:tp:95.4,-1135.5,9.4,0;@3598:tp:-237,-1360.1,7.1,0;@10347:tpcrew:101.8,-1479.1,10.4,0" -g "COOP_GOD=1 COOP_NOFOLLOW=1 COOP_AUDIT=1 COOP_STEPS=+5000:tp:113,-830,-100;~3000:tp:119.2,-826.9,-100"
+	EXPECT host "law1: mission launch, screen fade status 2"
+	EXPECT guest "fade out from the host at wall"
+	EXPECT guest "fade in from the host at wall"
+	EXPECT host "mission passed: LAW_1"
+	REJECT host "mission failed|mission launch refused|the screen was black|SCRIPT DECODE FAULT|CRASH"
+	REJECT guest "DESYNC|SCRIPT DECODE FAULT|CRASH"
+}
 scn_vc_dark_ends(){	# a black screen on the host that no script ends: it fades back in by itself
 	VCONLY || return 0
 	RUN -t 60 -d "host:the screen was black for 1[0-9]+ ms" -h "COOP_AUDIT=1 COOP_STEPS=+5000:fadeout"
