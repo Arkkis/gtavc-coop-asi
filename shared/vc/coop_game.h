@@ -76,6 +76,8 @@ struct CoopHostGame {
 	// GameHostRides: the vehicle the script attached the host to with the guest beside it (a vehicle handle, 0 none), the guest's place on it
 	int32 rideVeh;
 	CVector rideGuestOff;
+	void *lift;	// GameLiftFade: the script taking the host through a rooftop lift, nil none
+	uint32 guestLiftAt;	// GameGuestLiftWaits: when a rooftop lift last set the guest down (NowMs), 0 never
 };
 struct CoopGuestGame {
 	// ATTACH_CUTSCENE_OBJECT_TO_VEHICLE waiting for my copy of the vehicle (the event comes before the list that makes it; until 0 = free)
@@ -122,6 +124,7 @@ struct CoopGuestLinkGame {
 	// GuestAreaFrame: where I stood at the last probe (an interior is entered on foot only through a door; its floor decides only after a
 	// warp)
 	CVector floorPos;
+	CVector liftFrom;	// GuestLiftFrame: where I stood last frame
 };
 struct CoopLinkGame {
 	bool pillionAims;	// PillionAim: the local player aims from a bike's pillion seat
@@ -595,6 +598,10 @@ bool GameCellCheck(void *script, int what, class CPed *ped, bool def);
 // SET_CHAR_ANSWERING_MOBILE: true when the guest's own player does it (not the host's ped)
 bool GameCellAnswering(void *script, class CPed *ped, bool on);
 void GameCellAudio(void *script, int slot);	// LOAD_MISSION_AUDIO in the call
+bool GameLiftFade(class CRunningScript *s, bool out);	// host, DO_FADE: the fade of the host's own ride in a rooftop lift
+void GameGuestLifted(class CRunningScript *s);	// host: this script moves the guest; a rooftop lift does not take it again at once
+bool GameGuestLiftWaits(class CRunningScript *s);	// host: this script's locate is a rooftop lift's, asked of a guest just set down by one
+bool GameHostInLift(class CRunningScript *s);	// host: this script is taking the host, and not the guest, through a rooftop lift
 void GamePizzaOver(void);	// VC, host: no pizza run (or no link): the markers back to the shop go
 void GameCellTextFor(void *script);	// host: before each command
 // VC: the local pillion's shot flies where its camera looks (CWeapon::FireInstantHit)

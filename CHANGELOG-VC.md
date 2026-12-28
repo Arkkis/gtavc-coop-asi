@@ -23,6 +23,8 @@ Changes not yet in a release wait under Unreleased.
 - Phnom Penh '86: both players now shoot from the same side of the helicopter, the joined player from the door behind the host's. From the other side there was nobody to shoot: the helicopter keeps its left side to the island for the whole flight. Both players need this version
 - Fixed, Supply & Demand: the joined player fell off the boat as soon as the first enemy boat came close in the shooting. They now stay on it until the mission takes the host's player off
 - Fixed, Supply & Demand: Tommy and Lance shook on the joined player's screen during their talk in the boat
+- Fixed: the host taking a lift to a rooftop (the Vice City News tower and the two other downtown towers) faded the friend's screen too and turned their camera. A lift is now for the player who steps in it, as the interior doors are: a friend standing beside the host stays where they are and can take the lift themselves
+- Fixed: the friend could not get onto such a rooftop: still running, they were taken straight back down and up again, over and over, and the host's camera turned each time. The friend now goes up and down alone, with a fade of their own, and the host notices nothing
 
 ## 0.22.1
 
