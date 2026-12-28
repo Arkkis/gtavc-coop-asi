@@ -242,6 +242,33 @@ scn_bike_knockoff_guest(){	# the guest rides into a parked car at speed: thrown 
 	EXPECT host "avatar out at wall"
 	REJECT host "seated avatar adrift|guest respawned|the guest is dead"
 }
+_vc_bike_pcj="COOP_SPAWNCAR=+0 COOP_SPAWNMODEL=pcj600 COOP_SPAWNAT=1300,-868,15,0 COOP_ENTERMODEL=pcj600 COOP_AUDIT=1"
+scn_pillion_blast_seated(){	# the guest got off the pillion and sits in a car far away when the bike blows up: it lives (hand test 2026-12-27)
+	VCONLY || return 0
+	RUN -t 50 -d "host:test: endA;guest:test: endA" -h "$_vc_bike_pcj COOP_SPAWNAT2=95,-768,11,0 COOP_SPAWNMODEL2=admiral COOP_HOSTWALK=+4000 COOP_BLOWCAR=+23000 COOP_STEPS=+17000:exit;~3000:tp:95,-873,-100;+28000:say:endA" -g "COOP_REALENTER=+8000 COOP_KEY=1 COOP_KEYSIDE=here COOP_AUDIT=1 COOP_STEPS=+13500:exit;~2500:tp:98,-768,-100;~2500:enter:0;+28000:say:endA"
+	EXPECT host "guest took seat 1 of vehicle"
+	EXPECT host "guest took seat 0 of vehicle"
+	EXPECT host "test: car blown up"
+	REJECT host "guest.s avatar died"
+	REJECT guest "killed in the host.s world"
+	REJECT guest "DESYNC"
+}
+scn_pillion_blast_on(){	# the guest really sits on the pillion when the bike blows up: it dies
+	VCONLY || return 0
+	RUN -t 40 -d "host:test: endA;guest:test: endA" -h "$_vc_bike_pcj COOP_HOSTWALK=+4000 COOP_BLOWCAR=+14000 COOP_STEPS=+19000:say:endA" -g "COOP_REALENTER=+8000 COOP_KEY=1 COOP_KEYSIDE=here COOP_AUDIT=1 COOP_STEPS=+19000:say:endA"
+	EXPECT host "guest took seat 1 of vehicle"
+	EXPECT host "guest.s avatar died"
+	EXPECT guest "killed in the host.s world"
+}
+scn_bike_steal_throttle(){	# the host takes the guest's bike while the guest holds the throttle: the guest gets off, the host stays on
+	VCONLY || return 0
+	RUN -t 45 -d "host:test: endB;guest:test: endB" -h "$_vc_bike_pcj COOP_STEPS=+9000:toother:1.3,0;~2000:say:KEY;~20:key:triangle:2500;~500:cue:1;+27000:say:endB" -g "COOP_REALENTER=+3000 COOP_KEY=1 COOP_KEYSIDE=here COOP_AUDIT=1 COOP_STEPS=@cue:1:drive:6000:100;+27000:say:endB"
+	EXPECT host "guest took seat 0 of vehicle"
+	EXPECT host "key held: stealing"
+	EXPECT guest "pulled out of the vehicle by the host"
+	REJECT guest "still in vehicle"
+	REJECT guest "DESYNC"
+}
 scn_bike_steal(){	# the enter key held on a bike the other player rides: the rider is pulled off, the thief sits
 	VCONLY || return 0
 	RUN -t 55 -d "guest:steal: seated as driver;host:took seat 0 of vehicle" -h "COOP_SPAWNCAR=+0 COOP_SPAWNMODEL=pcj600 COOP_SPAWNAT=1300,-868,15,0 COOP_HOSTWALK=+5000" -g "COOP_REALENTER=+10000 COOP_KEY=1 COOP_KEYSIDE=here COOP_HOLD=1"
