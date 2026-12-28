@@ -551,7 +551,8 @@ FireSniperHook(CWeapon *w, void *, CEntity *shooter)
 
 // --- cars
 // a script just warped the player into a car (CCoop::exitKeyHeldAtWarp) while the exit key, which also skips
-// cutscenes, is still down, or the held key stole the driver's seat: the key is ignored until let go (else the player gets straight back out). CPlayerInfo::Process's two reads of it
+// cutscenes, is still down, or the held key stole the driver's seat: the key is ignored until let go (else the player
+// gets straight back out). CPlayerInfo::Process's two reads of it
 // (0x4BD730 ExitVehicleJustDown, 0x4BD743 GetExitVehicle)
 static bool ExitKeyFilter(bool down)
 {

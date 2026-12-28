@@ -580,7 +580,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 	}
 	case OP_IS_PLAYER_IN_CAR: {
 		CVehicle *v = VehAt(P[1]);
-		extra = v && CCoop::IsGuestCar(v);
+		extra = v && CCoop::IsGuestCar(v) && !CCoop::HostTaxiCommand();	// (the guest took the host's cab: the host's job is over)
 		break;
 	}
 	case OP_IS_CAR_DEAD: {
@@ -593,14 +593,14 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		CPed *p = op == OP_IS_PLAYER_SITTING_IN_CAR ? CWorld::Players[P[0]].m_pPed : PedAt(P[0]);
 		CVehicle *v = VehAt(P[1]);
 		CPed *gp = p ? CCoop::GuestPedFor(p) : nil;
-		extra = gp && v && gp->bInVehicle && gp->m_pMyVehicle == v;
+		extra = gp && v && gp->bInVehicle && gp->m_pMyVehicle == v && !CCoop::HostTaxiCommand();
 		break;
 	}
 	case OP_IS_CHAR_IN_ANY_CAR: case OP_IS_CHAR_SITTING_IN_ANY_CAR: case OP_IS_PLAYER_SITTING_IN_ANY_CAR: case OP_IS_CHAR_IN_ANY_BOAT:
 	case OP_IS_CHAR_IN_ANY_HELI:
 	case OP_IS_CHAR_IN_ANY_PLANE: case OP_IS_CHAR_IN_ANY_POLICE_VEHICLE: {
 		CPed *p = op == OP_IS_PLAYER_SITTING_IN_ANY_CAR ? CWorld::Players[P[0]].m_pPed : PedAt(P[0]);
-		CPed *gp = p ? CCoop::GuestPedFor(p) : nil;
+		CPed *gp = p && !CCoop::HostTaxiCommand() ? CCoop::GuestPedFor(p) : nil;
 		extra = In(gp,
 			op == OP_IS_CHAR_IN_ANY_BOAT ? 1 : op == OP_IS_CHAR_IN_ANY_HELI ? 2 : op == OP_IS_CHAR_IN_ANY_PLANE ? 3
 				: op == OP_IS_CHAR_IN_ANY_POLICE_VEHICLE ? 4 : 0);
