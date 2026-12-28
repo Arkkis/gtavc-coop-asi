@@ -5,6 +5,9 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+- Text chat: press T, type and press Enter, and both players see the line with your name in your colour. Esc closes it without sending, Up brings back what you sent before, Page Up and the mouse wheel scroll. It fades away after 10 seconds without a new line. Both players need this version
+- CO-OP > SETTINGS has a CHAT KEY row, and `chat=` in `coopvc.ini` sets the key (left empty: no chat)
+
 ## 0.22.8
 
 - Links with 0.20.0 to 0.22.7, but both players should update: the helicopter's light and ropes match only when both run 0.22.8
