@@ -900,7 +900,8 @@ scn_vc_door_host_guest_bike(){	# the host walks into the Ammu-Nation range while
 scn_vc_door_host_on_guest_bike(){	# the host rides in on the pillion of the guest's bike: the host goes in alone, the script does not delete the bike under the guest
 	VCONLY || return 0
 	local IFS='|'; set -- $(_vc_doors downtown); unset IFS
-	RUN -t 80 -h "COOP_SPAWNCAR=+0 COOP_SPAWNMODEL=pcj600 COOP_SPAWNAT=1300,-868,15,0 COOP_HOSTENTER=+9000 COOP_AUDIT=1 COOP_GOD=1 $_vc_door_globals COOP_STEPS=+18000:tpguest:$3;~5000:tpguest:$4" -g "COOP_ENTERCAR=+5000 COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1"
+	# both get on in the street by the shop: a far warp of the bike threw them off before the ground was in. Then one hop into the way in's spot, along the wall
+	RUN -t 90 -h "COOP_HOSTENTER=+17000 COOP_AUDIT=1 COOP_GOD=1 $_vc_door_globals COOP_STEPS=+1000:tp:-670,1190,11;~2000:spawn:pcj600:-666.2,1193,0;~500:cue:1;~24000:tpguest:-667.85,1210.9,11,90" -g "COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1 COOP_STEPS=@cue:1:tp:-664,1190,11;~3000:enter:0:wait"
 	EXPECT host "guest took seat 0 of vehicle"
 	EXPECT host "host vehicle [0-9]+ seat 1 "
 	EXPECT host "door: the guest's bike [0-9]+ is not deleted"
@@ -911,7 +912,7 @@ scn_vc_door_host_on_guest_bike(){	# the host rides in on the pillion of the gues
 }
 scn_vc_contact_law1_guest(){	# the guest alone reaches Ken's contact (the main script's own thread LAW1, main.scm 45576): its fade out, the mission's fades and its end run through on both screens
 	VCONLY || return 0
-	RUN -t 230 -d "host:mission passed: LAW_1|mission failed" -h "COOP_MISSIONLOG=1 COOP_MISSIONPEDS=1 COOP_GOD=1 COOP_AUDIT=1 COOP_STEPS=+1000:startscript:45576;@2246:tp:95.4,-1135.5,9.4,0;@3598:tp:-237,-1360.1,7.1,0;@10347:tpcrew:101.8,-1479.1,10.4,0" -g "COOP_GOD=1 COOP_NOFOLLOW=1 COOP_AUDIT=1 COOP_STEPS=+5000:tp:113,-830,-100;~3000:tp:119.2,-826.9,-100"
+	RUN -t 230 -d "host:mission passed: LAW_1|mission failed" -h "COOP_MISSIONLOG=1 COOP_MISSIONPEDS=1 COOP_GOD=1 COOP_AUDIT=1 COOP_STEPS=+1000:startscript:45576;@2246:tp:95.4,-1135.5,9.4,0;@3598:tp:-237,-1360.1,7.1,0;@10347:tpcrew:101.8,-1479.1,10.4,0" -g "COOP_GOD=1 COOP_NOFOLLOW=1 COOP_AUDIT=1 COOP_STEPS=+5000:tp:113,-830,-100;~3000:tp:119.2,-826.9,9.7"
 	EXPECT host "law1: mission launch, screen fade status 2"
 	EXPECT guest "fade out from the host at wall"
 	EXPECT guest "fade in from the host at wall"
