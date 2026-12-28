@@ -8,6 +8,7 @@
 #include <string.h>
 void CoopMultiProcess(void);	// EXPERIMENT, coop_multi.cpp: each guest in turn
 void CoopMultiPostWorld(void);
+void CoopMultiScriptsDone(void);
 
 void GameReadKeys(void);	// ui.cpp
 // CCoop::Init ran: the first start's call is here, a restart's after CStats::Init in CGame::Initialise or ReInitGameObjectVariables
@@ -156,7 +157,7 @@ SetPiecesFrame(Fn orig)
 }
 #define SITE(name, at, ...) static Fn name##Orig; static void __cdecl name(void) { Fn orig = name##Orig; __VA_ARGS__ }
 #define SITES \
-	X(Scripts, SITE_CGame_Process_Scripts_call, if(!CCoop::IsGuest()) orig(); else GuestModScripts(); CCoop::TextForScript(nil);) \
+	X(Scripts, SITE_CGame_Process_Scripts_call, if(!CCoop::IsGuest()) orig(); else GuestModScripts(); CoopMultiScriptsDone(); CCoop::TextForScript(nil);) \
 		/* call to CTheScripts::Process in CGame::Process */ \
 	X(Helis, SITE_CGame_Process_Helis_call, if(!CCoop::IsGuest()) orig();) /* call to CHeli::UpdateHelis in CGame::Process */ \
 	X(SetPieces, SITE_CGame_Process_SetPieces_call, if(!CCoop::IsGuest()) SetPiecesFrame(orig);) \

@@ -67,7 +67,8 @@ int8 CRunningScript::ProcessOneCommandInner(void)
 	GameTextAfter();
 	return r;
 }
-static int8 __fastcall CmdHook(CRunningScript *s, void *)
+int8 CoopMultiCommand(CRunningScript *s, int8 (*body)(CRunningScript*));	// coop_multi.cpp
+static int8 CmdBody(CRunningScript *s)
 {
 	CCoop::runningScript = s;
 	CCoop::TextForScript(s);
@@ -80,6 +81,7 @@ static int8 __fastcall CmdHook(CRunningScript *s, void *)
 	GameTextAfter();
 	return r;
 }
+static int8 __fastcall CmdHook(CRunningScript *s, void *) { return CoopMultiCommand(s, CmdBody); }
 static void __fastcall
 CmpHook(CRunningScript *s, void *, int flag)
 {

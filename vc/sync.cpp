@@ -498,7 +498,7 @@ static void __cdecl SetBigHook(wchar *s, int style)
 {
 	tMessage &m = CMessages::BIGMessages[style & 0xFFFF].m_Stack[0];
 	// the guest's text (its stunt, its side mission): sent, not shown here
-	bool blanked = !CCoop::IsGuest() && m.m_pText && m.m_nCoopFor == 2;
+	bool blanked = !CCoop::IsGuest() && m.m_pText && m.m_nCoopFor >= 2;
 	if(blanked) s[0] = 0;
 	// style 2 (a place's name, a mission title): the exe takes no new text, not even the empty one that ends it, while the
 	// shown one is in use, so a name that replaced another before the HUD took it stayed on screen for good (a door
@@ -516,7 +516,7 @@ static void __cdecl SetBigHook(wchar *s, int style)
 static void __cdecl SetMsgHook(wchar *s)
 {
 	tMessage &m = CMessages::BriefMessages[0];
-	if(!CCoop::IsGuest() && m.m_pText && m.m_nCoopFor == 2) s[0] = 0;
+	if(!CCoop::IsGuest() && m.m_pText && m.m_nCoopFor >= 2) s[0] = 0;
 	setMsg(s);
 }
 typedef void (__cdecl *HelpFn)(wchar *, int, int);
