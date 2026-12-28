@@ -89,7 +89,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 
 ### Police
 - Police near each player; one chase size for players together, own chases when apart
-- Police helicopters (seen, searchlight on the nearer player `vc_heli_gun_light`, shots), SWAT ropes, spike strips, police ambushes
+- Police helicopters (seen, the host's own searchlight `vc_heli_gun_light`, shots), the ropes that hang from the host's helicopter and the SWAT on them (the host's until they land), script SWAT ropes `vc_swat_rope`, spike strips, police ambushes
 - Ramming a police car gives a star
 
 ### Missions and scripts

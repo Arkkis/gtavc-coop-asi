@@ -5,6 +5,14 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.22.8
+
+- Links with 0.20.0 to 0.22.7, but both players should update: the helicopter's light and ropes match only when both run 0.22.8
+- The police helicopter's searchlight now shines on the same spot for both players
+- The glare of the police helicopter's searchlight now sits on its nose: the original game draws it in the air a few metres ahead
+- SWAT coming down from a police helicopter now slide down its ropes on both screens
+- The host's game no longer crashes when the other player gets into a car while a CLEO script (a cheat script, for example) asks which car the player is in
+
 ## 0.22.7
 
 - Links with 0.20.0 to 0.22.6

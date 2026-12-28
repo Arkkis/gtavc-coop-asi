@@ -152,6 +152,7 @@ static const Cmd cmds[] = {	// the handlers with a co-op line (their argument co
 	{OP_WARP_PLAYER_FROM_CAR_TO_COORD, 4},
 	{OP_CREATE_CAR, 4},
 	{OP_STORE_CAR_CHAR_IS_IN, 1},
+	{OP_STORE_CAR_CHAR_IS_IN_NO_SAVE, 1},
 	{OP_STORE_CAR_PLAYER_IS_IN, 1},
 	{OP_STORE_CAR_PLAYER_IS_IN_NO_SAVE, 1},
 	{OP_IS_PLAYER_WEARING, 1, 2},
@@ -732,11 +733,14 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		s->m_nIp = ip;
 		return 0;
 	}
-	case OP_STORE_CAR_CHAR_IS_IN: {	// "is the player in a car" passed for the guest: the script stores the guest's car
+	case OP_STORE_CAR_CHAR_IS_IN:
+	case OP_STORE_CAR_CHAR_IS_IN_NO_SAVE: {	// "is the player in a car" passed for the guest: the script stores the guest's car
 		CPed *p = PedAt(P[0]);
 		if(!p || p->bInVehicle) break;
 		CVehicle *v = CCoop::GuestCarFor(p);
-		printf("[COOP] script stores the car of a ped on foot: %s\n", v ? "the guest's car" : "none");
+		static CVehicle *logged = (CVehicle*)-1;	// a CLEO script may ask every frame
+		if(v != logged) printf("[COOP] script stores the car of a ped on foot: %s\n", v ? "the guest's car" : "none");
+		logged = v;
 		if(!v && !CCoop::IsLinked()) break;
 		int32 h = v ? CPools::GetVehiclePool()->GetIndex(v) : -1;
 		Store(s, &ip, 1, &h);

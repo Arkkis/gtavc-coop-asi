@@ -152,6 +152,7 @@ constexpr uintptr_t FN_CSprite2d_Draw_rect_rgba = 0x578710;	// the member Draw(c
 constexpr uintptr_t FN_CVehicleModelInfo_GetMaximumNumberOfPassengersFromNumberOfDoors = 0x578A70;
 constexpr uintptr_t FN_CAutomobile_FireTruckControl = 0x57AB30;
 constexpr uintptr_t FN_CCullZones_PlayerNoRain = 0x57E0C0;	// bool (void); called by CTimeCycle::Update, CWeather::AddRain, CHeli::ProcessControl
+constexpr uintptr_t FN_CHeli_PreRenderAlways = 0x5AF2E0;
 constexpr uintptr_t FN_GetAnimHierarchyFromSkinClump = 0x57F250;
 constexpr uintptr_t FN_CMessages_AddMessageWithString = 0x583220;
 constexpr uintptr_t FN_CMessages_AddBigMessageWithNumber = 0x583350;
@@ -356,6 +357,8 @@ constexpr uintptr_t SITE_FareZoneStub_call = 0x455F0C;	// the call FareZoneStub 
 constexpr uintptr_t SITE_DeadStub_call = 0x460D40;	// the call DeadStub replaces
 constexpr uintptr_t SITE_CGame_Process_UpdatePads_call = 0x4A4412;	// CGame::Process: call CPad::UpdatePads (its first call)
 constexpr uintptr_t SITE_CGame_Process_Scripts_call = 0x4A4501;	// call to CTheScripts::Process in CGame::Process
+constexpr uintptr_t IMM_HeliGlare_y = 0x5AF40B, IMM_HeliGlare_z = 0x5AF414;	// the 7.0f and 0.0f of the glare's offset in CHeli::PreRenderAlways
+constexpr uintptr_t SITE_HelisDraw_call = 0x4CA250;	// call to CHeli::SpecialHeliPreRender in CRenderer::ConstructRenderList
 constexpr uintptr_t SITE_CGame_Process_Helis_call = 0x4A451A;	// call to CHeli::UpdateHelis in CGame::Process
 constexpr uintptr_t SITE_CGame_Process_SetPieces_call = 0x4A4538;	// a call in CGame::Process (the set pieces)
 constexpr uintptr_t SITE_CGame_Process_CarGens_call = 0x4A459C;	// a call in CGame::Process (the car generators)

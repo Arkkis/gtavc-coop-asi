@@ -186,14 +186,14 @@ MirrorPhones(void)
 }
 
 // guest: a SWAT man coming down a rope (from a police heli, or a script's CREATE_SWAT_ROPE) is a copy with the abseil anim and the host's
-// positions; the rope is the host heli's own (CHeli::ProcessControl, which a mirror heli does not run) or the script's. One hangs from where
-// the copy was first seen sliding (the heli's height when one is over it) for as long as it slides, then falls as the original's does.
-// (guest, per link: cleared by GameResetGuestLink) by mirror ped slot: the rope's upper end (from its heli when it hangs from one), the
-// copy it was set up for (its handle, -1 none), that heli's host id (-1 none). Here, not in guest.link.game: coop_game.h comes before COOP_MIRROR_PEDS
+// positions. A police heli's rope hangs from its mirror (HeliControlHook, by the host's list); a script's hangs from where the copy was
+// first seen sliding for as long as it slides, then falls as the original's does.
+// (guest, per link: cleared by GameResetGuestLink) by mirror ped slot: the rope's upper end, the copy it was set up for (its handle, -1
+// none), whether it slides from a heli. Here, not in guest.link.game: coop_game.h comes before COOP_MIRROR_PEDS
 static struct {
 	CVector top[COOP_MIRROR_PEDS];
 	int32 whoseRef[COOP_MIRROR_PEDS];
-	int32 heli[COOP_MIRROR_PEDS];
+	bool fromHeli[COOP_MIRROR_PEDS];
 } ropes;
 void
 GameResetGuestLink(void)
@@ -210,13 +210,19 @@ GameResetGuestLink(void)
 		guest.link.game.floorAt = NowMs();
 	}
 }
+bool
+GameOnRope(CPed *p)
+{
+	return p->m_rwObject && RpAnimBlendClumpGetAssociation(p->GetClump(), ANIM_STD_ABSEIL);
+}
+
 static void
 MirrorRopes(void)
 {
 	if(!CCoop::IsGuest()) return;
 	CVector *top = ropes.top;
 	int32 *whoseRef = ropes.whoseRef;
-	int32 *heli = ropes.heli;
+	bool *fromHeli = ropes.fromHeli;
 	for(int i = 0; i < COOP_MIRROR_PEDS; i++){
 		MirrorPed *m = &guest.mirrorPeds[i];
 		CPed *p = m->ped;
@@ -227,32 +233,19 @@ MirrorRopes(void)
 		if(whoseRef[i] != CPools::GetPedRef(p)){
 			whoseRef[i] = CPools::GetPedRef(p);
 			top[i] = p->GetPosition();
-			heli[i] = -1;
+			fromHeli[i] = false;
 			for(int v = 0; v < COOP_MIRROR_VEHS; v++){
 				CVehicle *h = guest.mirrorVehs[v].veh;
-				if(h && h->IsHeli() && h->GetPosition().z > top[i].z
+				if(h && CoopHeliModel(h->GetModelIndex()) && h->GetPosition().z > top[i].z
 					&& (CVector2D(h->GetPosition()) - CVector2D(top[i])).MagnitudeSqr() < sq(12.0f)){
-					heli[i] = guest.mirrorVehs[v].id;
-					top[i] = CVector(top[i].x, top[i].y, h->GetPosition().z - 1.0f) - h->GetPosition();
+					fromHeli[i] = true;
 					break;
 				}
 			}
 			printf("[COOP] mirror ped %d comes down a rope: one hung %s\n",
-				m->id, heli[i] >= 0 ? "from the heli over it" : "where it starts");
+				m->id, fromHeli[i] ? "from the heli over it" : "where it starts");
 		}
-		CVector at = top[i];
-		if(heli[i] >= 0){
-			CVehicle *h = nil;
-			for(int v = 0; v < COOP_MIRROR_VEHS; v++)
-				if(guest.mirrorVehs[v].veh && guest.mirrorVehs[v].id == heli[i]) h = guest.mirrorVehs[v].veh;
-			// its heli went: the rope falls
-			if(!h){
-				whoseRef[i] = -1;
-				continue;
-			}
-			at += h->GetPosition();
-		}
-		CRopes::RegisterRope((uintptr)p, at, false);
+		if(!fromHeli[i]) CRopes::RegisterRope((uintptr)p, top[i], false);
 	}
 }
 

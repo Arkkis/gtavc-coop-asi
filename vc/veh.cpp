@@ -693,31 +693,69 @@ done:
 	cmp byte ptr [esp+0xC], 0
 	ret } }
 
-// --- the searchlight of a mirrored police heli: CHeli::ProcessControl (0x5AD4F0, CHeli vtable 0x69C21C slot 8) aims it near
-// FindPlayerCoors and lights it within 40-60 m (light X +0x2C4, Y +0x2C8, intensity +0x2DC, read by CHeli::PreRenderAlways); the
-// host's heli hunts the player it chases, which is not sent: after the exe's step the guest's copy follows the player nearer to it
+// --- a mirrored police heli: CHeli::ProcessControl (CHeli vtable slot 8) aims the searchlight near FindPlayerCoors and sends SWAT down
+// ropes by its own dice. The guest's copy shows the host's light and ropes instead, and sends no SWAT: the host's men are mirror peds.
+// A rope hangs while its m_aSwatState counts down (the step registers it under the heli each time) and falls when the count ends
+#define HELI_LIGHT_X(h) (*(float *)((char *)(h) + 0x2C4))
+#define HELI_LIGHT_Y(h) (*(float *)((char *)(h) + 0x2C8))
+#define HELI_LIGHT_BRIGHT(h) (*(float *)((char *)(h) + 0x2DC))	// read by CHeli::PreRenderAlways
+#define HELI_NUM_SWAT(h) (*(uint8 *)((char *)(h) + 0x2E3))	// m_numSwat: men still aboard
+#define HELI_SWAT_STATE(h) ((uint8 *)(h) + 0x2E4)	// m_aSwatState[HELI_SWAT]
+enum { HELI_SWAT = 4 };
 typedef void (__thiscall *HeliFn)(CVehicle *);
 static HeliFn heliControl;
+void
+GameHeliState(CVehicle *h, float &x, float &y, float &bright, uint8 &ropes)
+{
+	x = HELI_LIGHT_X(h);
+	y = HELI_LIGHT_Y(h);
+	bright = HELI_LIGHT_BRIGHT(h);
+	for(int i = 0; i < HELI_SWAT; i++) if(HELI_SWAT_STATE(h)[i]) ropes |= 1 << i;
+}
 static void __fastcall
 HeliControlHook(CVehicle *h, void *)
 {
-	heliControl(h);
-	if(!CCoop::IsMirror(h) || h->GetModelIndex() != MI_CHOPPER) return;
-	float &lx = *(float *)((char *)h + 0x2C4), &ly = *(float *)((char *)h + 0x2C8), &li = *(float *)((char *)h + 0x2DC);
-	CVector at = FindPlayerCoors(), other, pos = h->GetPosition();
-	if(CCoop::OtherPlayerAt(&other) && (CVector2D(other) - CVector2D(pos)).MagnitudeSqr() < (CVector2D(at) - CVector2D(pos)).MagnitudeSqr())
-		at = other;
-	if(lx == 0.0f && ly == 0.0f){
-		lx = pos.x;
-		ly = pos.y;
+	if(!CCoop::IsMirror(h) || h->GetModelIndex() != MI_CHOPPER){
+		heliControl(h);
+		return;
 	}
-	float k = Min(1.0f, 0.02f * CTimer::GetTimeStep());
-	lx += (at.x - lx) * k;
-	ly += (at.y - ly) * k;
-	float d = (CVector2D(lx, ly) - CVector2D(pos)).Magnitude(), was = li;
-	bool noRain = ((bool (__cdecl *)(void))FN_CCullZones_PlayerNoRain)();	// CCullZones::PlayerNoRain: the exe's light stays off there too
-	li = noRain || d > 60.0f ? 0.0f : d < 40.0f ? 1.0f : 1.0f - (d - 40.0f) / 20.0f;
-	if(was < 0.5f && li > 0.5f) printf("[COOP] mirror police heli lights its searchlight, %.0f m from its target\n", d);
+	float x = HELI_LIGHT_X(h), y = HELI_LIGHT_Y(h), bright = HELI_LIGHT_BRIGHT(h);
+	uint8 ropes = CCoop::MirrorHeliRopes(h);
+	HELI_NUM_SWAT(h) = 0;
+	for(int i = 0; i < HELI_SWAT; i++){
+		uint8 &left = HELI_SWAT_STATE(h)[i];
+		if(ropes & 1 << i) left = 255;
+		else if(left) left = 1;	// the host's fell: this step lets it go
+	}
+	heliControl(h);
+	CCoop::MirrorHeliLight(h, x, y, bright);
+	HELI_LIGHT_X(h) = x;
+	HELI_LIGHT_Y(h) = y;
+	HELI_LIGHT_BRIGHT(h) = bright;
+}
+
+// the exe draws the light (the spot on the ground, the glare at the nose) and the red tail light of the helis in CHeli::pHelis only, which
+// UpdateHelis fills: the guest skips it, so its copies are drawn here
+typedef void (__cdecl *HelisDrawFn)(void);
+static HelisDrawFn helisDraw;
+static CVehicle *litHeli;	// the copy whose light is on: logged once each time a light comes on
+static void __cdecl
+HelisDrawHook(void)
+{
+	helisDraw();
+	if(!CCoop::IsGuest()) return;
+	bool any = false;
+	for(int i = CPools::GetVehiclePool()->GetSize(); i--;){
+		CVehicle *h = CPools::GetVehiclePool()->GetSlot(i);
+		if(!h || h->GetModelIndex() != MI_CHOPPER || !CCoop::IsMirror(h)) continue;
+		((HeliFn)FN_CHeli_PreRenderAlways)(h);
+		if(HELI_LIGHT_BRIGHT(h) < 0.5f) continue;
+		any = true;
+		if(litHeli == h) continue;
+		litHeli = h;
+		printf("[COOP] mirror police heli lights its searchlight, %.0f m from its target\n", (CVector2D(HELI_LIGHT_X(h), HELI_LIGHT_Y(h)) - CVector2D(h->GetPosition())).Magnitude());
+	}
+	if(!any) litHeli = nil;
 }
 
 // a damaged boat's fire and blow-up: CBoat::ProcessControl (0x59FE90, CBoat vtable 0x69B0B4 slot 8) takes them only within 200 m of the
@@ -867,7 +905,12 @@ GameVehHooks(void)
 	patch::End();
 	patch::Begin("mirror police heli searchlight");
 	heliControl = (HeliFn)patch::Hook(0x5AD4F0, HeliControlHook, 10);	// CHeli::ProcessControl: push x4, sub esp, 1F0h (10 bytes)
+	helisDraw = (HelisDrawFn)patch::Call(SITE_HelisDraw_call, HelisDrawHook);
 	patch::End();
+	// the exe draws the searchlight's glare 7 m ahead of the heli's middle, but its nose ends at 3.5 m: put it on the nose
+	static const float glareY = 3.6f, glareZ = -0.3f;
+	patch::Bytes(IMM_HeliGlare_y, &glareY, 4);
+	patch::Bytes(IMM_HeliGlare_z, &glareZ, 4);
 	patch::Begin("police");	// cops after either player, arrests of the guest
 	// in 0x428A50+0x482 (an unnamed function a table points to)
 	patch::CallAt(0x428ED2, PoliceCarStub, "\xA1\x2C\x4B\x97\x00\xA3\x88\x6A\x9B\x00", 10);
