@@ -424,7 +424,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		enum { LOCATE_3D_ARGS = 8 };	// the player, the place, the half sizes, the marker
 		uint32 after = ip;
 		Collect(s, &after, LOCATE_3D_ARGS);
-		if(GameGuestLiftWaits(s, *(CVector *)&params[1], *(CVector *)&params[4])){	// answered no
+		if(GameGuestLiftWaits(s, *(CVector *)&params[1])){	// answered no
 			cmpScript = nil;
 			*((bool *)s + 0x82) = neg;
 			(s->*AsiFn<void (CRunningScript::*)(bool)>(FN_CRunningScript_UpdateCompareFlag))(false);
