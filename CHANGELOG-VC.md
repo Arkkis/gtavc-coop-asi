@@ -21,6 +21,8 @@ Changes not yet in a release wait under Unreleased.
 - Fixed: a traffic bike could ride on through the streets with nobody on it, on both screens, after the joined player ran into it and its rider fell off. It now stays where it stopped. The host needs the update for this
 - Fixed: the rider of a bike in the distance could be invisible to the joined player. The joined player needs the update for this
 - Phnom Penh '86: both players now shoot from the same side of the helicopter, the joined player from the door behind the host's. From the other side there was nobody to shoot: the helicopter keeps its left side to the island for the whole flight. Both players need this version
+- Fixed, Supply & Demand: the joined player fell off the boat as soon as the first enemy boat came close in the shooting. They now stay on it until the mission takes the host's player off
+- Fixed, Supply & Demand: Tommy and Lance shook on the joined player's screen during their talk in the boat
 
 ## 0.22.1
 

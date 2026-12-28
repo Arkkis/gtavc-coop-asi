@@ -80,6 +80,7 @@ struct CoopHostGame {
 struct CoopGuestGame {
 	// ATTACH_CUTSCENE_OBJECT_TO_VEHICLE waiting for my copy of the vehicle (the event comes before the list that makes it; until 0 = free)
 	struct { int32 obj, veh; uint32 until; } cutAttach[4];
+	int32 cutRide;	// CutsceneRideFrame: my copy of the vehicle the scene's actors are attached to (a vehicle handle), 0 none
 	bool frozeMe;	// the host's script froze the player (FREEZE_CHAR_POSITION, event 102): undone at link loss
 	// when I last collected an asset's revenue (ms, 0 never): a host list from before it heard does not fill my copy again
 	uint32 assetTookAt;

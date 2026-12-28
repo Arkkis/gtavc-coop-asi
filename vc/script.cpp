@@ -929,9 +929,11 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		}
 		break;
 	}
-	case OP_DETACH_CHAR_FROM_CAR:
-		CCoop::CutEvent(CUT_DETACH_CHAR_FROM_CAR);
+	case OP_DETACH_CHAR_FROM_CAR: {	// the host's player only: a script's own gunmen are let go too (Supply & Demand's speeders, one by one)
+		CPed *p = PedAt(P[0]);
+		if(p && p->IsPlayer() && p == CWorld::Players[0].m_pPed) CCoop::CutEvent(CUT_DETACH_CHAR_FROM_CAR);
 		break;
+	}
 	case OP_REMOVE_ALL_CHAR_WEAPONS: {
 		CPed *p = PedAt(P[0]);
 		if(p && p->IsPlayer() && p == CWorld::Players[0].m_pPed) CCoop::CutEvent(CUT_REMOVE_WEAPONS);
