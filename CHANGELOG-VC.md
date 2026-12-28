@@ -20,6 +20,7 @@ Changes not yet in a release wait under Unreleased.
 - With REVIVE on, a player with no taxi job of their own is no longer left lying down to wait for help while the other one drives a taxi
 - Fixed: a traffic bike could ride on through the streets with nobody on it, on both screens, after the joined player ran into it and its rider fell off. It now stays where it stopped. The host needs the update for this
 - Fixed: the rider of a bike in the distance could be invisible to the joined player. The joined player needs the update for this
+- Phnom Penh '86: both players now shoot from the same side of the helicopter, the joined player from the door behind the host's. From the other side there was nobody to shoot: the helicopter keeps its left side to the island for the whole flight. Both players need this version
 
 ## 0.22.1
 

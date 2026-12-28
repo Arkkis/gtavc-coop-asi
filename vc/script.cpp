@@ -925,6 +925,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		if(p && p == FindPlayerPed() && VehAt(P[1])){
 			CVector rot(F(6), 0.0f, 0.0f);
 			CCoop::CutEvent(CUT_ATTACH_CHAR_TO_CAR, P[7], P[1], 0, V(2), nil, &rot, P[5]);
+			GameHostRides(VehAt(P[1]), *V(2), P[5], F(6));
 		}
 		break;
 	}
