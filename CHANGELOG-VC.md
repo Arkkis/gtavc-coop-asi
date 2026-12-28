@@ -3,6 +3,11 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## Unreleased
+
+- Fixed a freeze and crash, mostly on the friend's screen: a fault of the original game could give a player or pedestrian standing exactly in line with an upright surface a height that is no number, and the camera then kept it for good
+- A player whose position still goes wrong is put back where they last stood, with the camera, before it can stop the game
+
 ## 0.22.1
 
 - Links with 0.20.0 to 0.22.0. The host needs the update

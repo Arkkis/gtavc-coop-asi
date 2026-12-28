@@ -6,6 +6,8 @@
 #include "../core/src/game.h"	// Log
 #include "../core/src/patch.h"
 #include "../core/src/readwait.h"
+#include "coop_rules.h"	// CoopHeightOnLine
+#include "coop_transport.h"	// NowMs
 
 // 1. CPed::DeleteRwObject (0x50D8D0, slot 6 of every ped vtable) is `call CEntity::DeleteRwObject; ret`: the clump goes and with it the seat anim
 // m_pVehicleAnim (+0x1F8) that the ped keeps pointing at (a seated player re-dressed by a mission start, the avatar's undress, a replayed
@@ -219,7 +221,61 @@ WeaveDistance(float sqr)
 	return sqr > 1.0f ? sqrtf(sqr) : 1.0f;
 }
 
-// 6. The game's wait for a file read (CdStreamSync 0x4083D0) and the end of a read in the reader thread (CdStreamThread 0x408270) can
+// 6. The ground under a ped or wheel (a vertical line against a triangle, CCollision 0x4114E0 for the one it stood on last and 0x411B20
+// for a model's) is worked out as a share of the line, divided by how steep the triangle is to it. Exactly in the plane of an upright
+// triangle that is 0/0 or x/0, and with Direct3D's 24-bit FPU nearly so gives any height at all: the exe says "hit" with a height that is no
+// number, or metres off the line, and writes it into the ped (the guest's camera took the NaN over: a freeze of 37 s, then a crash).
+// A hit whose height is not on the line is no hit.
+struct StoredTriangle {	// CStoredCollPoly
+	CVector verts[3];
+	bool valid;
+	char pad[3];
+};
+static_assert(sizeof(StoredTriangle) == 0x28, "CStoredCollPoly");
+typedef bool (__cdecl *StoredGroundFn)(const CVector *, float, CColPoint *, StoredTriangle *);
+typedef bool (__cdecl *ModelGroundFn)(const float *, void *, void *, CColPoint *, float *, bool, bool, StoredTriangle *);
+static StoredGroundFn storedGround;
+static ModelGroundFn modelGround;
+
+static void
+SayGroundMiss(const char *which, float x, float y, float z, float hit)
+{
+	static uint32 saidAt;
+	uint32 now = NowMs();
+	if(saidAt && CoopElapsed(now, saidAt) < 10000) return;
+	saidAt = now;
+	printf("[COOP] fix: ground hit of an upright triangle passed over (%s) at %.2f %.2f %.2f: its height came out as %.2f\n", which, x, y, z, hit);
+}
+
+static bool __cdecl
+StoredGroundHook(const CVector *from, float zEnd, CColPoint *hit, StoredTriangle *tri)
+{
+	if(!storedGround(from, zEnd, hit, tri)) return false;
+	if(CoopHeightOnLine(hit->point.z, from->z, zEnd)) return true;
+	SayGroundMiss("stood on", from->x, from->y, from->z, hit->point.z);
+	tri->valid = false;	// as the exe leaves it at a miss: the caller goes on to the models
+	return false;
+}
+
+// line: a CColLine, its start at 0 and its end at 0x10
+static bool __cdecl
+ModelGroundHook(const float *line, void *mat, void *model, CColPoint *hit, float *nearest, bool ignoreSeeThrough, bool arg7, StoredTriangle *tri)
+{
+	CColPoint hitWas = *hit;
+	float nearestWas = *nearest;
+	StoredTriangle triWas;
+	if(tri) triWas = *tri;
+	if(!modelGround(line, mat, model, hit, nearest, ignoreSeeThrough, arg7, tri)) return false;
+	if(CoopHeightOnLine(hit->point.z, line[2], line[6])) return true;
+	SayGroundMiss("model", line[0], line[1], line[2], hit->point.z);
+	// the nearest hit so far stays the one found before this model
+	*hit = hitWas;
+	*nearest = nearestWas;
+	if(tri) *tri = triWas;
+	return false;
+}
+
+// 7. The game's wait for a file read (CdStreamSync 0x4083D0) and the end of a read in the reader thread (CdStreamThread 0x408270) can
 // miss each other, and the game then stands still for good while loading (core/src/readwait.h). In before the game makes the reader
 // thread: DllMain runs ahead of the exe's own start, and with a reader already there the code could be running while it changes, so the
 // fix stays out then.
@@ -290,5 +346,9 @@ GameFixHooks(void)
 	patch::Begin("fix: steering round a ped or object at the car's centre");
 	patch::Call(SITE_WeaveDistance_call_422D9E, WeaveDistance);
 	patch::Call(SITE_WeaveDistance_call_423271, WeaveDistance);
+	patch::End();
+	patch::Begin("fix: ground hit of an upright triangle");
+	storedGround = (StoredGroundFn)patch::Hook(FN_CCollision_IsStoredPolyStillValidVerticalLine, StoredGroundHook, 10);
+	modelGround = (ModelGroundFn)patch::Hook(FN_CCollision_ProcessVerticalLine, ModelGroundHook, 7);
 	patch::End();
 }

@@ -4,6 +4,7 @@
 #include "../core/src/patch.h"
 #include "../core/src/game.h"
 #include "coop_plugins.h"	// PluginRole
+#include "coop_rules.h"	// CoopMendNaNs
 #include <string.h>
 
 void GameReadKeys(void);	// ui.cpp
@@ -61,6 +62,24 @@ GameMenuFrameCap(void)
 
 void GameSyncFrame(void);	// sync.cpp
 bool CoopDummyPoolFull(void);	// fixes.cpp
+// After the game's frame, before it is drawn: the camera without NaN. It eases from its own last values, so a target that was no number
+// for one frame stays in it for good; CStreaming::DeleteFarAwayRwObjects then counts sectors up from INT_MIN (the game stood still for 37 s)
+// and CCoronas::Render's line of sight reads outside the sector array (the crash after).
+static uint32 soundCamera[sizeof(CCamera)/sizeof(uint32)];
+void
+GameCameraMend(void)
+{
+	static uint32 saidAt;	// NowMs of the last log line
+	static const bool off = TestEnv("COOP_NOPOSEHEAL") != nil;	// test switch: as before
+	if(off) return;
+	int mended = CoopMendNaNs((uint32*)&TheCamera, soundCamera, ARRAY_SIZE(soundCamera));
+	uint32 now = NowMs();
+	if(!mended || (saidAt && CoopElapsed(now, saidAt) < 1000)) return;
+	saidAt = now;
+	printf("[COOP] the camera had %d values that are no number: each back to its last sound one, at %.1f %.1f %.1f at wall %u\n", mended,
+		TheCamera.GetPosition().x, TheCamera.GetPosition().y, TheCamera.GetPosition().z, (unsigned)now);
+}
+
 void
 GameCoopAfter(void)
 {
