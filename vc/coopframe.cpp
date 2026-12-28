@@ -6,6 +6,8 @@
 #include "coop_plugins.h"	// PluginRole
 #include "coop_rules.h"	// CoopMendNaNs
 #include <string.h>
+void CoopMultiProcess(void);	// EXPERIMENT, coop_multi.cpp: each guest in turn
+void CoopMultiPostWorld(void);
 
 void GameReadKeys(void);	// ui.cpp
 // CCoop::Init ran: the first start's call is here, a restart's after CStats::Init in CGame::Initialise or ReInitGameObjectVariables
@@ -29,7 +31,7 @@ GameCoopBefore(void)
 		memset(&CPad::GetPad(0)->NewState, 0, sizeof(CPad::GetPad(0)->NewState));
 	}
 	CCoop::MissionPassedWatch();
-	CCoop::Process();
+	CoopMultiProcess();
 	extern unsigned char guestWeather;
 	guestWeather = CCoop::IsGuest();
 }
@@ -84,7 +86,7 @@ void
 GameCoopAfter(void)
 {
 	GameSyncFrame();
-	CCoop::PostWorld();
+	CoopMultiPostWorld();
 }
 
 // The calls of CGame::Process (1.0) guards: the guest runs no scripts, street life, traffic, helis, cranes or
