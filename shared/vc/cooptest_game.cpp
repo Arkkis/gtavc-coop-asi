@@ -687,23 +687,47 @@ GameNewVehicle(int model, uint8 createdBy)
 bool GameFlyableHeli(int model) { return true; }
 
 
-// COOP_BADGROUND=<frame>: for a second the triangle the player's ped remembers standing on (CPed+0x120, three corners and a valid byte at
-// +0x24) is an upright one whose plane goes exactly through the ped: the exe's ground check divides 0 by 0 on it and says the ped stands at a
-// height that is no number
+// COOP_BADGROUND=<frame>: for a second the triangle the test's ped (COOP_SPAWNPED) remembers standing on (CPed+0x120, three corners and a valid
+// byte at +0x24) is an upright one whose plane goes exactly through the ped: the exe's ground check divides 0 by 0 on it and says the ped
+// stands at a height that is no number. Not a player's: the exe asks that triangle only for peds of another type than the first player's, and
+// only while the ped's distance from it (+0x148) is short
 bool
 Hook_COOP_BADGROUND(void)
 {
-	enum { STORED_TRIANGLE = 0x120, STORED_TRIANGLE_VALID = 0x144, LASTS_FRAMES = 30 };
-	CPed *me = FindPlayerPed();
+	enum { STORED_TRIANGLE = 0x120, STORED_TRIANGLE_VALID = 0x144, STORED_TRIANGLE_DISTANCE = 0x148, LASTS_FRAMES = 30 };
+	CPed *ped = TestPed();
 	int from = EnvFrame("COOP_BADGROUND");
-	if(!getenv("COOP_BADGROUND") || !me || me->bInVehicle || frames < from || frames >= from + LASTS_FRAMES) return false;
-	CVector p = me->GetPosition(), *corner = &AsiAt<CVector>(me, STORED_TRIANGLE);
+	if(!getenv("COOP_BADGROUND") || !ped || ped->bInVehicle || frames < from || frames >= from + LASTS_FRAMES) return false;
+	CVector p = ped->GetPosition(), *corner = &AsiAt<CVector>(ped, STORED_TRIANGLE);
 	corner[0] = CVector(p.x, p.y - 2.0f, p.z - 3.0f);
 	corner[1] = CVector(p.x, p.y + 2.0f, p.z - 3.0f);
 	corner[2] = CVector(p.x, p.y, p.z + 3.0f);
-	AsiAt<bool>(me, STORED_TRIANGLE_VALID) = true;
-	if(frames == from) printf("[COOP] test: my player stands in the plane of an upright triangle at %.2f %.2f %.2f\n", p.x, p.y, p.z);
-	if(frames == from + LASTS_FRAMES - 1) printf("[COOP] test: the upright triangle is over, my player at %.2f %.2f %.2f\n", p.x, p.y, p.z);
+	AsiAt<bool>(ped, STORED_TRIANGLE_VALID) = true;
+	AsiAt<float>(ped, STORED_TRIANGLE_DISTANCE) = 0.0f;
+	ped->m_vecMoveSpeed.z = -0.02f;	// the exe asks for no ground under a ped that does not move at all
+	if(frames == from) printf("[COOP] test: ped %d stands in the plane of an upright triangle at %.2f %.2f %.2f\n", CPools::GetPedRef(ped), p.x, p.y, p.z);
+	if(frames == from + LASTS_FRAMES - 1) printf("[COOP] test: the upright triangle is over, ped at %.2f %.2f %.2f\n", p.x, p.y, p.z);
+	return false;
+}
+
+// COOP_STANDAT=<frame>, COOP_STANDPOS=x,y,z: for two seconds my player is held at exactly this x and y (every bit counts: one float further the
+// exe's ground check is right again); z is set once, after that the ground check decides it
+bool
+Hook_COOP_STANDAT(void)
+{
+	enum { LASTS_FRAMES = 60 };
+	CPed *me = FindPlayerPed();
+	const char *pos = getenv("COOP_STANDPOS");
+	int from = EnvFrame("COOP_STANDAT");
+	float x, y, z;
+	if(!getenv("COOP_STANDAT") || !pos || !me || me->bInVehicle || frames < from || frames >= from + LASTS_FRAMES) return false;
+	if(sscanf(pos, "%f,%f,%f", &x, &y, &z) != 3) return false;
+	CVector was = me->GetPosition();
+	if(frames == from) printf("[COOP] test: my player held at %.9g %.9g\n", x, y);
+	if(frames == from + LASTS_FRAMES - 1) printf("[COOP] test: my player held no longer, at %.2f %.2f %.2f\n", was.x, was.y, was.z);
+	if(was.z != was.z) return false;	// without the fix: the game goes on with what its ground check gave
+	me->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f);
+	me->GetMatrix().GetPosition() = CVector(x, y, frames == from ? z : was.z);
 	return false;
 }
 

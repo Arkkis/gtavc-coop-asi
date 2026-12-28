@@ -1251,10 +1251,17 @@ scn_vc_guest_no_save(){ VCONLY || return 0
 	local f="$root/$SANDBOX/wine-join$ASI_SLOT/drive_c/users/$USER/Documents/$USERFILES/GTAVCsf7.b"
 	[ ! -e "$f" ] || FAIL "guest: a save file was written: $f"
 }
-scn_upright_ground_guest(){	# the guest stands exactly in the plane of an upright triangle: the exe's ground check gave a height that is no number (the guest froze and crashed); COOP_PATCHOFF="ground hit" on the guest shows it
-	RUN -t 45 -d "guest:the upright triangle is over" -h "COOP_GOTO=flat" -g "COOP_GOTO=flat,-2,7 COOP_BADGROUND=+3000"
-	EXPECT guest "test: my player stands in the plane of an upright triangle"
-	EXPECT guest "fix: ground hit of an upright triangle passed over \\(stood on\\)"
-	EXPECT guest "test: the upright triangle is over, my player at -?[0-9.]+ -?[0-9.]+ [0-9.]+$"
+scn_upright_ground_ped(){	# a street ped of the host stands exactly in the plane of an upright triangle: the exe's ground check gives it a height that is no number; COOP_PATCHOFF=upright on the host shows it
+	RUN -t 45 -d "host:the upright triangle is over" -h "COOP_GOTO=flat COOP_SPAWNPED=+2000 COOP_SPAWNPEDAT=98,-836,11 COOP_BADGROUND=+5000" -g "COOP_GOTO=flat,-2,7"
+	EXPECT host "test: ped [0-9]+ stands in the plane of an upright triangle"
+	EXPECT host "fix: ground hit of an upright triangle passed over \\(stood on\\)"
+	EXPECT host "test: the upright triangle is over, ped at -?[0-9.]+ -?[0-9.]+ [0-9.]+$"
+	REJECT host "went NaN|off the map|HANG|CRASH"
+}
+scn_upright_ground_kerb(){	# the guest stands on the road at Fort Baxter exactly in the plane of a kerb's upright side (the place of a real crash): the exe's ground check on the map gave a height that is no number; COOP_PATCHOFF=upright on the guest shows it
+	RUN -t 60 -d "guest:my player held no longer" -h "COOP_TELEPORT=-1508.7,-329.4,14.7,0" -g "COOP_TELEPORT=-1511.7,-331.4,14.7,0 COOP_STANDAT=+12000 COOP_STANDPOS=-1510.74866,-331.390503,14.87"
+	EXPECT guest "test: my player held at -1510.74866 -331.390503"
+	EXPECT guest "fix: ground hit of an upright triangle passed over \\(model\\)"
+	EXPECT guest "test: my player held no longer, at -1510.75 -331.39 1[0-9.]+$"
 	REJECT guest "pose is no number|the camera had|HANG|CRASH"
 }
