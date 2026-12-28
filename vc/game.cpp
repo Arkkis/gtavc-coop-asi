@@ -39,6 +39,7 @@ static void (__cdecl *frontendIdle)(void);
 // coopframe.cpp
 void GameCoopBefore(void);
 void GameCoopAfter(void);
+void GameCameraMend(void);
 void GameCoopHooks(void);
 void GameFrameCapHook(void);
 int GameMenuFrameCap(void);
@@ -78,6 +79,7 @@ GameProcessHook(void)
 		GameOptionalEngineHooks();
 	}
 	gameProcess();
+	GameCameraMend();
 	// ui.cpp: the pad back for the menu, what Idle draws behind it
 	{
 		void GameMenuFrameEnd(void);

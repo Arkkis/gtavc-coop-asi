@@ -25,6 +25,8 @@ Changes not yet in a release wait under Unreleased.
 - Fixed, Supply & Demand: Tommy and Lance shook on the joined player's screen during their talk in the boat
 - Fixed: the host taking a lift to a rooftop (the Vice City News tower and the two other downtown towers) faded the friend's screen too and turned their camera. A lift is now for the player who steps in it, as the interior doors are: a friend standing beside the host stays where they are and can take the lift themselves
 - Fixed: the friend could not get onto such a rooftop: still running, they were taken straight back down and up again, over and over, and the host's camera turned each time. The friend now goes up and down alone, with a fade of their own, and the host notices nothing
+- Fixed a freeze and crash, mostly on the friend's screen: a fault of the original game could give a player or pedestrian standing exactly in line with an upright surface a height that is no number, and the camera then kept it for good
+- A player whose position still goes wrong is put back where they last stood, with the camera, before it can stop the game
 
 ## 0.22.1
 
