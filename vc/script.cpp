@@ -528,7 +528,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 				WarpPlayerOutOfCar(ped);
 			}
 			// a lift takes the host alone: a guest beside it stays, or takes the lift itself
-			if(!GameHostInLift(s)) CCoop::ScriptMovesHost(pos);
+			if(!GameHostInLift(s)) CCoop::ScriptMovesHost(pos, s);
 			break;
 		}
 		printf("[COOP] script moves the guest to %.0f %.0f %.0f (its own check started this)\n", pos.x, pos.y, pos.z);
