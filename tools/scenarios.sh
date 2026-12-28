@@ -887,6 +887,27 @@ _vc_door(){ VCONLY || return 0; local IFS='|'; set -- $1 $(_vc_doors $2); unset 
 scn_vc_door_malibu_guest(){ _vc_door guest malibu; }
 scn_vc_door_malibu_host(){ _vc_door host malibu; }
 scn_vc_door_malibu_both(){ _vc_door both malibu; }
+scn_vc_door_host_guest_bike(){	# the host walks into the Ammu-Nation range while the guest rides a bike elsewhere: the door's "on a bike?" is the host's (the guest's was taken for it: deleted, the guest moved to the door, the host left on a black screen)
+	VCONLY || return 0
+	local IFS='|'; set -- $(_vc_doors downtown); unset IFS
+	RUN -t 90 -h "COOP_SPAWNCAR=+0 COOP_SPAWNMODEL=pcj600 COOP_SPAWNAT=1300,-868,15,0 COOP_AUDIT=1 COOP_GOD=1 $_vc_door_globals COOP_STEPS=+18000:tp:$3;~3000:tp:$4" -g "COOP_ENTERCAR=+5000 COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1"
+	EXPECT host "guest took seat 0 of vehicle"
+	EXPECT host "script area 0 -> $2$"
+	EXPECT host "the host's own fade is over"
+	REJECT host "its own check started this|the guest is the one in a car|guest left vehicle|the screen was black"
+	REJECT guest "player out at wall|DESYNC|CRASH"
+}
+scn_vc_dark_ends(){	# a black screen on the host that no script ends: it fades back in by itself
+	VCONLY || return 0
+	RUN -t 60 -d "host:the screen was black for 1[0-9]+ ms" -h "COOP_AUDIT=1 COOP_STEPS=+5000:fadeout"
+	EXPECT host "the screen was black for 1[0-9]+ ms with nothing to end it: it fades in$"
+}
+scn_vc_dark_esc(){	# ... and Esc brings it back at once, with the pause menu
+	VCONLY || return 0
+	RUN -t 60 -d "host:the pause menu opens" -h "COOP_AUDIT=1 COOP_STEPS=+5000:fadeout;~4000:esc"
+	EXPECT host "the screen was black for [23][0-9]+ ms with nothing to end it: it fades in and the pause menu opens"
+	REJECT host "the screen was black for 1[0-9][0-9][0-9][0-9] ms"
+}
 scn_vc_door_police_guest(){ _vc_door guest police; }
 scn_vc_door_police_peds_guest(){ _vc_door peds_guest police; }
 scn_vc_door_police_peds_host(){ _vc_door peds_host police; }

@@ -19,7 +19,7 @@ static const Cmd cmds[] = {	// the handlers with a co-op line (their argument co
 	{OP_SET_TIME_SCALE, 1},
 	{OP_SET_FIXED_CAMERA_POSITION, 6},
 	{OP_POINT_CAMERA_AT_POINT, 4},
-	{OP_DO_FADE, 2},
+	{OP_DO_FADE, 2}, {OP_DELETE_CAR, 1},
 	{OP_OVERRIDE_NEXT_RESTART, 4},
 	{OP_CANCEL_OVERRIDE_RESTART, 0},
 	{OP_DRAW_SHADOW, 10},
@@ -388,6 +388,7 @@ Confiscation(CRunningScript *s, int op, const int32 *P, uint32 ip, int8 (*run)(C
 	*r = 0;
 	return true;
 }
+static CRunningScript *darkenedHost;	// the script whose DO_FADE last faded the host's screen out, nil once a script faded it in
 static int cutModel = -1;	// CREATE_CUTSCENE_OBJECT's model while its handler runs (CutObjHook)
 
 int8
@@ -483,6 +484,15 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		return 0;
 	}
 	switch(op){	// before the handler
+	// an interior door deletes the bike its player came on; one the guest sits on too (the host on its pillion) stays the guest's
+	case OP_DELETE_CAR: {
+		CVehicle *v = CPools::GetVehiclePool()->GetAt(P[0]);
+		if(v && CCoop::DoorScript() && CCoop::IsGuestCar(v)){
+			printf("[COOP] door: the guest's bike %d is not deleted\n", P[0]);
+			skip = true;
+		}
+		break;
+	}
 	// the copy of the guest's car stays the player's
 	case OP_SET_CAR_STATUS: {
 		CVehicle *v = CPools::GetVehiclePool()->GetAt(P[0]);
@@ -544,10 +554,12 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		if(!(hostSide = CCoop::HostSideCommand() || CCoop::HostAloneCommand())) CCoop::scriptHoldsPlayer = P[1] == 0;
 		break;
 	case OP_DO_FADE:
-		if(CCoop::GuestOwnsCamera()){
+		// the script that darkened the host's screen brings it back, whoever its checks have passed for since
+		if(CCoop::GuestOwnsCamera() && !(P[1] != 0 && darkenedHost == s)){
 			s->m_nIp = ip;
 			return 0;
 		}
+		darkenedHost = P[1] == 0 ? s : nil;
 		if(GameLiftFade(s, P[1] == 0) || CCoop::HostAloneCommand()) CCoop::HostOwnFade();
 		break;
 	case OP_SET_CAMERA_IN_FRONT_OF_PLAYER:
