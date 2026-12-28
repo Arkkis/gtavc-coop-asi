@@ -3,9 +3,14 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
-## Unreleased
+## 0.22.2
 
-- Both players should update
+- Links with 0.20.0 to 0.22.1. Both players should update
+- Fixed a freeze and crash, mostly on the friend's screen: a fault of the original game could give a player or pedestrian standing exactly in line with an upright surface a height that is no number, and the camera then kept it for good
+- A player whose position still goes wrong is put back where they last stood, with the camera, before it can stop the game
+- Fixed: the host walking through an interior's door while the friend rode a bike anywhere on the map could be left on a black screen for good, and the friend's bike was deleted under them and they were moved to the door. In the friend's dirt bike trial that also failed the trial. The host needs the update for this
+- Two players on one bike at an interior's door: the host goes in alone, and the friend keeps the bike
+- A black screen in linked play that nothing ends now comes back by itself after 12 seconds, and Esc brings it back at once and opens the pause menu
 - Fixed: a player who had once ridden on the back of a bike died when that bike blew up, wherever they were by then
 - Fixed: taking the other player's bike while standing right beside it left them riding on by themselves on their own screen; they are now put off the bike at once
 - Fixed: holding the key to take the other player's seat threw the thief straight back out if the key was still down when they sat
@@ -25,11 +30,6 @@ Changes not yet in a release wait under Unreleased.
 - Fixed, Supply & Demand: Tommy and Lance shook on the joined player's screen during their talk in the boat
 - Fixed: the host taking a lift to a rooftop (the Vice City News tower and the two other downtown towers) faded the friend's screen too and turned their camera. A lift is now for the player who steps in it, as the interior doors are: a friend standing beside the host stays where they are and can take the lift themselves
 - Fixed: the friend could not get onto such a rooftop: still running, they were taken straight back down and up again, over and over, and the host's camera turned each time. The friend now goes up and down alone, with a fade of their own, and the host notices nothing
-- Fixed a freeze and crash, mostly on the friend's screen: a fault of the original game could give a player or pedestrian standing exactly in line with an upright surface a height that is no number, and the camera then kept it for good
-- Fixed: the host walking through an interior's door while the friend rode a bike anywhere on the map could be left on a black screen for good, and the friend's bike was deleted under them and they were moved to the door. In the friend's dirt bike trial that also failed the trial. The host needs the update for this
-- Two players on one bike at an interior's door: the host goes in alone, and the friend keeps the bike
-- A black screen in linked play that nothing ends now comes back by itself after 12 seconds, and Esc brings it back at once and opens the pause menu
-- A player whose position still goes wrong is put back where they last stood, with the camera, before it can stop the game
 
 ## 0.22.1
 
