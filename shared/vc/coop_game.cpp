@@ -2477,12 +2477,13 @@ WeaponIconTexture(int weapon)
 }
 
 bool
-GameDrawWeaponIcon(int weapon, const CRect &to)
+GameDrawWeaponIcon(int weapon, const CRect &to, uint8 alpha)
 {
 	void *texture = weapon >= 0 && weapon <= WEAPONTYPE_CAMERA ? WeaponIconTexture(weapon) : nil;	// a CSprite2d is this one pointer
 	if(!texture) return false;
-	CRGBA white(255, 255, 255, 255);
-	((void (__thiscall *)(void *, const CRect &, const CRGBA &))FN_CSprite2d_Draw_rect_rgba)(&texture, to, white);
+	CRGBA white(255, 255, 255, alpha);
+	CRect upright(to.left, to.top, to.right, to.bottom);	// the sprite's upper edge goes to the rect's top, which holds the larger y in ours
+	((void (__thiscall *)(void *, const CRect &, const CRGBA &))FN_CSprite2d_Draw_rect_rgba)(&texture, upright, white);
 	return true;
 }
 

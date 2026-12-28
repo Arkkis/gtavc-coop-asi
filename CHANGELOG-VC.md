@@ -3,6 +3,14 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## Unreleased
+
+## 0.22.6
+
+- Links with 0.20.0 to 0.22.5
+- The tag over the other player gets smaller and fades out as you get farther apart: it starts to fade at about 20 metres and is gone at 35, where before it showed up to 80
+- The weapon icon in that tag is the right way up
+
 ## 0.22.5
 
 - Links with 0.20.0 to 0.22.4
