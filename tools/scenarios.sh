@@ -910,6 +910,18 @@ scn_vc_door_host_on_guest_bike(){	# the host rides in on the pillion of the gues
 	REJECT host "its own check started this|guest left vehicle|the screen was black|CRASH"
 	REJECT guest "player out at wall|DESYNC|CRASH"
 }
+scn_vc_door_host_bike_guest_pillion(){	# ... and the guest on the pillion of the host's bike: the host goes in alone, the guest keeps its seat and gets off when it wants
+	VCONLY || return 0
+	local IFS='|'; set -- $(_vc_doors downtown); unset IFS
+	RUN -t 90 -h "COOP_HOSTWALK=+900000 COOP_AUDIT=1 COOP_GOD=1 $_vc_door_globals COOP_STEPS=+1000:tp:-670,1190,11;~2000:spawn:pcj600:-666.2,1193,0,10.3;~1000:enter:0;~1000:cue:1;~20000:tp:-667.85,1210.9,11,90" -g "COOP_AUDIT=1 COOP_NOFOLLOW=1 COOP_GOD=1 COOP_STEPS=@cue:1:tp:-664,1190,11;~3000:enter:1:wait;~30000:exit"
+	EXPECT host "guest took seat 1 of vehicle"
+	EXPECT host "door: the guest's bike [0-9]+ is not deleted"
+	EXPECT host "script area 0 -> $2$"
+	EXPECT host "the host's own fade is over"
+	EXPECT guest "player out at wall"
+	REJECT host "its own check started this|the screen was black|CRASH"
+	REJECT guest "DESYNC|CRASH"
+}
 scn_vc_contact_law1_guest(){	# the guest alone reaches Ken's contact (the main script's own thread LAW1, main.scm 45576): its fade out, the mission's fades and its end run through on both screens
 	VCONLY || return 0
 	RUN -t 230 -d "host:mission passed: LAW_1|mission failed" -h "COOP_MISSIONLOG=1 COOP_MISSIONPEDS=1 COOP_GOD=1 COOP_AUDIT=1 COOP_STEPS=+1000:startscript:45576;@2246:tp:95.4,-1135.5,9.4,0;@3598:tp:-237,-1360.1,7.1,0;@10347:tpcrew:101.8,-1479.1,10.4,0" -g "COOP_GOD=1 COOP_NOFOLLOW=1 COOP_AUDIT=1 COOP_STEPS=+5000:tp:113,-830,-100;~3000:tp:119.2,-826.9,9.7"

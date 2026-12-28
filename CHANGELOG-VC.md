@@ -27,6 +27,7 @@ Changes not yet in a release wait under Unreleased.
 - Fixed: the friend could not get onto such a rooftop: still running, they were taken straight back down and up again, over and over, and the host's camera turned each time. The friend now goes up and down alone, with a fade of their own, and the host notices nothing
 - Fixed a freeze and crash, mostly on the friend's screen: a fault of the original game could give a player or pedestrian standing exactly in line with an upright surface a height that is no number, and the camera then kept it for good
 - Fixed: the host walking through an interior's door while the friend rode a bike anywhere on the map could be left on a black screen for good, and the friend's bike was deleted under them and they were moved to the door. In the friend's dirt bike trial that also failed the trial. The host needs the update for this
+- Two players on one bike at an interior's door: the host goes in alone, and the friend keeps the bike
 - A black screen in linked play that nothing ends now comes back by itself after 12 seconds, and Esc brings it back at once and opens the pause menu
 - A player whose position still goes wrong is put back where they last stood, with the camera, before it can stop the game
 
