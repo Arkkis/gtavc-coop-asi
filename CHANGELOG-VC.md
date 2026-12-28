@@ -3,7 +3,7 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
-## Unreleased
+## 0.22.5
 
 - Links with 0.20.0 to 0.22.4
 - Fixed a crash when a cutscene or mission changed a player's clothes while they sat on a bike
