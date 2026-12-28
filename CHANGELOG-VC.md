@@ -3,6 +3,12 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## Unreleased
+
+- Links with 0.20.0 to 0.22.1. Both players should update: the friend's own fade in a lift, and staying behind at the two taller towers, need it on the friend's game
+- Fixed: the host taking a lift to a rooftop (the Vice City News tower and the two other downtown towers) faded the friend's screen too and turned their camera. A lift is now for the player who steps in it, as the interior doors are: a friend standing beside the host stays where they are and can take the lift themselves
+- Fixed: the friend could not get onto such a rooftop: still running, they were taken straight back down and up again, over and over, and the host's camera turned each time. The friend now goes up and down alone, with a fade of their own, and the host notices nothing
+
 ## 0.22.1
 
 - Links with 0.20.0 to 0.22.0. The host needs the update

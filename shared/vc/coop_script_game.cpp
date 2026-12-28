@@ -1546,6 +1546,106 @@ GuestRaceFrame(void)
 }
 
 
+// The rooftop lifts: a spot at the foot of three towers and one on each roof, on the main map, where the main script PICKUPS fades the
+// screen, moves the player and fades back. Its locate takes either player, one at a time, and the ride is that player's alone, as an
+// interior door's is: the other one's screen, camera and place stay, and it can take the lift itself.
+struct LiftRide {
+	float from[3], to[3];	// the spot stepped on, where it sets the player down
+};
+static const LiftRide liftRides[] = {	// read from main.scm (PICKUPS)
+	{ { -557.1f, 782.1f, 21.8f }, { -556.1f, 787.8f, 96.5f } },
+	{ { -551.8f, 787.4f, 97.5f }, { -562.1f, 782.0f, 21.8f } },
+	{ { -830.9f, 1312.4f, 10.5f }, { -815.0f, 1353.9f, 65.4f } },
+	{ { -811.7f, 1354.2f, 66.4f }, { -829.6f, 1308.8f, 10.5f } },
+	{ { -410.5f, 1120.9f, 10.1f }, { -446.9f, 1128.3f, 55.6f } },
+	{ { -451.1f, 1128.1f, 55.6f }, { -410.5f, 1117.7f, 10.0f } },
+};
+#define COOP_LIFT_FROM_M 25.0f	// a rider is not held while its screen fades out: on a bike it is this far off the spot by the move
+#define COOP_LIFT_TO_M 5.0f	// and this near the place it is set down at the first time it is seen there
+
+#define COOP_LIFT_REST_MS 3000	// a guest set down by a lift is taken by none this long
+
+static bool
+LiftMoved(const CVector &from, const CVector &to)	// one step from a lift's spot to where that lift leads
+{
+	for(const LiftRide &l : liftRides)
+		if((from - CVector(l.from[0], l.from[1], l.from[2])).Magnitude() < COOP_LIFT_FROM_M
+			&& (to - CVector(l.to[0], l.to[1], l.to[2])).Magnitude() < COOP_LIFT_TO_M)
+			return true;
+	return false;
+}
+
+bool
+GameHostInLift(CRunningScript *s)
+{
+	return CCoop::IsHostLinked() && s && host.game.lift == s;
+}
+
+static bool
+LiftScript(CRunningScript *s)
+{
+	return strcasecmp(s->m_abScriptName, "PICKUPS") == 0 && s->m_nIp < SIZE_MAIN_SCRIPT;
+}
+
+// A lift sets the player down a metre or two from the spot that leads back. The guest was moved with its run key still down, ran onto that
+// spot and was taken back, up and down several times a second: it never got onto the roof.
+void
+GameGuestLifted(CRunningScript *s)
+{
+	if(LiftScript(s)) host.game.guestLiftAt = NowMs();
+}
+
+bool
+GameGuestLiftWaits(CRunningScript *s)
+{
+	return CCoop::IsHostLinked() && FindPlayerPed() == CCoop::GuestStandIn() && LiftScript(s)
+		&& CoopWithin(NowMs(), host.game.guestLiftAt, COOP_LIFT_REST_MS);
+}
+
+// host, at a script's DO_FADE: true when it belongs to the host's own ride in a lift. The other fades of PICKUPS are the outfit pickups'.
+// A guest on the back of the host's bike rides along: its screen fades with the host's.
+bool
+GameLiftFade(CRunningScript *s, bool out)
+{
+	if(!CCoop::IsHostLinked()) return false;
+	if(!out){
+		bool mine = GameHostInLift(s);
+		if(mine) host.game.lift = nil;
+		return mine;
+	}
+	if(!LiftScript(s) || s->m_coop.guestLocate || CCoop::ClothesFor(s) != 0) return false;
+	CVehicle *v = FindPlayerVehicle();
+	if(v && v->pDriver == FindPlayerPed() && CCoop::IsGuestCar(v)) return false;
+	host.game.lift = s;
+	CVector p = FindPlayerCoors();
+	printf("[COOP] lift: the host rides from %.0f %.0f %.0f, the guest's screen stays\n", p.x, p.y, p.z);
+	return true;
+}
+
+// guest, before GuestFollowHost: the host's ride in a lift is no warp to follow, and my own (the host's script moves me) comes out of the
+// black on this screen
+static void
+GuestLiftFrame(void)
+{
+	CPlayerPed *me = FindPlayerPed();
+	if(!me) return;
+	CVector hostAt(remote.x, remote.y, remote.z), pos = me->GetPosition();
+	bool aboard = me->bInVehicle && remote.vehModel >= 0;	// on the back of the host's bike: moved with it
+	if(haveRemote && !aboard && guest.link.lastRemote.MagnitudeSqr() > 1.0f && LiftMoved(guest.link.lastRemote, hostAt)){
+		printf("[COOP] lift: the host took it to %.0f %.0f %.0f, I stay\n", hostAt.x, hostAt.y, hostAt.z);
+		guest.link.lastRemote = hostAt;
+	}
+	if(!me->bInVehicle && guest.link.game.liftFrom.MagnitudeSqr() > 1.0f && LiftMoved(guest.link.game.liftFrom, pos)){
+		printf("[COOP] lift: I took it to %.0f %.0f %.0f\n", pos.x, pos.y, pos.z);
+		TheCamera.SetFadeColour(0, 0, 0);
+		TheCamera.m_fFLOATingFade = 255.0f;
+		CDraw::FadeValue = 255;
+		TheCamera.Fade(0.5f, FADE_IN);
+		guest.link.ownFadeUntil = NowMs() + 600;
+	}
+	guest.link.game.liftFrom = pos;
+}
+
 // ATTACH_CUTSCENE_OBJECT_TO_VEHICLE whose vehicle had no copy here when the event came (event 111)
 static void
 GuestCutAttachFrame(void)
@@ -1570,6 +1670,7 @@ void
 GameGuestMiscFrame(void)
 {
 	GuestCutAttachFrame();
+	GuestLiftFrame();
 	GuestDoorFrame();
 	GuestAreaFrame();
 	GuestStandFrame();

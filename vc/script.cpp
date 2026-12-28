@@ -419,6 +419,15 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		collPlayer = nil;
 		return r;
 	}
+	if(op == OP_LOCATE_PLAYER_ANY_MEANS_3D && GameGuestLiftWaits(s)){	// answered no: the lift's spot is the script's only such check
+		enum { LOCATE_3D_ARGS = 8 };	// the player, the place, the half sizes, the marker
+		Collect(s, &ip, LOCATE_3D_ARGS);
+		cmpScript = nil;
+		*((bool *)s + 0x82) = neg;
+		(s->*AsiFn<void (CRunningScript::*)(bool)>(FN_CRunningScript_UpdateCompareFlag))(false);
+		s->m_nIp = ip;
+		return 0;
+	}
 	// a locate the guest alone satisfied: its save point must not open the host's menu, the mission it starts is the guest's
 	if(IsPlayerCheckCommand(op) && !(op < ARRAY_SIZE(at) && at[op])){
 		int8 r = run(s);
@@ -497,18 +506,20 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 				printf("[COOP] script moves the host out of the guest's car to %.0f %.0f %.0f\n", pos.x, pos.y, pos.z);
 				WarpPlayerOutOfCar(ped);
 			}
-			else if(ped->bInVehicle && CCoop::PlayerCandidate(1, nil, &gpos, &gInVeh, &gStopped) && !gInVeh
+			else if(!GameHostInLift(s) && ped->bInVehicle && CCoop::PlayerCandidate(1, nil, &gpos, &gInVeh, &gStopped) && !gInVeh
 				&& (ped->m_pMyVehicle->GetPosition() - pos).MagnitudeSqr2D() > 25.0f
 				&& (gpos - pos).MagnitudeSqr2D() < (ped->m_pMyVehicle->GetPosition() - pos).MagnitudeSqr2D()){
 				printf("[COOP] script moves the host to %.0f %.0f %.0f where the guest stands on foot: the host leaves its car behind\n",
 					pos.x, pos.y, pos.z);
 				WarpPlayerOutOfCar(ped);
 			}
-			CCoop::ScriptMovesHost(pos);
+			// a lift takes the host alone: a guest beside it stays, or takes the lift itself
+			if(!GameHostInLift(s)) CCoop::ScriptMovesHost(pos);
 			break;
 		}
 		printf("[COOP] script moves the guest to %.0f %.0f %.0f (its own check started this)\n", pos.x, pos.y, pos.z);
 		CCoop::CutEvent(CUT_PLAYER_COORDINATES, 0, 0, 0, &pos);
+		GameGuestLifted(s);
 		s->m_nIp = ip;
 		return 0;
 	}
@@ -537,7 +548,11 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 			s->m_nIp = ip;
 			return 0;
 		}
-		if(CCoop::HostAloneCommand()) CCoop::HostOwnFade();
+		if(GameLiftFade(s, P[1] == 0) || CCoop::HostAloneCommand()) CCoop::HostOwnFade();
+		break;
+	case OP_SET_CAMERA_IN_FRONT_OF_PLAYER:
+		if(GameHostInLift(s)) return run(s);	// the host's camera alone: no event to the guest
+		skip = CCoop::GuestOwnsCamera();
 		break;
 	case OP_POINT_CAMERA_AT_PLAYER: case OP_POINT_CAMERA_AT_CAR: case OP_POINT_CAMERA_AT_CHAR: case OP_RESTORE_CAMERA:
 	case OP_SET_FIXED_CAMERA_POSITION:
