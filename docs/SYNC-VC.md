@@ -17,6 +17,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 
 ### Players
 - The tag over the other player: wanted stars, name, armour, health and the weapon's icon, drawn on foot and over a car, hidden behind a building; the PLAYER TAG switch of each player (on by default) hides it and holds after a restart. The numbers go in the vitals block, the name in the name block (core `docs/WIRE.md`) (pair runs looked at, 2026-12-27)
+- The text chat: a line typed by either player shows on both screens with the name of who wrote it
 - PLAYER NAME on the CO-OP page, in the main and pause menus: typed into the row, Enter saves it, Esc keeps the old one; the other game's tag shows it within a second, also after a restart; an empty one is PLAYER 1 or PLAYER 2; a cheat typed as a name (ASPIRINE) does nothing (pair runs looked at, 2026-12-27)
 - The other player on the radar: an arrow turned the way it faces
 - A mission hiding the player for a cutscene: shown again for both when the scene shows it

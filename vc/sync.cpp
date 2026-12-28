@@ -771,11 +771,47 @@ static void __fastcall PcCheatHook(void *pad, void *, char c)
 {
 	if(CCoop::NameTyping()) return;	// a player name with a cheat in it is no cheat
 	char *kb = (char *)0xA10942;	// CPad::KeyBoardCheatString
+	static bool chatted;	// style-ok: function-static, a chat line was typed since the last letter here
+	if(CCoop::ChatOpen()){	// a chat line is text (GameLineCheat runs what is not)
+		chatted = true;
+		return;
+	}
+	if(chatted) memset(kb, ' ', 29);	// letters from before the line complete nothing after it
+	chatted = false;
 	char typed[30];
 	typed[0] = c;
 	memcpy(typed + 1, kb, 29);
 	pcCheat(pad, c);
 	if(kb[0] == ' ' && c != ' ') CCoop::CheatTyped(typed);	// a cheat matched (each one blanks the letter that completed it)
+}
+static const char *const allCheats[] = { "THUGSTOOLS", "PROFESSIONALTOOLS", "NUTTERTOOLS", "PRECIOUSPROTECTION", "ASPIRINE",
+	"YOUWONTTAKEMEALIVE", "LEAVEMEALONE", "APLEASANTDAY", "ALOVELYDAY", "ABITDRIEG", "CATSANDDOGS", "CANTSEEATHING", "PANZER",
+	"LIFEISPASSINGMEBY", "BIGBANG", "STILLLIKEDRESSINGUP", "FIGHTFIGHTFIGHT", "NOBODYLIKESME", "OURGODGIVENRIGHTTOBEARARMS", "ONSPEED",
+	"BOOOOOORING", "WHEELSAREALLINEED", "COMEFLYWITHME", "GRIPISEVERYTHING", "CHASESTAT", "CHICKSWITHGUNS", "ICANTTAKEITANYMORE",
+	"GREENLIGHT", "MIAMITRAFFIC", "AHAIRDRESSERSCAR", "IWANTITPAINTEDBLACK", "TRAVELINSTYLE", "THELASTRIDE", "ROCKANDROLLCAR",
+	"RUBBISHCAR", "GETTHEREFAST", "BETTERTHANWALKING", "LOOKLIKELANCE", "IWANTBIGTITS", "MYSONISALAWYER", "ILOOKLIKEHILARY",
+	"ROCKANDROLLMAN", "ONEARMEDBANDIT", "IDONTHAVETHEMONEYSONNY", "SEAWAYS", "LOADSOFLITTLETHINGS", "HOPINGIRL", "AIRSHIP",
+	"FOXYLITTLETHING", "WELOVEOURDICK", "GETTHEREQUICKLY", "GETTHEREVERYFASTINDEED", "GETTHEREAMAZINGLYFAST", "FANNYMAGNET",
+	"CHEATSHAVEBEENCRACKED", "CERTAINDEATH", "DEEPFRIEDMARSBARS", "PROGRAMMER" };	// every word the exe runs
+bool
+GameLineCheat(const char *line)
+{
+	char *kb = (char *)0xA10942;	// CPad::KeyBoardCheatString as it was when the chat opened: newest first, the chat's key in front
+	char typed[30];	// and the line's letters in front of those
+	int len = (int)strlen(line);
+	if(len >= 29) return false;
+	for(int i = 0; i < len; i++) typed[i] = line[len - 1 - i] & ~0x20;	// capitals
+	memcpy(typed + len, kb, sizeof(typed) - len);
+	for(const char *word : allCheats){
+		int n = (int)strlen(word), k = 0;
+		while(k < n && typed[k] == word[n - 1 - k]) k++;
+		if(k < n || n <= len) continue;	// all of it in the line: that is text
+		memcpy(kb, typed + 1, 29);
+		pcCheat(CPad::GetPad(0), typed[0]);
+		CCoop::CheatTyped(typed);
+		return true;
+	}
+	return false;
 }
 static const char *const ownCheats[] = { "ICANTTAKEITANYMORE", "STILLLIKEDRESSINGUP", "CHEATSHAVEBEENCRACKED", "LOOKLIKELANCE", "MYSONISALAWYER",
 	"LOOKLIKEHILARY", "ROCKANDROLLMAN", "WELOVEOURDICK", "ONEARMEDBANDIT", "IDONTHAVETHEMONEYSONNY",

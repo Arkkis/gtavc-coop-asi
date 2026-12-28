@@ -44,26 +44,28 @@ GameIniPath(char *path, int size)
 	return true;
 }
 
-// coopvc.ini [keys]: host, join, online (F1-F12, a letter or a digit) and paste (a letter or digit, with Ctrl); trainers and mod
+// coopvc.ini [keys]: host, join, online (F1-F12, a letter or a digit) chat (the same, or empty), paste (one, with Ctrl); trainers and mod
 // menus take F keys. No file, or a line missing or unreadable: the default. The menu's SETTINGS page changes them in play (below)
-static const char *keyIniNames[4] = { "host", "join", "online", "paste" };	// the ini's [keys] names, CCoop::keys' order
+static const char *keyIniNames[5] = { "host", "join", "online", "paste", "chat" };	// the ini's [keys] names, CCoop::keys' order
 void GameReadKeys(void)
 {
 	char path[MAX_PATH];
 	if(!GameIniPath(path, sizeof(path))) return;
-	for(int i = 0; i < 4; i++){
+	for(int i = 0; i < 5; i++){
 		char v[16];
-		if(!GetPrivateProfileStringA("keys", keyIniNames[i], "", v, sizeof(v), path)) continue;
+		GetPrivateProfileStringA("keys", keyIniNames[i], "?", v, sizeof(v), path);
+		if(!v[0] && i == 4) CCoop::keys[i] = 0;	// chat= with nothing after it: no chat here
+		if(!v[0] || !strcmp(v, "?")) continue;
 		CharUpperA(v);
 		int f = v[0] == 'F' && v[1] ? atoi(v + 1) : 0;
-		if(i < 3 && f >= 1 && f <= 12) CCoop::keys[i] = f;
+		if(i != 3 && f >= 1 && f <= 12) CCoop::keys[i] = f;
 		else if(!v[1] && ((v[0] >= 'A' && v[0] <= 'Z') || (v[0] >= '0' && v[0] <= '9'))) CCoop::keys[i] = v[0];
 		else
 			printf("[COOP] %s=%s in the ini is no key (F1-F12, a letter or a digit%s): the default stays\n",
 				keyIniNames[i], v, i == 3 ? "; paste takes no F key" : "");
 	}
-	printf("[COOP] keys: host %s, join %s, online %s, paste Ctrl+%s\n",
-		CCoop::KeyName(0), CCoop::KeyName(1), CCoop::KeyName(2), CCoop::KeyName(3));
+	printf("[COOP] keys: host %s, join %s, online %s, paste Ctrl+%s, chat %s\n",
+		CCoop::KeyName(0), CCoop::KeyName(1), CCoop::KeyName(2), CCoop::KeyName(3), CCoop::KeyName(4));
 }
 
 // the HUD's scale beside the widescreen fix (core/src/coreui.cpp), at the screen's size
@@ -365,7 +367,7 @@ GameMenuPageHooks(void)
 			s.prev = (int8)pageCoop;
 			s.parent = rowName + 1;	// a row, not a page: back on SETTINGS (a row past the page's last left none picked)
 			static const char *srows[] = { "CO_KHOS", "CO_KJOI", "CO_KONL", "CO_KPAS", "CO_SMS", "CO_SMTU", "CO_SUPD", "CO_SCHN", "CO_SCRP",
-				"CO_SREV", "FEDS_TB" };
+				"CO_SREV", "CO_KCHA", "FEDS_TB" };
 			const int sback = ARRAY_SIZE(srows) - 1;
 			for(int i = 0; i < (int)ARRAY_SIZE(srows); i++){
 				s.row[i].action = i < sback ? actChange : actBack;
@@ -374,7 +376,7 @@ GameMenuPageHooks(void)
 				s.row[i].align = 3;
 			}
 			s.row[0].x = 320;
-			s.row[0].y = 100;	// the exe's own row start; the rest stack under it
+			s.row[0].y = 76;	// all 12 rows fit, as on the CO-OP page
 			Log("[COOP] menu: SETTINGS page in (CO-OP > SETTINGS)");
 		}else{
 			Log("[COOP] patch: the CO-OP SETTINGS page OFF: page 25 is not the original's spare page (another mod changed it)");
@@ -388,11 +390,12 @@ GameMenuPageHooks(void)
 // UPDATES, UPDATE CHANNEL and CRASH REPORTS are written to the ini and taken at the next game start.
 static const int smoothChoices[] = { 0, 8, 16, 24, 33 };	// milliseconds; 0 = off (16 the default: about a frame at 60 fps)
 static const int mtuChoices[] = { 576, 900, 1200, 1472 };
-static const char *keyRowNames[4] = { "CO_KHOS", "CO_KJOI", "CO_KONL", "CO_KPAS" };
-static const char *keyRowTitles[4] = { "HOST", "JOIN", "ONLINE", "PASTE" };
+static const char *keyRowNames[5] = { "CO_KHOS", "CO_KJOI", "CO_KONL", "CO_KPAS", "CO_KCHA" };	// CCoop::keys' order
+static const char *keyRowTitles[5] = { "HOST", "JOIN", "ONLINE", "PASTE", "CHAT" };
+static const int keyRowAt[5] = { 0, 1, 2, 3, 10 };	// their rows on the page
 static int setsMtu;	// [net] mtu, as WireLimit clamps it
 static bool setsNoCheck, setsDev, setsNoCrash;	// [update] check=off, [update] channel=dev, [crash] report=off
-static int captureRow = -1;	// the key row waiting for the next key pressed, -1 none
+static int captureRow = -1;	// the key (of CCoop::keys) whose row waits for the next key pressed, -1 none
 static uint32 captureRefusedAt;	// when the key pressed was another row's: the row says so for a moment
 
 // the rows' values, fresh from the ini (the page was entered)
@@ -418,8 +421,8 @@ GameSettingsMenuLoad(void)
 void
 GameSettingsMenuNext(int option)
 {
-	if(option < 4){	// a key row: GameSettingsMenuFrame takes the next key pressed
-		captureRow = option;
+	for(int i = 0; i < 5; i++) if(option == keyRowAt[i]){	// a key row: GameSettingsMenuFrame takes the next key pressed
+		captureRow = i;
 		captureRefusedAt = 0;
 		return;
 	}
@@ -480,7 +483,7 @@ GameSettingsMenuText(const char *key)
 	if(!strcmp(key, "CO_SCHN")) return setsDev ? "UPDATE CHANNEL: DEV" : "UPDATE CHANNEL: STABLE";
 	if(!strcmp(key, "CO_SCRP")) return setsNoCrash ? "CRASH REPORTS: OFF" : "CRASH REPORTS: ASK";
 	if(!strcmp(key, "CO_SREV")) return CCoop::ReviveMenuText();
-	for(int i = 0; i < 4; i++){
+	for(int i = 0; i < 5; i++){
 		if(strcmp(key, keyRowNames[i])) continue;
 		if(captureRow == i)
 			return captureRefusedAt && (int32)(NowMs() - captureRefusedAt) < 1500 ? "TAKEN BY ANOTHER ROW: PRESS ANOTHER KEY" : "PRESS A KEY";
@@ -498,7 +501,7 @@ GameSettingsMenuFrame(void)
 {
 	if(captureRow < 0) return;
 	void *menu = (void *)ADDR_FrontEndMenuManager;
-	if(MenuCurrScreen(menu) != pageSets || MenuCurrOption(menu) != captureRow){	// the page went away or another row was picked: forgotten
+	if(MenuCurrScreen(menu) != pageSets || MenuCurrOption(menu) != keyRowAt[captureRow]){	// the page went away or another row was picked: forgotten
 		captureRow = -1;
 		return;
 	}
@@ -513,11 +516,11 @@ GameSettingsMenuFrame(void)
 	}
 	if(!f && !ch) return;
 	if(captureRow == 3 && f) return;	// paste takes no F key (GameReadKeys): the row keeps waiting
-	// host, join and online on one key: the first of them always won (ReadyFrame) and the others could never be pressed. Paste is
+	// host, join, online and chat on one key: the first of them always won (ReadyFrame) and the others could never be pressed. Paste is
 	// Ctrl+ its key, so it may share one with them
 	int want = f ? f : ch;
-	for(int i = 0; i < 3 && captureRow < 3; i++){
-		if(i == captureRow || CCoop::keys[i] != want) continue;
+	for(int i = 0; i < 5 && captureRow != 3; i++){
+		if(i == captureRow || i == 3 || CCoop::keys[i] != want) continue;
 		captureRefusedAt = NowMs() | 1;
 		Log("[COOP] menu: settings: %s refused for %s, the %s key has it", f ? "an F key" : "that key", keyIniNames[captureRow], keyIniNames[i]);
 		return;

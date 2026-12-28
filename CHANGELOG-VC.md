@@ -5,7 +5,12 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.23.0
+
+- Links with 0.20.0 to 0.22.8, but both players should update: the chat needs 0.23.0 on both sides
 - The tag over the other player now also shows their wanted level, as a row of stars above the name
+- Text chat: press T, type and press Enter, and both players see the line with your name in your colour. Esc closes it without sending, Up brings back what you sent before, Page Up and the mouse wheel scroll. It fades away after 10 seconds without a new line
+- CO-OP > SETTINGS has a CHAT KEY row, and `chat=` in `coopvc.ini` sets the key (left empty: no chat)
 
 ## 0.22.8
 
