@@ -215,10 +215,12 @@ constexpr uintptr_t FN_RpClumpDestroy = 0x641430;
 constexpr uintptr_t FN_unnamed_642B40 = 0x642B40;	// int (): how many video modes the display adapter in use has; the engine must be up
 // (int out[4], int mode): width, height, depth and flags (1: full screen) of a video mode, returns out or nil; the engine must be up
 constexpr uintptr_t FN_unnamed_642B70 = 0x642B70;
+constexpr uintptr_t FN_unnamed_642F00 = 0x642F00;	// int (): takes an initialised but not opened engine down
 constexpr uintptr_t FN_RwFrameUpdateObjects = 0x644D00;
 constexpr uintptr_t FN_RpHAnimHierarchyGetMatrixArray = 0x646370;
 constexpr uintptr_t FN_RpHAnimIDGetIndex = 0x646390;
 constexpr uintptr_t FN_RwV3dTransformPoints = 0x647160;
+constexpr uintptr_t FN_RwCameraClear = 0x64A9D0;
 
 // Globals and data
 constexpr uintptr_t ADDR_image_base = 0x400000;	// the 1.0 exe image base
@@ -415,6 +417,7 @@ constexpr uintptr_t SITE_ChangeStationHook_call = 0x5FB7D6;	// the call ChangeSt
 constexpr uintptr_t SITE_GuestLoadStub_call = 0x6004E7;	// WinMain after the idle event: cmp RsGlobal.quit, 0 (7 bytes), before the restart and load checks
 constexpr uintptr_t SITE_VideoModeSafeHook_call = 0x601786;	// the call VideoModeSafeHook replaces, in the video mode change (0x601770): the engine is still up
 constexpr uintptr_t SITE_VideoModeStartHook_call = 0x6017C6;	// the call VideoModeStartHook replaces: the engine started again in the new mode
+constexpr uintptr_t SITE_VideoModeFailedHook_call = 0x601860;	// the call VideoModeFailedHook replaces: MessageBoxW, no video mode could be set
 constexpr uintptr_t SITE_DriveByBike_call = 0x60E8D6;	// the call DriveByBike replaces
 constexpr uintptr_t SITE_BikeLeanStub_call = 0x611D3D;	// the instruction BikeLeanStub replaces
 constexpr uintptr_t SITE_ScanDangerHook_call = 0x6129F2;	// the call ScanDangerHook replaces

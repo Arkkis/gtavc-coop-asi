@@ -3,6 +3,12 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## 0.22.4
+
+- Links with 0.20.0 to 0.22.3
+- A refused screen resolution on a display with no usable 640x480: the game now tries every other full screen resolution the display lists
+- If none of them works, the game shows its message and closes instead of crashing, also with an old version of the WindowedMode mod
+
 ## 0.22.3
 
 - Links with 0.20.0 to 0.22.2

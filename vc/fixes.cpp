@@ -8,6 +8,7 @@
 #include "../core/src/readwait.h"
 #include "coop_rules.h"	// CoopHeightOnLine
 #include "coop_transport.h"	// NowMs
+#include <algorithm>
 
 // 1. CPed::DeleteRwObject (0x50D8D0, slot 6 of every ped vtable) is `call CEntity::DeleteRwObject; ret`: the clump goes and with it the seat anim
 // m_pVehicleAnim (+0x1F8) that the ped keeps pointing at (a seated player re-dressed by a mission start, the avatar's undress, a replayed
@@ -299,23 +300,53 @@ GameReadWaitHooks(void)
 }
 
 // 8. The video mode change (0x601770) shuts the engine down and starts it in the new mode. When the display refuses that mode the exe asks
-// to quit and shows a message, with no camera left, and whatever still draws under the message (another mod, a window message) crashes.
-// The engine is started in a safe mode instead: 640x480 full screen, the one the exe itself takes at its first start, in 32 then 16 bits.
-enum { VIDEOMODE_EXCLUSIVE = 1 };
-static int safeModes[2];	// 32 and 16 bits, -1: the display has none
+// to quit and shows a message, with no camera left, and whatever still draws then (WindowedMode 1.x clears the camera after the change)
+// crashes. The engine is started in another mode instead: 640x480 full screen, the one the exe itself takes at its first start, in 32 then
+// 16 bits, the desktop's own size, the refused one once more (a refusal can pass), then every other full screen mode, the smallest first.
+// With none of them the game ends right after the exe's message.
+enum { VIDEOMODE_EXCLUSIVE = 1, VIDEOMODES_MAX = 128, ENGINE_DOWN = 0, ENGINE_INITIALISED = 1 };
+struct SafeMode {
+	int id, width, height, depth;
+};
+static SafeMode safeModes[VIDEOMODES_MAX];
+static int numSafeModes, videoModesListed;
 typedef int (__cdecl *GetAdapterFn)(void);
 static GetAdapterFn getAdapter;
+
+// the order they are tried in: lower is earlier
+static int
+SafeModeRank(const SafeMode &m, int refused, int deskWidth, int deskHeight)
+{
+	if(m.width == 640 && m.height == 480) return m.depth == 32 ? 0 : 1;
+	if(m.width == deskWidth && m.height == deskHeight && m.depth == 32) return 2;
+	if(m.id == refused) return 3;
+	return m.depth == 32 ? 4 : 5;
+}
+
+// the refused mode is known, and the engine is down: only the order is left to make
+static void
+OrderSafeModes(int refused)
+{
+	DEVMODEA desk = {};
+	desk.dmSize = sizeof(desk);
+	if(!EnumDisplaySettingsA(nullptr, ENUM_REGISTRY_SETTINGS, &desk)) desk.dmPelsWidth = desk.dmPelsHeight = 0;
+	int width = desk.dmPelsWidth, height = desk.dmPelsHeight;
+	std::stable_sort(safeModes, safeModes + numSafeModes, [=](const SafeMode &a, const SafeMode &b){
+		int ra = SafeModeRank(a, refused, width, height), rb = SafeModeRank(b, refused, width, height);
+		return ra != rb ? ra < rb : a.width*a.height < b.width*b.height;
+	});
+}
+
+// the engine is still up here: only now can it list the modes
 static int __cdecl
 VideoModeSafeHook(void)
 {
-	safeModes[0] = safeModes[1] = -1;
-	int n = ((int (__cdecl*)(void))FN_unnamed_642B40)();
-	for(int i = 0; i < n; i++){
+	videoModesListed = ((int (__cdecl*)(void))FN_unnamed_642B40)();
+	numSafeModes = 0;
+	for(int i = 0; i < videoModesListed && numSafeModes < VIDEOMODES_MAX; i++){
 		int mode[4];	// width, height, depth, flags
 		if(!((int *(__cdecl*)(int *, int))FN_unnamed_642B70)(mode, i)) continue;
-		if(mode[0] != 640 || mode[1] != 480 || !(mode[3] & VIDEOMODE_EXCLUSIVE)) continue;
-		if(mode[2] == 32) safeModes[0] = i;
-		if(mode[2] == 16) safeModes[1] = i;
+		if(mode[3] & VIDEOMODE_EXCLUSIVE) safeModes[numSafeModes++] = { i, mode[0], mode[1], mode[2] };
 	}
 	return getAdapter();
 }
@@ -326,22 +357,53 @@ static int __cdecl
 VideoModeStartHook(int event, void *window)
 {
 	int *mode = (int *)ADDR_videoModeToSet;
-	int failed = *mode;
+	int refused = *mode;
 	int ok = rsEvent(event, window);
 	if(ok) return ok;
-	Log("[COOP] video mode %d could not be set", failed);
-	for(int safe : safeModes){
-		if(safe < 0 || safe == failed) continue;
-		// only a failed start shuts the engine down again; one that came up and failed later cannot be started over
-		if(AsiAt<int>(*(void **)ADDR_rwEngine, 0x14C) != 0) break;
-		*mode = safe;
+	Log("[COOP] video mode %d could not be set; the display lists %d modes, %d of them full screen", refused, videoModesListed, numSafeModes);
+	OrderSafeModes(refused);
+	if(numSafeModes == 0 || safeModes[0].width != 640 || safeModes[0].height != 480) Log("[COOP] no 640x480 full screen mode among them");
+	for(int i = 0; i < numSafeModes; i++){
+		const SafeMode &m = safeModes[i];
+		// a start that failed early leaves the engine initialised, and the next start would refuse that
+		int state = AsiAt<int>(*(void **)ADDR_rwEngine, 0x14C);
+		if(state == ENGINE_INITIALISED){
+			((int (__cdecl*)(void))FN_unnamed_642F00)();
+			state = AsiAt<int>(*(void **)ADDR_rwEngine, 0x14C);
+		}
+		// one that came up and failed later cannot be started over
+		if(state != ENGINE_DOWN){
+			Log("[COOP] no other video mode tried: the engine is still up (state %d)", state);
+			break;
+		}
+		*mode = m.id;
 		ok = rsEvent(event, window);
-		Log("[COOP] video mode %d (640x480), the safe one: %s", safe, ok ? "set instead" : "could not be set either");
+		Log("[COOP] video mode %d (%dx%d, %d bits): %s", m.id, m.width, m.height, m.depth, ok ? "set instead" : "could not be set either");
 		if(!ok) continue;
-		*(int *)ADDR_FrontEndMenuManager_videoMode = *(int *)ADDR_FrontEndMenuManager_videoModeWanted = safe;
+		*(int *)ADDR_FrontEndMenuManager_videoMode = *(int *)ADDR_FrontEndMenuManager_videoModeWanted = m.id;
 		return ok;
 	}
-	return 0;	// the exe's own message and quit
+	return 0;	// the exe's own message, then VideoModeFailedHook ends the game
+}
+
+typedef int (WINAPI *MessageBoxFn)(HWND, LPCWSTR, LPCWSTR, UINT);
+static MessageBoxFn videoModeMessage;
+static int WINAPI
+VideoModeFailedHook(HWND window, LPCWSTR text, LPCWSTR title, UINT type)
+{
+	Log("[COOP] no video mode could be set: the game shows its message and ends");
+	videoModeMessage(window, text, title, type);
+	Log("[COOP] process exits normally");	// ExitProcess skips the atexit line
+	ExitProcess(0);	// going back would draw and shut down with no engine
+}
+
+// the message lets window messages through, and other mods may draw on those: a clear with no camera is a failed one
+typedef void *(__cdecl *CameraClearFn)(void *camera, void *colour, int flags);
+static CameraClearFn cameraClear;
+static void *__cdecl
+CameraClearHook(void *camera, void *colour, int flags)
+{
+	return camera ? cameraClear(camera, colour, flags) : nil;
 }
 
 // from DllMain: the mode can change before the first frame
@@ -351,6 +413,11 @@ GameVideoModeHooks(void)
 	patch::Begin("fix: video mode the display refuses");
 	getAdapter = (GetAdapterFn)patch::Call(SITE_VideoModeSafeHook_call, VideoModeSafeHook);
 	rsEvent = (RsEventFn)patch::Call(SITE_VideoModeStartHook_call, VideoModeStartHook);
+	videoModeMessage = (MessageBoxFn)patch::Call(SITE_VideoModeFailedHook_call, (const void *)VideoModeFailedHook);
+	patch::End();
+	// of its own: another mod at this entry must not cost the fallback. Detour, as mods call the address itself
+	patch::Begin("fix: clear with no camera");
+	cameraClear = (CameraClearFn)patch::Detour(FN_RwCameraClear, (const void *)CameraClearHook, 9);
 	patch::End();
 }
 
