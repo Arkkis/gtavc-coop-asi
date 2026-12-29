@@ -9,6 +9,7 @@
 #include "../core/src/patch.h"
 #include "opcodes.h"
 #include <ctype.h>
+#define COOP_VAULT_M 8.0f	// a player within this of the bank's vault is in it (metres)
 
 struct Cmd { uint16 op; uint8 n, key; };	// n arguments; key: an 8-byte name stands 1 = before them, 2 = after them
 static const Cmd cmds[] = {	// the handlers with a co-op line (their argument counts read from the exe's command table)
@@ -271,7 +272,8 @@ HoldupRobbers(CRunningScript *s)
 	if(memcmp(s->m_abScriptName, "AMBBANK", 8) == 0 && GameScriptKnown()){
 		const CVector vault(-926.81f, -327.838f, 13.3894f);
 		CPed *hp = CCoop::RealHostPed(), *g = CCoop::GuestStandIn();
-		uint8 in = (hp && (hp->GetPosition() - vault).Magnitude() < 8.0f ? 1 : 0) | (g && (g->GetPosition() - vault).Magnitude() < 8.0f ? 2 : 0);
+		uint8 in = (hp && (hp->GetPosition() - vault).Magnitude() < COOP_VAULT_M ? 1 : 0)
+		| (g && (g->GetPosition() - vault).Magnitude() < COOP_VAULT_M ? 2 : 0);
 		return in ? in : 3;	// neither found there: as before
 	}
 	Holdup *h = s->m_bIsMissionScript ? nil : HoldupOf(s, false);
@@ -523,7 +525,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 				WarpPlayerOutOfCar(ped);
 			}
 			else if(!GameHostInLift(s) && ped->bInVehicle && CCoop::PlayerCandidate(1, nil, &gpos, &gInVeh, &gStopped) && !gInVeh
-				&& (ped->m_pMyVehicle->GetPosition() - pos).MagnitudeSqr2D() > 25.0f
+				&& (ped->m_pMyVehicle->GetPosition() - pos).MagnitudeSqr2D() > COOP_HOST_CAR_AWAY_M*COOP_HOST_CAR_AWAY_M
 				&& (gpos - pos).MagnitudeSqr2D() < (ped->m_pMyVehicle->GetPosition() - pos).MagnitudeSqr2D()){
 				printf("[COOP] script moves the host to %.0f %.0f %.0f where the guest stands on foot: the host leaves its car behind\n",
 					pos.x, pos.y, pos.z);
@@ -1171,7 +1173,7 @@ static bool __cdecl FareZone(CVector *pos, void *zone, CPed *ped)
 {
 	if(!exe::TheZonesPointLiesWithinZone(pos, zone)) return false;
 	return !fareNear
-		|| ((pos->x - farePos.x) * (pos->x - farePos.x) + (pos->y - farePos.y) * (pos->y - farePos.y) <= 90.0f * 90.0f
+		|| ((pos->x - farePos.x) * (pos->x - farePos.x) + (pos->y - farePos.y) * (pos->y - farePos.y) <= COOP_FARE_NEAR_M*COOP_FARE_NEAR_M
 			&& !CCoop::SideFareRecent(ped));
 }
 static __declspec(naked) void FareZoneStub(void) { __asm {

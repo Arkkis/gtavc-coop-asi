@@ -9,6 +9,11 @@
 #include "coop_game.h"
 #include "coop_rules.h"	// the time compares on the NowMs clock (CoopEveryAt)
 #include "../core/src/patch.h"
+// distances (metres)
+#define COOP_PED_COMMENT_M 40.0f	// a ped's comment is heard within this (the exe's PED_COMMENT_MAX_DIST)
+#define COOP_SC_OFFER_M 100.0f	// a shortcut taxi is offered from a start point within this of the guest
+#define COOP_SC_RIDE_M 60.0f	// the shortcut ride fades out once it has gone this far
+#define COOP_SC_LOST_M 120.0f	// the waiting shortcut taxi is given up when the guest is further than this
 extern bool coopAudit;	// COOP_AUDIT, read once (coop.cpp)
 
 // --- the guest's crimes (CEventList::RegisterEvent's end): a crime of the guest's avatar is the guest's (its wanted level on the
@@ -576,7 +581,7 @@ static void __fastcall PhoneHook(void *info, void *)
 	char *phones = (char *)info + 8;
 	for(int i = 0; i < n; i++){
 		char *ph = phones + i*0x34;
-		if(*(CEntity **)(ph + 0x28) && CCoop::GuestNear(*(CVector *)ph, 30.0f)) *(bool *)(ph + 0x30) = true;
+		if(*(CEntity **)(ph + 0x28) && CCoop::GuestNear(*(CVector *)ph, COOP_PHONE_NEAR_M)) *(bool *)(ph + 0x30) = true;
 	}
 	phoneUpdate(info);
 	if(picking || displaying) return;
@@ -743,7 +748,7 @@ static void __cdecl ShotHook(void)
 		for(int j = pool->GetSize() - 1; j >= 0 && n < COOP_SPARED_MAX; j--){
 			CPed *p = pool->GetSlot(j);
 			// (a mirror may be fireproof already: GuestFlame first)
-			if(!p || p == me || (p->GetPosition() - start).MagnitudeSqr() > 15.0f*15.0f) continue;
+			if(!p || p == me || (p->GetPosition() - start).MagnitudeSqr() > COOP_FLAME_SPARE_M*COOP_FLAME_SPARE_M) continue;
 			bool spareDone = false;
 			for(int k = 0; k < n; k++) spareDone |= spared[k] == p;
 			if(spareDone) continue;
@@ -964,9 +969,9 @@ static void AvatarSpeaks(void)
 		c.entity = ent;
 		c.pos = p->GetPosition();
 		c.dist = (c.pos - TheCamera.GetPosition()).Magnitude();
-		if(c.dist >= 40.0f) return;	// PED_COMMENT_MAX_DIST
+		if(c.dist >= COOP_PED_COMMENT_M) return;	// PED_COMMENT_MAX_DIST
 		// ComputeVolume, PED_COMMENT_VOLUME
-		c.volume = exe::AudioManagerComputeVolume((void *)ADDR_AudioManager, 127, 40.0f, c.dist);
+		c.volume = exe::AudioManagerComputeVolume((void *)ADDR_AudioManager, 127, COOP_PED_COMMENT_M, c.dist);
 		c.timeout = 10;
 		if(!c.volume) return;
 		// the audio manager's comment queue, as above
@@ -1414,7 +1419,7 @@ static void __cdecl ClearExcitingHook(const CVector &at, float r, uint8 b)
 		CPedPool *pp = CPools::GetPedPool();
 		for(int i = pp->GetSize() - 1; i >= 0 && np < 256; i--){
 			CPed *p = pp->GetSlot(i);
-			if(p && p->CharCreatedBy != 2 && CCoop::GuestNear(p->GetPosition(), 160.0f)){
+			if(p && p->CharCreatedBy != 2 && CCoop::GuestNear(p->GetPosition(), COOP_CLEAR_KEEP_M)){
 				pedWas[np] = p->CharCreatedBy;
 				p->CharCreatedBy = 2;
 				peds[np++] = p;
@@ -1423,7 +1428,7 @@ static void __cdecl ClearExcitingHook(const CVector &at, float r, uint8 b)
 		CVehiclePool *vp = CPools::GetVehiclePool();
 		for(int i = vp->GetSize() - 1; i >= 0 && nc < 256; i--){
 			CVehicle *v = vp->GetSlot(i);
-			if(v && v->VehicleCreatedBy != 2 && CCoop::GuestNear(v->GetPosition(), 160.0f)){
+			if(v && v->VehicleCreatedBy != 2 && CCoop::GuestNear(v->GetPosition(), COOP_CLEAR_KEEP_M)){
 				carWas[nc] = v->VehicleCreatedBy;
 				v->VehicleCreatedBy = 2;
 				cars[nc++] = v;
@@ -1693,7 +1698,7 @@ static void CoopGuestTaxi(void)	// host: as AfterDeathArrestSetUpShortCutTaxi, f
 			best = i;
 		}
 	}
-	if(best >= 0 && dist < 100.0f){
+	if(best >= 0 && dist < COOP_SC_OFFER_M){
 		ClearShortCut();
 		SC_START = ((CVector *)ADDR_CDarkel_shortCutStarts)[best];
 		SC_STARTO = ((float *)ADDR_CDarkel_shortCutStartOrient)[best];
@@ -1754,7 +1759,7 @@ static void CoopGuestTaxiFrame(void)	// guest, every frame: the ride as its own 
 		printf("[COOP] shortcut taxi: my ride ended early (taxi %d, state %d)\n", v != nil, coopRide);
 		coopRide = 0;
 	}else if(coopRide == 1){
-		if((v->GetPosition() - coopRideFrom).Magnitude() > 60.0f){
+		if((v->GetPosition() - coopRideFrom).Magnitude() > COOP_SC_RIDE_M){
 			TheCamera.SetFadeColour(0, 0, 0);
 			TheCamera.Fade(1.0f, 1);
 			coopRideTimer = now + 1500;
@@ -1818,7 +1823,7 @@ static void __cdecl UpdateShortCutHook(void)
 			ClearShortCut();
 			return;
 		}
-		if(t && (GameGuestCoors() - t->GetPosition()).Magnitude() > 120.0f){
+		if(t && (GameGuestCoors() - t->GetPosition()).Magnitude() > COOP_SC_LOST_M){
 			ClearShortCut();
 			return;
 		}

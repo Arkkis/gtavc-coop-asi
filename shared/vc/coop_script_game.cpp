@@ -2,6 +2,13 @@
 #include "coop_internal.h"
 #include "coop_multi.h"
 #include "CarGen.h"
+// distances (metres)
+#define COOP_DOOR_NEAR_M 6.0f	// by an interior's door: no floor probe runs
+#define COOP_BESIDE_HOST_M 30.0f	// a guest put down within this of the host stands where the host does
+#define COOP_FLOOR_WARP_M 10.0f	// moved this far since the last floor probe: a warp
+#define COOP_FLOOR_HOST_M 40.0f	// on another area's floor within this of the host: the host's floor is the right one
+#define COOP_RIDE_WARP_M 30.0f	// no copy of the host's vehicle here and further than this from it: go to the host
+#define COOP_SEAT_LOST_M 40.0f	// further than this from where I sat down in a vehicle now gone: the seat is given up
 
 void GameCutsceneHead(const CutEv &e, char *name, bool loaded) {}	// (III's cutscene heads: VC cutscenes have none)
 
@@ -906,7 +913,7 @@ GuestDoorFrame(void)
 		// a guest turning straight round never left it, so its way out stayed shut, vc_door_hotel_guest. None counted: the strip club's way in puts me
 		// 0.7 m from its way out, the host stood there, its avatar pushed me onto it and I was outside again, vc_door_strip_both.)
 		anywhere |= shared ? in || out : CGame::currArea == AREA_MAIN_MAP ? in : CGame::currArea == d.area && out;
-		guest.link.game.doorNear |= NearDoorSpot(d.in, p, 6.0f) || NearDoorSpot(d.out, p, 6.0f);
+		guest.link.game.doorNear |= NearDoorSpot(d.in, p, COOP_DOOR_NEAR_M) || NearDoorSpot(d.out, p, COOP_DOOR_NEAR_M);
 		if(!guest.link.game.doorArmed) continue;
 		bool goIn = in && (shared ? DistTo(d.out, p) < DistTo(d.in, p) : CGame::currArea == AREA_MAIN_MAP);
 		bool goOut = out && (shared ? DistTo(d.in, p) < DistTo(d.out, p) : CGame::currArea == d.area);
@@ -941,7 +948,7 @@ GuestAreaFrame(void)
 	bool restarting = CWorld::Players[0].m_WBState != WBSTATE_PLAYING;
 	if(guest.link.game.restarting && !restarting){
 		CVector pos = FindPlayerCoors();
-		bool hostNear = (pos - CVector(remote.x, remote.y, remote.z)).MagnitudeSqr() < 30.0f*30.0f;
+		bool hostNear = (pos - CVector(remote.x, remote.y, remote.z)).MagnitudeSqr() < COOP_BESIDE_HOST_M*COOP_BESIDE_HOST_M;
 		printf("[COOP] restarted: area %d -> %d\n", (int)guest.link.game.floorArea, hostNear ? (int)remote.area : AREA_MAIN_MAP);
 		guest.link.game.floorArea = hostNear ? remote.area : AREA_MAIN_MAP;
 		guest.link.game.floorOfHost = hostNear;
@@ -958,7 +965,7 @@ GuestAreaFrame(void)
 		CVector pos = FindPlayerCoors();
 		CColPoint cp;
 		CEntity *ent = nil;
-		bool warped = (pos - guest.link.game.floorPos).MagnitudeSqr() > 10.0f*10.0f;
+		bool warped = (pos - guest.link.game.floorPos).MagnitudeSqr() > COOP_FLOOR_WARP_M*COOP_FLOOR_WARP_M;
 		// an interior's collision reaches outside its walls: the police station's is the only floor under the pavement in front of it, and
 		// a guest
 		// there took area 12 and dropped the street's windows. On foot one goes in only by a door (GuestDoorFrame); after a warp beside the
@@ -972,14 +979,14 @@ GuestAreaFrame(void)
 		if(CWorld::ProcessVerticalLine(pos + CVector(0.0f, 0.0f, 1.0f), pos.z - 3.0f, cp, ent, true, false, false, false, false, false, nil)
 			&& ent && ent->IsBuilding() && ent->m_area != AREA_EVERYWHERE){
 			int area = ent->m_area;
-			bool hostNear = (pos - CVector(remote.x, remote.y, remote.z)).MagnitudeSqr() < 30.0f*30.0f;
+			bool hostNear = (pos - CVector(remote.x, remote.y, remote.z)).MagnitudeSqr() < COOP_BESIDE_HOST_M*COOP_BESIDE_HOST_M;
 			if(area != AREA_MAIN_MAP && CGame::currArea == AREA_MAIN_MAP && !warped)
 				area = AREA_MAIN_MAP; else if(area == AREA_MAIN_MAP && guest.link.game.floorArea != AREA_MAIN_MAP
 					&& !warped) area = guest.link.game.floorArea; else if(area != AREA_MAIN_MAP && warped && hostNear) area = remote.area;
 			if(area != guest.link.game.floorArea) guest.link.game.floorOfHost = false;
 			guest.link.game.floorArea = area;
 		}else if(warped && guest.link.game.floorArea != remote.area
-			&& (pos - CVector(remote.x, remote.y, remote.z)).MagnitudeSqr() < 30.0f*30.0f){
+			&& (pos - CVector(remote.x, remote.y, remote.z)).MagnitudeSqr() < COOP_BESIDE_HOST_M*COOP_BESIDE_HOST_M){
 			printf("[COOP] warped beside the host onto a floor of no area: the host's area %d (I had %d)\n",
 				(int)remote.area, (int)guest.link.game.floorArea);
 			guest.link.game.floorArea = remote.area;
@@ -993,7 +1000,7 @@ GuestAreaFrame(void)
 	// the guest is set down with the host's area: the host's way out took mine with it, the room unloaded round me; and the other way, the
 	// host's way in drew the lobby round me on the street). By a door no probe runs above, so the floor is asked here.
 	if(guest.link.game.floorOfHost && guest.link.game.floorArea != remote.area
-		&& (FindPlayerCoors() - CVector(remote.x, remote.y, remote.z)).MagnitudeSqr() < 40.0f*40.0f){
+		&& (FindPlayerCoors() - CVector(remote.x, remote.y, remote.z)).MagnitudeSqr() < COOP_FLOOR_HOST_M*COOP_FLOOR_HOST_M){
 		CVector pos = FindPlayerCoors();
 		CColPoint cp;
 		CEntity *ent = nil;
@@ -1022,7 +1029,7 @@ GuestAreaFrame(void)
 		CEntity *ent = nil;
 		// GuestFollowHost takes me there
 		// the floor after the jump is the host's (by the club's door no probe runs)
-		if((pos - hp).Magnitude() < 40.0f && (pos - hp).Magnitude() > 5.0f
+		if((pos - hp).Magnitude() < COOP_FLOOR_HOST_M && (pos - hp).Magnitude() > 5.0f
 			&& CWorld::ProcessVerticalLine(pos + CVector(0.0f, 0.0f, 1.0f), pos.z - 3.0f, cp, ent, true, false, false, false, false, false,
 				nil)
 			&& ent && ent->IsBuilding() && ent->m_area != AREA_EVERYWHERE && ent->m_area != remote.area){
@@ -1454,7 +1461,7 @@ GuestRideFrame(void)
 	// my copy of the host's vehicle is not here: far from the host I have none, so I go to the host (once a second) and wait for it
 	if(!m || !m->veh){
 		CVector to(remote.x + 2.0f, remote.y, remote.z + 1.0f);
-		if((to - me->GetPosition()).MagnitudeSqr() > 30.0f*30.0f
+		if((to - me->GetPosition()).MagnitudeSqr() > COOP_RIDE_WARP_M*COOP_RIDE_WARP_M
 			&& (!guest.game.rideWarpAt || (int32)(NowMs() - guest.game.rideWarpAt) > 1000)){
 			guest.game.rideWarpAt = NowMs();
 			if(me->m_attachedTo) me->DettachPedFromEntity();
@@ -1575,7 +1582,7 @@ GuestRaceFrame(void)
 			printf("[COOP] the arena's car %d never came: I sit in none\n", guest.game.seatId);
 			guest.game.seatId = 0;
 		}
-		else if(!m && ((me->GetPosition() - guest.game.seatAt).MagnitudeSqr() > 40.0f*40.0f || CGame::currArea != guest.game.seatArea)){
+		else if(!m && ((me->GetPosition() - guest.game.seatAt).MagnitudeSqr() > COOP_SEAT_LOST_M*COOP_SEAT_LOST_M || CGame::currArea != guest.game.seatArea)){
 			if(me->bInVehicle && me->m_pMyVehicle) WarpPlayerOutOfCar(me);
 			LoadAreaScene(guest.game.seatArea, guest.game.seatAt);
 			me->Teleport(guest.game.seatAt + CVector(0.0f, 0.0f, 3.0f));

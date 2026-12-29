@@ -5,6 +5,12 @@
 #include "PathFind.h"
 #include "CarGen.h"
 #include "Ropes.h"
+// distances (metres)
+#define COOP_SPARE_NEAR_M 15.0f	// a free vehicle of the mission's model this near the player's serves the other player
+#define COOP_PARKED_SEEN_M 50.0f	// the second parked bike is made and removed only with both players at least this far
+#define COOP_PARKED_FAR_M 200.0f	// and made only with one of them within this
+#define COOP_RANGE_GUEST_M 20.0f	// the guest standing within this of the host at the shooting range is in it
+#define COOP_HOLDUP_M 10.0f	// a ped within this of the guest's raised gun is held up (the script's own range)
 
 void GameRocketAt(CVector pos) {}	// host: the guest's rocket, as the stand-in (GuestRocketAt): no plane takes rockets here
 
@@ -679,7 +685,7 @@ SpareVehicle(int model)
 	for(int i = 0; i < vp->GetSize(); i++){	// the second bike parked at the start (ParkedBike) is still there: none needed
 		CVehicle *v = vp->GetSlot(i);
 		if(v && v != hv && v->GetModelIndex() == model && !v->pDriver && v->GetStatus() != STATUS_WRECKED
-			&& (v->GetPosition() - hv->GetPosition()).MagnitudeSqr() < 15.0f*15.0f){
+			&& (v->GetPosition() - hv->GetPosition()).MagnitudeSqr() < COOP_SPARE_NEAR_M*COOP_SPARE_NEAR_M){
 			if(!host.game.spareRef){
 				host.game.spareRef = -1;
 				printf("[COOP] mission vehicle %d: a free one stands %.1f m away\n",
@@ -790,7 +796,7 @@ ParkedBike(void)
 			if(v->pDriver || (v->GetPosition() - gen).MagnitudeSqr2D() > 4.5f*4.5f){
 				ref = 0;
 				printf("[COOP] the second %s was taken\n", parkSpots[s].name);
-			}else if(!genBike && dh >= 50.0f && dg >= 50.0f){
+			}else if(!genBike && dh >= COOP_PARKED_SEEN_M && dg >= COOP_PARKED_SEEN_M){
 				ref = 0;
 				DeleteVehicle(v);	// (it would keep the generator from making its own)
 			}
@@ -798,7 +804,7 @@ ParkedBike(void)
 		}
 		ref = 0;
 		if(!genBike) continue;
-		if(dh < 50.0f || dg < 50.0f || (dh > 200.0f && dg > 200.0f)) continue;
+		if(dh < COOP_PARKED_SEEN_M || dg < COOP_PARKED_SEEN_M || (dh > COOP_PARKED_FAR_M && dg > COOP_PARKED_FAR_M)) continue;
 		int model = parkSpots[s].model;
 		if(!CStreaming::HasModelLoaded(model)){
 			CStreaming::RequestModel(model, STREAMFLAGS_DEPENDENCY);
@@ -2145,7 +2151,7 @@ GameScriptMovesHost(const CVector &pos)
 	CVector g(remote.x, remote.y, remote.z);
 	if(coopScriptAreaMs && CTimer::GetTimeInMilliseconds() - coopScriptAreaMs < 1000) return;
 	// the range's floor is the main map's: the guest standing by is the sign
-	if(remote.area == AREA_MAIN_MAP || remote.area == CGame::currArea || (g - pos).Magnitude() > 20.0f) return;
+	if(remote.area == AREA_MAIN_MAP || remote.area == CGame::currArea || (g - pos).Magnitude() > COOP_RANGE_GUEST_M) return;
 	printf("[COOP] script moves the host to %.0f %.0f %.0f, %.0f m from the guest in area %d: the host goes there from %d\n",
 		pos.x, pos.y, pos.z, (g - pos).Magnitude(), remote.area, CGame::currArea);
 	SetCoopArea(remote.area);
@@ -2428,7 +2434,7 @@ GameGuestTargets(CPed *ped)
 		|| CWeaponInfo::GetWeaponInfo((eWeaponType)remote.weapon)->m_eWeaponFire == WEAPON_FIRE_MELEE)
 		return false;
 	CVector from(remote.pedPos[0], remote.pedPos[1], remote.pedPos[2] + 0.6f), to = ped->GetPosition() + CVector(0.0f, 0.0f, 0.4f);
-	if((to - from).Magnitude() > 10.0f) return false;
+	if((to - from).Magnitude() > COOP_HOLDUP_M) return false;
 	float d = CGeneral::GetRadianAngleBetweenPoints(to.x, to.y, from.x, from.y) - remote.aimYaw;
 	while(d > PI) d -= TWOPI;
 	while(d < -PI) d += TWOPI;

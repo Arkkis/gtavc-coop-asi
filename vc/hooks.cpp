@@ -8,6 +8,7 @@
 #include "coop_rules.h"	// the time compares on the NowMs clock (CoopEveryAt)
 #include "opcodes.h"
 #include "../core/src/patch.h"
+#define COOP_RC_COLLISION_M 50.0f	// the host's body within this of its RC car shares the car's collision (metres)
 // coop_game.cpp: the interior rules
 extern int coopShotArea;
 void CoopShotBegin(CEntity *shooter);
@@ -1763,7 +1764,7 @@ AddPopHook(float a, float b, float c, float d)
 	int32 &total = *(int32 *)ADDR_CPopulation_ms_nTotalPeds, mine = 0, kept = 0;
 	for(int i = pool->GetSize() - 1; i >= 0; i--){
 		CPed *p = pool->GetSlot(i);
-		if(!p || p->IsPlayer() || (p->GetPosition() - centre).MagnitudeSqr() >= 120.0f*120.0f || !CoopPedCountsInArea(p)) continue;
+		if(!p || p->IsPlayer() || (p->GetPosition() - centre).MagnitudeSqr() >= COOP_POP_COUNT_M*COOP_POP_COUNT_M || !CoopPedCountsInArea(p)) continue;
 		kept++;
 		if(SeenOrNear(p, centre, COOP_PED_OUT_OF_VIEW_M)) mine++;
 	}
@@ -1776,7 +1777,7 @@ AddPopHook(float a, float b, float c, float d)
 		int inside = 0;
 		for(int i = pool->GetSize() - 1; i >= 0; i--){
 			CPed *p = pool->GetSlot(i);
-			if(p && !p->IsPlayer() && ((uint8 *)p)[0x5F] == (uint8)area && (p->GetPosition() - centre).MagnitudeSqr() < 120.0f*120.0f)
+			if(p && !p->IsPlayer() && ((uint8 *)p)[0x5F] == (uint8)area && (p->GetPosition() - centre).MagnitudeSqr() < COOP_POP_COUNT_M*COOP_POP_COUNT_M)
 				inside++;
 		}
 		if(inside >= 40) return;
@@ -1843,7 +1844,7 @@ OneCarHook(void)
 	int32 kept = 0;
 	for(int i = pool->GetSize() - 1; i >= 0; i--){
 		CVehicle *v = pool->GetSlot(i);
-		if(!v || v->VehicleCreatedBy != RANDOM_VEHICLE || (v->GetPosition() - centre).MagnitudeSqr2D() >= 120.0f*120.0f) continue;
+		if(!v || v->VehicleCreatedBy != RANDOM_VEHICLE || (v->GetPosition() - centre).MagnitudeSqr2D() >= COOP_POP_COUNT_M*COOP_POP_COUNT_M) continue;
 		kept++;
 		if(SeenOrNear(v, centre, COOP_CAR_OUT_OF_VIEW_M)) mine++;
 	}
@@ -1963,7 +1964,7 @@ LoadColHook(const CVector2D &pos)
 	// the host's RC car took the second position for the host's own body (0x40F015): the body stands by the car, inside the car's slots,
 	// and the guest's ground was dropped for the whole drive (the cars and people round a guest away fell or froze)
 	if((from == SITE_CStreaming_Update_LoadCollision_1 || from == SITE_CStreaming_Update_LoadCollision_2) && second
-		&& CWorld::Players[0].m_pRemoteVehicle && (secondAt - pos).MagnitudeSqr() < 50.0f*50.0f && CCoop::OtherPlayerAt(&other)){
+		&& CWorld::Players[0].m_pRemoteVehicle && (secondAt - pos).MagnitudeSqr() < COOP_RC_COLLISION_M*COOP_RC_COLLISION_M && CCoop::OtherPlayerAt(&other)){
 		secondAt = CVector2D(other.x, other.y);
 		margin = 0.0f;
 		loadCol(pos);

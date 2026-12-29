@@ -197,8 +197,8 @@ ManageObjects(void)
 		CObject *o = objs->GetSlot(i);
 		if(!o || o->ObjectCreatedBy != 1) continue;	// GAME_OBJECT: a street object
 		CVector at = o->m_objectMatrix.GetPosition();
-		if((at - CCoop::NearestPlayer(at, me)).Magnitude() <= 80.0f
-			|| (o->GetPosition() - CCoop::NearestPlayer(o->GetPosition(), me)).Magnitude() <= 80.0f)
+		if((at - CCoop::NearestPlayer(at, me)).Magnitude() <= COOP_OBJ_REAL_M
+			|| (o->GetPosition() - CCoop::NearestPlayer(o->GetPosition(), me)).Magnitude() <= COOP_OBJ_REAL_M)
 			continue;
 		int16 hits = 0;
 		exe::WorldFindObjectsKindaColliding(at, o->GetBoundRadius(), false, &hits, 2, nil, false, true, true, false, false);
@@ -211,7 +211,7 @@ ManageObjects(void)
 		CDummy *d = dums->GetSlot(i);
 		// 13: AREA_EVERYWHERE
 		if(d && (d->m_area == area || d->m_area == 13)
-			&& (d->GetPosition() - CCoop::NearestPlayer(d->GetPosition(), me)).Magnitude() < 80.0f)
+			&& (d->GetPosition() - CCoop::NearestPlayer(d->GetPosition(), me)).Magnitude() < COOP_OBJ_REAL_M)
 			exe::PopulationConvertToRealObject(d);
 	}
 }

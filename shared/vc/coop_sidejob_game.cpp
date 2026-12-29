@@ -2,6 +2,9 @@
 #include "coop_internal.h"
 #include "coop_multi.h"
 #include "opcodes.h"
+// distances (metres)
+#define COOP_RACE_START_M 10.0f	// a standing vehicle within this of the race's start is at it
+#define COOP_KEEPER_M 30.0f	// a shopkeeper further than this from the shop's marker is another shop's
 
 // a shared job (taxi, paramedic) the partner could take now: it drives a taxi (the owner's ambulance model) and nobody rides in or
 // walks to the owner's car. The partner's car, or nil
@@ -710,7 +713,7 @@ VrAtStart(int who)
 {
 	CVehicle *v = VrVeh(who);
 	CVector to(*(float*)&CoopScriptVar(vr.r->startVar), *(float*)&CoopScriptVar(vr.r->startVar + 1), 0.0f);
-	return v && v->GetMoveSpeed().MagnitudeSqr() < sq(0.02f) && (v->GetPosition() - to).Magnitude2D() < 10.0f;
+	return v && v->GetMoveSpeed().MagnitudeSqr() < sq(0.02f) && (v->GetPosition() - to).Magnitude2D() < COOP_RACE_START_M;
 }
 
 static void
@@ -907,7 +910,7 @@ GameShopCommand(CRunningScript *s, bool begin)
 			int32 &made = v[(j < 3 ? 842 : 843) - SHOP_VAR_FIRST], &keeperVar = v[(j < 3 ? 853 : 854) - SHOP_VAR_FIRST];
 			CPed *keeper = CPools::GetPedPool()->GetAt(keeperVar);
 			// not this shop's: start unmade, naming no keeper or wall gun
-			if(!keeper || (keeper->GetPosition() - markers[j]).Magnitude() > 30.0f){
+			if(!keeper || (keeper->GetPosition() - markers[j]).Magnitude() > COOP_KEEPER_M){
 				// always on
 				if(made || keeper)
 					printf("[COOP] shop %s: its first copy starts unmade (the globals' keeper is another shop's)\n", shopNames[j]);
