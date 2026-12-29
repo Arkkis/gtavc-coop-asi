@@ -263,7 +263,7 @@ static const int16 taxiGlobals[] = { 18, 313, 314, 372, 374, 6706, 6707, 6708, 6
 // the side missions are the scripts TAXI 75, AMBULAN 76, FIRETRU 77, COPCAR 78 (the vigilante), started by the side-mission key in the vehicle; the shared code
 // knows them by III's numbers (taxi 14, paramedic 11, firefighter 12, vigilante 13), and VC's scripts 7-14 are story missions. 0: not one
 bool GameScriptKnown(void);	// main.scm is the one this mod's mission numbers, globals and offsets were read from (coop_game.cpp)
-static inline int CoopSideNum(int n){ if(!GameScriptKnown()) return 0; return n == 75 ? 14 : n == 76 ? 11 : n == 77 ? 12 : n == 78 ? 13 : 0; }
+static inline int CoopSideNum(int n){ return !GameScriptKnown() ? 0 : n == 75 ? 14 : n == 76 ? 11 : n == 77 ? 12 : n == 78 ? 13 : 0; }
 // ms an exit or drag sequence this game's engine plays on a copy is left alone: VC's jacked-out clip runs 4.13 s, and 4 s unseated a
 // dragged driver just before its end
 #define COOP_EXIT_BUDGET 6000

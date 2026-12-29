@@ -866,8 +866,8 @@ ADR_STUB(AdrOnEbp, ebp, 1)
 ADR_STUB(AdrOffEcx, ecx, 0)
 ADR_STUB(AdrOffEbx, ebx, 0)
 
-void
-GameVehHooks(void)
+static void
+VehControlHooks(void)
 {
 	patch::Begin("adrenaline time scale");
 	patch::CallAt(SITE_AdrOffEcx_call, AdrOffEcx, "\xC7\x05\x64\xF2\x97\x00\x00\x00\x80\x3F", 10);
@@ -960,6 +960,12 @@ GameVehHooks(void)
 	patch::Call(SITE_GunPad_call_57AB6A, GunPad);
 	patch::Call(SITE_GunPad_call_57ABA6, GunPad);
 	patch::End();
+}
+
+void
+GameVehHooks(void)
+{
+	VehControlHooks();
 	patch::Begin("seat search beside a linked player");
 	doorClose = (DoorFn)patch::Hook(0x51A0A0, DoorCloseHook, 7);	// unnamed function, pushed (a callback) in 0x51A370
 	nearDoor = (NearDoorFn)patch::Hook(FN_CPed_GetNearestPassengerDoor, NearDoorHook, 10);	// CPed::GetNearestPassengerDoor

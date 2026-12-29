@@ -175,7 +175,11 @@ RcDropHost(void)
 	RcNote();
 }
 
-struct RcGiving { CAutomobile *rc; int first; mutable int next; };
+struct RcGiving {
+	CAutomobile *rc;
+	int first;
+	mutable int next;
+};
 
 static void
 RcGiveOne(const void *arg)

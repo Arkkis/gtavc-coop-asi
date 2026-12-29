@@ -1283,7 +1283,11 @@ Step_fullpool(CPed *me, const char *verb, char *args)
 {
 	uint8 flags[16];
 	memset(flags, 0x80, sizeof(flags));	// all free, the ones behind the pool's end too
-	struct { void *entries; uint8 *flags; int32 size, alloc; } pool = { nil, flags, 4, -1 };
+	struct {
+		void *entries;
+		uint8 *flags;
+		int32 size, alloc;
+	} pool = { nil, flags, 4, -1 };
 	int got = 0;
 	for(int i = 0; i < 10; i++) if(((void *(__thiscall *)(void *))0x50F000)(&pool) || i == 0) got++;
 	int past = 0;
@@ -1326,7 +1330,8 @@ Hook_COOP_TESTGUESTCRIME(void)
 	// test only: a crime of the guest's, registered on its stand-in as its hit events do
 	if(getenv("COOP_TESTGUESTCRIME") && isHost && host.sensor && host.sensor->m_pWanted && frames == EnvFrame("COOP_TESTGUESTCRIME")){
 		CVector at = host.sensor->GetPosition();
-		((void (__thiscall *)(CWanted *, int, const CVector &, uint32, bool))0x4D20B0)(host.sensor->m_pWanted, 3, at, 0x7E57C0DE, false);	// RegisterCrime_Immediately, CRIME_HIT_COP
+		// RegisterCrime_Immediately, CRIME_HIT_COP
+		((void (__thiscall *)(CWanted *, int, const CVector &, uint32, bool))0x4D20B0)(host.sensor->m_pWanted, 3, at, 0x7E57C0DE, false);
 		printf("[COOP] test: the guest's crime registered on its stand-in (wanted %d)\n", host.sensor->m_pWanted->GetWantedLevel());
 	}
 	return false;

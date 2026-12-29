@@ -1915,7 +1915,10 @@ SetWantedNoDropHook(CWanted *w, void *, int32 l)
 // exact)): a host outside found no ground in the guest's police station, so its pass made no officer there, and far cars and peds fell through.
 // The exe's second position wants the point 119 m inside a slot's box (0x6DBB88, read only by that test); the other player's takes any slot over it.
 // There is one second position: the slots under the other guests are kept where the exe drops them.
-struct ColSlot { float left, top, right, bottom; };	// CColStore's ColDef box, at 8 in its 0x30 bytes
+// CColStore's ColDef box, at 8 in its 0x30 bytes
+struct ColSlot {
+	float left, top, right, bottom;
+};
 static RemoveModelFn colRemove;
 static bool colKeep;	// not in a cutscene away from the player: every guest's ground waits a scene
 static void __cdecl
