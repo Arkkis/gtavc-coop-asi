@@ -427,3 +427,4 @@ inline uint32 &MusicPlayingTrack(void *music) { return AsiAt<uint32>(music, 0x39
 inline uint32 &MusicNextTrack(void *music) { return AsiAt<uint32>(music, 0x3990); }	// cMusicManager::m_nNextTrack
 inline float &MouseStateY(void *mouse) { return AsiAt<float>(mouse, 0xC); }	// CMouseControllerState::y, after x
 inline CPed *&PlayerInfoHooker(void *info) { return AsiAt<CPed *>(info, 0xC8); }	// CPlayerInfo::m_pHooker
+inline uint8 &ProjectileInfoInUse(void *info) { return AsiAt<uint8>(info, 0xC); }	// CProjectileInfo::m_bInUse as the exe tests it: any value but 0

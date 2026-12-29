@@ -2049,7 +2049,7 @@ static void __cdecl RemoveDetHook(void)
 	bool held[32] = {};
 	if(CCoop::IsLinked()) for(int i = 0; i < 32; i++){
 		CProjectileInfo *pi = (CProjectileInfo *)ADDR_gaProjectileInfo + i;
-		if(pi->m_bInUse && pi->m_eWeaponType == WEAPONTYPE_DETONATOR_GRENADE && (CCoop::guestDetonates || detBy && pi->m_pSource != detBy)){
+		if(ProjectileInfoInUse(pi) && pi->m_eWeaponType == WEAPONTYPE_DETONATOR_GRENADE && (CCoop::guestDetonates || detBy && pi->m_pSource != detBy)){
 			held[i] = true;
 			pi->m_bInUse = false;
 		}
