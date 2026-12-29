@@ -2213,7 +2213,14 @@ GameSetBikeLean(CVehicle *v, float angle)
 	if(v->IsBike()) ((CBike*)v)->m_fLeanLRAngle = ((CBike*)v)->m_coopLean = angle;
 }
 
-CVehicle *GameNewVehicle(int model) { return CModelInfo::IsBikeModel(model) ? new CBike(model, MISSION_VEHICLE) : nil; }
+CVehicle*
+GameOwnKindVehicle(int model, uint8 createdBy)
+{
+	if(!CModelInfo::IsBikeModel(model)) return nil;
+	CBike *b = new CBike(model, createdBy);
+	if(createdBy != MISSION_VEHICLE) b->bIsStanding = true;	// a real one stands on its stand (a mirror stands as the list says)
+	return b;
+}
 
 // A cutscene object keeps no ped frames, so its head's anim frame is found as the player's is laid out: two of the player's bones'
 // frames give their spacing and where they start past the hierarchy's current anim
