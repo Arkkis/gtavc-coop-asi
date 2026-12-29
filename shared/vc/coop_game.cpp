@@ -1616,8 +1616,8 @@ GameSeatDriveByPose(CPed *p)
 	if(!p->bInVehicle || !v || !v->IsCar() || !p->m_rwObject || (v->pPassengers[0] != p && v->pPassengers[2] != p)) return;
 	CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation(p->GetClump(), ANIM_STD_CAR_DRIVEBY_RIGHT);
 	if(!a || (AnimHier *)a->hierarchy == &rightLean || !BuildRightLean()) return;
-	int n = AsiAt<int16>(a, 0xC);
-	AnimNode *nodes = AsiAt<AnimNode *>(a, 0x10);
+	int n = AnimAssocNumNodes(a);
+	AnimNode *nodes = (AnimNode *)AnimAssocNodes(a);
 	for(int i = 0; i < n; i++){
 		if(!nodes[i].seq) continue;
 		AnimSeq *to = nil;
@@ -1836,7 +1836,7 @@ GameAdrenalineTimeScale(CPlayerPed *p, bool on)
 	if(!guest.guestActive) return true;	// not in the host's world yet: the own one
 	bool &sent = coopLink.game.adrenalineSent;
 	if(on == sent) return false;
-	int32 left = on ? (int32)(AsiAt<uint32>(p, 0x634) - CTimer::GetTimeInMilliseconds()) : 0;
+	int32 left = on ? (int32)(PlayerAdrenalineEnd(p) - CTimer::GetTimeInMilliseconds()) : 0;
 	CoopEvent e = {};
 	e.kind = EV_GAME;
 	e.game.what = EVG_ADRENALINE;
@@ -2220,7 +2220,7 @@ HeadFrame(RpHAnimHierarchy *hier, RpHAnimStdInterpFrame *&frame, RwMatrix *&mat)
 		RpHAnimHierarchy *ph = pl && pl->m_rwObject ? GetAnimHierarchyFromSkinClump(pl->GetClump()) : nil;
 		if(!ph) return false;
 		g.headTried = true;
-		uint8 *anim = AsiAt<uint8 *>(ph, 0x20);	// RpHAnimHierarchy::currentAnim
+		uint8 *anim = HAnimCurrentAnim(ph);
 		int32 ia = RpHAnimIDGetIndex(ph, pl->m_pFrames[PED_MID]->nodeID), ib = RpHAnimIDGetIndex(ph, pl->m_pFrames[PED_HEAD]->nodeID);
 		uint8 *fa = (uint8 *)pl->m_pFrames[PED_MID]->hanimFrame, *fb = (uint8 *)pl->m_pFrames[PED_HEAD]->hanimFrame;
 		if(anim && ia >= 0 && ib > ia && (fb - fa) % (ib - ia) == 0){
@@ -2233,7 +2233,7 @@ HeadFrame(RpHAnimHierarchy *hier, RpHAnimStdInterpFrame *&frame, RwMatrix *&mat)
 		if(!ok) g.headStep = 0;
 	}
 	int32 i = g.headStep ? RpHAnimIDGetIndex(hier, g.headNode) : -1;
-	uint8 *anim = AsiAt<uint8 *>(hier, 0x20);
+	uint8 *anim = HAnimCurrentAnim(hier);
 	RwMatrix *mats = RpHAnimHierarchyGetMatrixArray(hier);
 	if(i < 0 || !anim || !mats) return false;
 	frame = (RpHAnimStdInterpFrame *)(anim + g.headStart + i*g.headStep);
@@ -2336,7 +2336,7 @@ GameBodyPose(CEntity *e, CoopBodyPose *p)
 	e->UpdateRwFrame();
 	e->UpdateRpHAnim();
 	RwMatrix *mats = RpHAnimHierarchyGetMatrixArray(hier);
-	int n = AsiAt<int32>(hier, 4);	// numNodes
+	int n = HAnimNumNodes(hier);
 	if(!mats || n < 2 || n > 128) return false;
 	CMatrix &m = e->GetMatrix();
 	// the bones in the clump's space, or (some builds) already in the world's
@@ -2587,9 +2587,9 @@ WeaponIconTexture(int weapon)
 	int model = CWeaponInfo::GetWeaponInfo((eWeaponType)weapon)->m_nModelId;
 	if(model <= 0) return *(void **)A3(0xA10744, 0xA1074C, 0xA0F74C);	// CHud::Sprites[0]
 	CBaseModelInfo *mi = AsiModelInfo(model);
-	int slot = mi ? AsiAt<int16>(mi, 0x26) : -1;	// CBaseModelInfo::m_txdSlot
+	int slot = mi ? ModelTxdSlot(mi) : -1;
 	TxdDef *def = slot >= 0 ? CTxdStore::ms_pTxdPool->GetSlot(slot) : nil;
-	void *dict = def ? AsiAt<void *>(def, 0) : nil;	// TxdDef::texDict: nil while the model is not loaded
+	void *dict = def ? TxdDictionary(def) : nil;	// nil while the model is not loaded
 	if(!dict) return nil;
 	return AsiFn<void *(__cdecl *)(void *, const char *)>(A3(0x64E060, 0, 0))(dict, mi->m_name);	// RwTexDictionaryFindNamedTexture
 }

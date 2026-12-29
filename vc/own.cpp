@@ -7,11 +7,10 @@ extern bool coopAudit;	// COOP_AUDIT, read once (coop.cpp)
 
 void GameMenuNewGame(void);	// ui.cpp: the exe's in-line block of menu > New Game
 void CMenuManager::DoSettingsBeforeStartingAGame(void) { GameMenuNewGame(); }
-// m_bStartUpFrontEndRequested, after the shut-down flag at +0x11
 void
 CMenuManager::RequestFrontEndStartUp(void)
 {
-	AsiAt<bool>(this, 0x12) = true;
+	MenuStartUpFrontEndRequested(this) = true;
 }
 
 // the radar: the exe does these in line wherever it draws a blip (DrawEntityBlip 0x4C5170)
@@ -58,20 +57,19 @@ CEntity::GetBoundRadius(void)
 {
 	return CModelInfo::GetModelInfo(GetModelIndex())->GetColModel()->boundingSphere.radius;
 }
-// CStreamingInfo: next, prev, load state, flags, next id, then the position at +0xC and the size at +0x10
 bool
 CStreamingInfo::GetCdPosnAndSize(uint32 &posn, uint32 &size)
 {
-	if(AsiAt<uint32>(this, 0x10) == 0) return false;
-	posn = AsiAt<uint32>(this, 0xC);
-	size = AsiAt<uint32>(this, 0x10);
+	if(cdSize == 0) return false;
+	posn = cdPosn;
+	size = cdSize;
 	return true;
 }
 void
 CStreamingInfo::SetCdPosnAndSize(uint32 posn, uint32 size)
 {
-	AsiAt<uint32>(this, 0xC) = posn;
-	AsiAt<uint32>(this, 0x10) = size;
+	cdPosn = posn;
+	cdSize = size;
 }
 void CControllerState::Clear(void) { memset(this, 0, sizeof(*this)); }
 static uint32
@@ -91,11 +89,10 @@ CDamageManager::SetLightStatus(eLights light, uint32 status)
 	m_lightStatus = Dpb(status, light * 2, 2, m_lightStatus);
 }
 wchar *CZone::GetTranslatedName(void) { return TheText.Get(name); }
-// after four key/data arrays (8 bytes each) and three flag bytes
 void
 CText::GetNameOfLoadedMissionText(char *out)
 {
-	strcpy(out, &AsiAt<char>(this, 0x23));
+	strcpy(out, TextLoadedMissionName(this));	// style-ok: unbounded-text (the engine's signature: no size; the table name is 8 bytes)
 }
 CAnimBlendAssocGroup *CAnimManager::GetAssocGroup(int g) { return &GetAnimAssocGroups()[g]; }
 void CPed::RemoveInCarAnims(void)
@@ -141,10 +138,10 @@ IsClumpSkinned(RpClump *clump)
 {
 	return ((void *(__cdecl *)(RpClump *))FN_GetAnimHierarchyFromSkinClump)(clump) != nil;
 }
-// m_attachment, m_hasRwMatrix (in line in the exe)
+// in line in the exe
 CMatrix::CMatrix(void) {
-	AsiAt<void *>(this, 0x40) = nil;
-	AsiAt<bool>(this, 0x44) = false;
+	MatrixAttachment(this) = nil;
+	MatrixHasRwMatrix(this) = false;
 }
 CColPoint::CColPoint(void) {}
 
@@ -209,14 +206,14 @@ bool CProjectileInfo::IsProjectileInRange(float x1, float x2, float y1, float y2
 	bool result = false;
 	for(int i = 0; i < 32; i++){
 		CProjectileInfo *p = (CProjectileInfo *)((char *)info + i * 0x1C);
-		if(!AsiAt<bool>(p, 0xC)) continue;
-		int32 w = AsiAt<int32>(p, 0);
+		if(!p->m_bInUse) continue;
+		int32 w = p->m_eWeaponType;
 		if(w != WEAPONTYPE_ROCKET && w != WEAPONTYPE_MOLOTOV && w != WEAPONTYPE_GRENADE) continue;
 		const CVector &pos = proj[i]->GetPosition();
 		if(pos.x >= x1 && pos.x <= x2 && pos.y >= y1 && pos.y <= y2 && pos.z >= z1 && pos.z <= z2){
 			result = true;
 			if(remove){
-				AsiAt<bool>(p, 0xC) = false;
+				p->m_bInUse = false;
 				CWorld::Remove(proj[i]);
 				delete proj[i];
 			}
@@ -271,41 +268,39 @@ void CPickups::AddToCollectedPickupsArray(int32 index)
 }
 void CPhysical::SetDamagedPieceRecord(uint16 piece, float impulse, CEntity *entity, CVector dir)
 {
-	AsiAt<uint16>(this, 0x118) = piece;
-	AsiAt<float>(this, 0x104) = impulse;
-	CEntity *&e = AsiAt<CEntity *>(this, 0x108);
-	e = entity;
-	entity->RegisterReference(&e);
-	AsiAt<CVector>(this, 0x10C) = dir;
+	m_nDamagePieceType = piece;
+	m_fDamageImpulse = impulse;
+	m_pDamageEntity = entity;
+	entity->RegisterReference(&m_pDamageEntity);
+	m_vecDamageNormal = dir;
 }
 void CPed::ClearFlee(void)
 {
 	((void (__thiscall *)(CPed *))FN_CPed_RestorePreviousState)(this);	// RestorePreviousState
-	AsiAt<uint8>(this, 0x14F) &= ~(1 << 5);	// bUsePedNodeSeek
-	// m_chatTimer, m_fleeTimer
-	AsiAt<uint32>(this, 0x540) = 0;
-	AsiAt<uint32>(this, 0x3E8) = 0;
+	PedStopUsingNodeSeek(this);
+	m_chatTimer = 0;
+	m_fleeTimer = 0;
 }
 bool CGarage::IsPointInsideGarage(CVector pos, float margin)
 {
-	if(pos.z < AsiAt<float>(this, 0x24) - margin || pos.z > AsiAt<float>(this, 0x38) + margin) return false;
-	float tx = pos.x - AsiAt<float>(this, 0x1C), ty = pos.y - AsiAt<float>(this, 0x20);
-	float dp = AsiAt<float>(this, 0x28) * tx + AsiAt<float>(this, 0x2C) * ty;
-	if(dp < -margin || AsiAt<float>(this, 0x3C) + margin < dp) return false;
-	dp = AsiAt<float>(this, 0x30) * tx + AsiAt<float>(this, 0x34) * ty;
-	return dp >= -margin && AsiAt<float>(this, 0x40) + margin >= dp;
+	if(pos.z < m_fInfZ - margin || pos.z > m_fSupZ + margin) return false;
+	float tx = pos.x - m_vecCorner1.x, ty = pos.y - m_vecCorner1.y;
+	float dp = m_vDir1.x * tx + m_vDir1.y * ty;
+	if(dp < -margin || m_fDir1Len + margin < dp) return false;
+	dp = m_vDir2.x * tx + m_vDir2.y * ty;
+	return dp >= -margin && m_fDir2Len + margin >= dp;
 }
 void CPhoneInfo::SetPhoneMessage_Repeatedly(int phoneId, wchar *m1, wchar *m2, wchar *m3, wchar *m4, wchar *m5, wchar *m6)
 {
-	char *p = (char *)this + phoneId * 0x34;	// as SetPhoneMessage_JustOnce (0x43C430): messages at +0x14, state at +0x34
+	CPhone *phone = &AsiAt<CPhone>(m_aPhones, phoneId * (int)sizeof(CPhone));	// as SetPhoneMessage_JustOnce (0x43C430)
 	// PHONE_STATE_MESSAGE_REMOVED
 	if(!m1){
-		AsiAt<int32>(p, 0x34) = 3;
+		phone->m_nState = (PhoneState)3;
 		return;
 	}
 	wchar *m[6] = { m1, m2, m3, m4, m5, m6 };
-	for(int i = 0; i < 6; i++) AsiAt<wchar *>(p, 0x14 + i * 4) = m[i];
-	AsiAt<int32>(p, 0x34) = 5;	// PHONE_STATE_REPEATED_MESSAGE_SET
+	for(int i = 0; i < 6; i++) PhoneMessage(phone, i) = m[i];
+	phone->m_nState = (PhoneState)5;	// PHONE_STATE_REPEATED_MESSAGE_SET
 }
 // SET_VISIBILITY_OF_CLOSEST_OBJECT_OF_TYPE (0x45D9EE) has it in line; InvisibilitySettingArray at 0x938208 (CTheScripts::Init zeroes it, 0x450C30), 20 entries
 void CTheScripts::AddToInvisibilitySwapArray(CEntity *e, bool remove)
@@ -324,8 +319,8 @@ void CTheScripts::AddToInvisibilitySwapArray(CEntity *e, bool remove)
 void CGarage::UpdateCrusherAngle(void)
 {
 	((void (__thiscall *)(CGarage *, bool))FN_CGarage_RefreshDoorPointers)(this, false);	// RefreshDoorPointers
-	CEntity *door = AsiAt<CEntity *>(this, 0x10);	// the crusher's moving door
-	const float ang = TWOPI - AsiAt<float>(this, 0x54);	// its position is the angle it has swung
+	CEntity *door = GarageDoor2(this);	// the crusher's moving door
+	const float ang = TWOPI - m_fDoorPos;	// its position is the angle it has swung
 	// a rotation about x alone: right (1,0,0), up (0,c,sn), at (0,-sn,c)
 	float *m = (float *)&door->GetMatrix(), c = cosf(ang), sn = sinf(ang);
 	m[0] = 1.0f;
@@ -342,19 +337,19 @@ void CGarage::UpdateCrusherAngle(void)
 	door->UpdateRwFrame();
 }
 
-// ADD_SPHERE (0x45A268) has it in line: ScriptSphereArray 0x811528, 16 of 0x18 (m_bInUse +0, m_Index +2, m_Id +4, centre +8, radius +0x14)
+// ADD_SPHERE (0x45A268) has it in line: ScriptSphereArray 0x811528, 16 of them
 int32 CTheScripts::AddScriptSphere(int32 id, CVector pos, float radius)
 {
-	char *a = (char *)0x811528;	// CTheScripts::ScriptSphereArray
+	script_sphere_struct *a = (script_sphere_struct *)0x811528;	// CTheScripts::ScriptSphereArray
 	int i;
-	for(i = 0; i < 16; i++) if(!AsiAt<bool>(a, i * 0x18)) break;
+	for(i = 0; i < 16; i++) if(!a[i].m_bInUse) break;
 	if(i == 16) return -1;
-	char *s = a + i * 0x18;
-	AsiAt<bool>(s, 0) = true;
-	AsiAt<uint32>(s, 4) = id;
-	AsiAt<CVector>(s, 8) = pos;
-	AsiAt<float>(s, 0x14) = radius;
-	uint16 &n = AsiAt<uint16>(s, 2);	// GetNewUniqueScriptSphereIndex
+	script_sphere_struct *s = &a[i];
+	s->m_bInUse = true;
+	ScriptSphereId(s) = id;
+	s->m_vecCenter = pos;
+	s->m_fRadius = radius;
+	uint16 &n = ScriptSphereIndex(s);	// GetNewUniqueScriptSphereIndex
 	n = n >= 0xFFFE ? 1 : n + 1;
 	return (uint16)i | n << 16;
 }
@@ -374,11 +369,10 @@ uint8 CTrafficLights::LightForCars2(void)
 void CAutomobile::ResetSuspension(void)
 {
 	for(int i = 0; i < 4; i++){
-		AsiAt<float>(this, 0x484 + i * 4) = 1.0f;
-		AsiAt<float>(this, 0x4A4 + i * 4) = 0.0f;
-		// spring ratio, wheel timer, rotation, state
-		AsiAt<float>(this, 0x4D0 + i * 4) = 0.0f;
-		AsiAt<int32>(this, 0x5CC + i * 4) = 0;
+		AutomobileSpringRatio(this, i) = 1.0f;
+		AutomobileWheelTimer(this, i) = 0.0f;
+		AutomobileWheelRotation(this, i) = 0.0f;
+		AutomobileWheelState(this, i) = 0;
 	}
 }
 static void KillAndFlag(CPed *p)
@@ -404,7 +398,7 @@ void WarpPlayerOutOfCar(CPlayerPed *ped)
 	CPlayerPed &pl = *ped;
 	CVehicle *veh = pl.m_pMyVehicle;
 	if(pl.bInVehicle && veh){
-		if(AsiAt<uint8>(veh, 0x1FA) & 2) AsiAt<uint8>(ped, 0x14E) |= 4;	// bIsBus: bRenderPedInCar
+		if(VehicleIsBus(veh)) PedRenderInCar(ped);
 		if(veh->pDriver != ped)
 			veh->RemovePassenger(ped);
 		else{
@@ -440,7 +434,7 @@ void CCutsceneMgr::FinishCutscene(void)
 		*(float *)0xA0D9CC = ((uint32 (__thiscall *)(void *))FN_CCamera_GetCutSceneFinishTime)((void *)ADDR_TheCamera) * 0.001f;
 		((void (__thiscall *)(void *))FN_CCamera_FinishCutscene)((void *)ADDR_TheCamera);	// TheCamera.FinishCutscene()
 	}
-	AsiAt<uint8>(FindPlayerPed(), 0x52) |= 4;	// bIsVisible
+	FindPlayerPed()->bIsVisible = true;
 	// CWorld::Players[PlayerInFocus].MakePlayerSafe(false)
 	((void (__thiscall *)(void *, bool))FN_CPlayerInfo_MakePlayerSafe)((char *)ADDR_CWorld_Players + 0x170 * *(uint8 *)ADDR_CWorld_PlayerInFocus, false);
 }
@@ -449,8 +443,7 @@ void CCutsceneMgr::FinishCutscene(void)
 void
 CPlayerPed::MakeChangesForNewWeapon(int32 slot)
 {
-	// m_weapons[slot].m_eWeaponType
-	if(slot != -1) ((void (__thiscall *)(CPlayerPed *, int))FN_CPlayerPed_MakeChangesForNewWeapon)(this, AsiAt<int32>(this, 0x408 + slot * 0x18));
+	if(slot != -1) ((void (__thiscall *)(CPlayerPed *, int))FN_CPlayerPed_MakeChangesForNewWeapon)(this, m_weapons[slot].m_eWeaponType);
 }
 
 // CShadows::StoreShadowToBeRendered by shadow texture: the exe has only the one taking the texture (0x56E6C0) calls it.

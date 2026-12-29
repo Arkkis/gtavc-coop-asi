@@ -352,11 +352,10 @@ enum { W_GRENADE = 12, W_DETGRENADE, W_TEARGAS, W_MOLOTOV, W_SPAS12 = 20, W_STUB
 static float shotAngle;	// this shotgun's angle between two pellets (FireShotgun)
 enum { SHOT_NONE, SHOT_PED, SHOT_SHOTGUN, SHOT_FIRSTPERSON, SHOT_CAR };
 static struct { int kind; CEntity *shooter; float range; int pellet, pellets; bool said; } shot;
-// CWeaponInfo::m_fRange
 static float
 Range(int type)
 {
-	return AsiAt<float>(CWeaponInfo::GetWeaponInfo((eWeaponType)type), 4);
+	return CWeaponInfo::GetWeaponInfo((eWeaponType)type)->m_fRange;
 }
 static CCam &Cam(void) { return TheCamera.Cams[TheCamera.ActiveCam]; }
 
@@ -595,14 +594,14 @@ static void __fastcall EnterHook(CPed *ped, void *, int, void *v)
 	else CCoop::EnterObjective(ped, (CVehicle *)v);
 }
 // a boat has one passenger seat (co-op; the exe gives every boat none, CVehicleModelInfo::GetMaximumNumberOfPassengersFromNumberOfDoors
-// 0x578A70): the other player rides along in the boat its player drives. The model's vehicle type at +0x3C, 1 a boat.
+// 0x578A70): the other player rides along in the boat its player drives.
 typedef int (__cdecl *MaxPassFn)(int);
 static MaxPassFn maxPass;
 static int __cdecl MaxPassHook(int id)
 {
 	int n = maxPass(id);
 	void *mi = id >= 0 ? CModelInfo::ms_modelInfoPtrs[id] : nil;
-	return n == 0 && mi && AsiAt<int32>(mi, 0x3C) == 1 ? 1 : n;
+	return n == 0 && mi && ((CVehicleModelInfo *)mi)->m_vehicleType == VEHICLE_TYPE_BOAT ? 1 : n;
 }
 // co-op: the enter key on a boat's deck while someone drives it takes the passenger seat (the exe's SetSeekBoatPosition call at 0x4BD9A9)
 typedef void (__thiscall *SeekBoatFn)(CPed *, CVehicle *);
@@ -852,11 +851,10 @@ static CVehicle *flyV;
 // to CPad::GetPad in CVehicle::FlyingControl (0x5B54C0)+0x1B55; 0x5B7041 call to CPad::GetPad in CVehicle::FlyingControl
 // (0x5B54C0)+0x1B81
 static const uint32 (&flySites)[24] = SITES_CVehicle_FlyingControl_GetPad_calls;
-// STATUS_PLAYER
 static CPad *__cdecl
 FlyPad(int n)
 {
-	return CPad::GetPad(flyV && (AsiAt<uint8>(flyV, 0x50) >> 3) == 0 ? CCoop::DriverPad(flyV) : n);
+	return CPad::GetPad(flyV && flyV->GetStatus() == STATUS_PLAYER ? CCoop::DriverPad(flyV) : n);
 }
 typedef void (__thiscall *FlyFn)(CVehicle *, int);
 static FlyFn flyOrig;
@@ -1086,7 +1084,7 @@ static void DriveBy(VehFn fn, CVehicle *v)
 	// a seated player undressed by a replayed UNDRESS_CHAR has no clump until its DRESS_CHAR: the exe reads its anims
 	if(me && me->m_rwObject){
 		CCam *cam = &TheCamera.Cams[TheCamera.ActiveCam];
-		bool &left = AsiAt<bool>(cam, 8), &right = AsiAt<bool>(cam, 9), wasLeft = left, wasRight = right;
+		bool &left = CamLookingLeft(cam), &right = CamLookingRight(cam), wasLeft = left, wasRight = right;
 		CPed *driver = v->pDriver, *front = v->pPassengers[0];
 		if(!mayFire || seat == 1) right = false;
 		else if(seat >= 0) left = false;
@@ -1992,13 +1990,13 @@ static void __fastcall ImpactHook(CWeapon *w, void *, CEntity *shooter, CEntity 
 		impact(w, shooter, victim, src, tgt, point, ax, ay);
 		return;
 	}
-	float mult = AsiAt<float>(victim, 0x174);
-	uint8 eff = AsiAt<uint8>(victim, 0x178);
-	AsiAt<float>(victim, 0x174) = 100.0f;
-	AsiAt<uint8>(victim, 0x178) = 0;
+	float mult = ObjectCollisionDamageMultiplier(victim);
+	uint8 eff = ((CObject *)victim)->m_nCollisionDamageEffect;
+	ObjectCollisionDamageMultiplier(victim) = 100.0f;
+	((CObject *)victim)->m_nCollisionDamageEffect = 0;
 	impact(w, shooter, victim, src, tgt, point, ax, ay);
-	AsiAt<float>(victim, 0x174) = mult;
-	AsiAt<uint8>(victim, 0x178) = eff;
+	ObjectCollisionDamageMultiplier(victim) = mult;
+	((CObject *)victim)->m_nCollisionDamageEffect = eff;
 }
 
 // --- VC's own engine changes of co-op: tyres, photographs, remote grenades, the rider knocked off a bike, the peds a jack sends out,

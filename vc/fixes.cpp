@@ -20,7 +20,7 @@ static EntFn entDeleteRw;
 static void __fastcall
 PedDeleteRwObject(CPed *p)
 {
-	AsiAt<void *>(p, 0x1F8) = nil;
+	p->m_pVehicleAnim = nil;
 	entDeleteRw(p);
 }
 
@@ -31,7 +31,7 @@ static PedFn moveHead;
 static void __fastcall
 MoveHeadHook(CPed *ped)
 {
-	CEntity *t = AsiAt<CEntity *>(ped, 0x528);
+	CEntity *t = ped->m_pLookTarget;
 	if(t && t->IsPed() && !t->m_rwObject){
 		ped->ClearLookFlag();
 		return;
@@ -56,8 +56,8 @@ BonesWithNodes(UpdateData *d, int bones)
 {
 	int n = bones;
 	for(int i = 0; i < 12 && d->nodes[i]; i++){
-		void *assoc = AsiAt<void *>(d->nodes[i], 0x18);	// CAnimBlendNode::association; its numNodes is at +0xC
-		if(AsiAt<int16>(assoc, 0xC) < n) n = AsiAt<int16>(assoc, 0xC);
+		void *assoc = AnimNodeAssociation(d->nodes[i]);
+		if(AnimAssocNumNodes(assoc) < n) n = AnimAssocNumNodes(assoc);
 	}
 	static bool said;
 	if(n < bones && !said){
@@ -71,7 +71,7 @@ static void __fastcall
 AllFramesHook(void *clump, void *, void *cb, UpdateData *d)
 {
 	if(!d->nodes[0]) return;
-	int &numFrames = AsiAt<int>(clump, 8);
+	int &numFrames = AnimClumpNumFrames(clump);
 	int bones = numFrames;
 	numFrames = BonesWithNodes(d, bones);
 	allFrames(clump, cb, d);
@@ -368,10 +368,10 @@ VideoModeStartHook(int event, void *window)
 	for(int i = 0; i < numSafeModes; i++){
 		const SafeMode &m = safeModes[i];
 		// a start that failed early leaves the engine initialised, and the next start would refuse that
-		int state = AsiAt<int>(*(void **)ADDR_rwEngine, 0x14C);
+		int state = RwEngineStatus();
 		if(state == ENGINE_INITIALISED){
 			((int (__cdecl*)(void))FN_unnamed_642F00)();
-			state = AsiAt<int>(*(void **)ADDR_rwEngine, 0x14C);
+			state = RwEngineStatus();
 		}
 		// one that came up and failed later cannot be started over
 		if(state != ENGINE_DOWN){
@@ -550,7 +550,7 @@ static SoundAtFn soundAt;
 static void *__fastcall
 SoundAtHook(void *pool, void *, int32 handle)
 {
-	if(handle < 0 || (handle >> 8) >= AsiAt<int32>(pool, 8)){	// CPool: m_entries, m_flags, m_size
+	if(handle < 0 || (handle >> 8) >= PoolSize(pool)){
 		printf("[COOP] REMOVE_SOUND of handle %d (0x%X): no such sound object, skipped\n", handle, (unsigned)handle);
 		return nil;
 	}
@@ -580,9 +580,9 @@ static void __cdecl
 AlignHook(CAnimBlendAssociation *a, void *arg)
 {
 	CPed *ped = (CPed *)arg;
-	void *veh = AsiAt<void *>(ped, 0x3A8);	// m_pMyVehicle
+	CVehicle *veh = ped->m_pMyVehicle;
 	int door = ped->m_vehDoor, state = ped->m_nPedState;
-	if(veh && AsiAt<int32>(veh, 0x29C) != 5 && (state == PED_ENTER_CAR || state == PED_CARJACK)
+	if(veh && veh->m_vehType != VEHICLE_TYPE_BIKE && (state == PED_ENTER_CAR || state == PED_CARJACK)
 		&& door != 11 && door != 12 && door != 15 && door != 16 && door != 19){
 		static int said;
 		if(said++ < 10)

@@ -372,9 +372,8 @@ GameMenuNewGame(void)
 	void *dma = (void *)0xA10B8A, *menu = (void *)ADDR_FrontEndMenuManager;	// 0xA10B8A DMAudio; 0x869630 FrontEndMenuManager
 	((void (__thiscall *)(void *))FN_cDMAudio_DestroyAllGameCreatedEntities)(dma);	// DMAudio.DestroyAllGameCreatedEntities
 	((void (__thiscall *)(void *))FN_cDMAudio_Service)(dma);	// DMAudio.Service
-	// m_bShutDownFrontEndRequested, m_bWantToRestart
 	MenuShutDownFrontEndRequested(menu) = true;
-	AsiAt<bool>(menu, 0x39) = true;
+	MenuWantToRestart(menu) = true;
 	((void (__thiscall *)(void *, uint8))FN_cDMAudio_SetEffectsFadeVol)(dma, 0);	// SetEffectsFadeVol
 	((void (__thiscall *)(void *, uint8))FN_cDMAudio_SetMusicFadeVol)(dma, 0);	// SetMusicFadeVol
 	for(int i = 0; i < 10; i++) ((float *)0x862460)[i] = 0;	// CStats::FavoriteRadioStationList
@@ -425,7 +424,7 @@ InputAudit(void)
 	if(still) inputAuditLastStill = now;
 	Log("[COOP] input: keys down %d (first %d), stick %d %d, mouse x %.0f, key stick %d %d, replay flag %d, pad one to two %d, controls mask %d, mode %d, menu %d, foreground %d",
 		down, first, pad->NewState.LeftStickX, pad->NewState.LeftStickY, CPad::NewMouseControllerState.x,
-		AsiAt<int16>(pad, 0x6C), AsiAt<int16>(pad, 0x6E), *(uint8 *)0xA10AF3, *(uint8 *)0xA10AE4,
+		PadKeyState(pad).LeftStickX, PadKeyState(pad).LeftStickY, *(uint8 *)0xA10AF3, *(uint8 *)0xA10AE4,
 		pad->DisablePlayerControls, pad->Mode, (int)MenuActive(), (int)(GetForegroundWindow() != nil));
 	char keys[200] = "";
 	for(int a = 0; a < 12; a++) snprintf(keys + strlen(keys), sizeof(keys) - strlen(keys), " %d/%d", *(int *)(0x9B491C + 0xFF8 + a * 32),

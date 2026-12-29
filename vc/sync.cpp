@@ -1097,7 +1097,7 @@ static void HoseCam(CCam *c, CVehicle *v)
 	c->Front = front;
 	c->Source = src;
 	c->Up = CrossProduct(right, front);
-	AsiAt<CVector>(c, 0x120) = src + front*20.0f;	// m_cvecTargetCoorsForFudgeInter, as the pillion's below
+	CamTargetCoorsForFudgeInter(c) = src + front*20.0f;	// as the pillion's below
 }
 static void __fastcall CamProcHook(CCam *c, void *)
 {
@@ -1151,7 +1151,7 @@ static void __fastcall CamProcHook(CCam *c, void *)
 	c->Up = CrossProduct(right, front);
 	// m_cvecTargetCoorsForFudgeInter: CCamera::Process looks there instead of Front when it moved the camera off a wall
 	// (m_bMoveCamToAvoidGeom), and the string camera's was the bike, lower: the view sat below the aim
-	AsiAt<CVector>(c, 0x120) = src + front*20.0f;
+	CamTargetCoorsForFudgeInter(c) = src + front*20.0f;
 }
 static void PillionCrosshair(void)
 {
@@ -1833,8 +1833,8 @@ static void __cdecl UpdateShortCutHook(void)
 	case 3:
 		if(t && CCoop::IsGuestCar(t)){
 			// AutoPilot TEMPACT_GOFORWARD; the guest's game fades its own screen
-			AsiAt<uint8>(t, 0x157) = 8;
-			AsiAt<uint32>(t, 0x158) = now + 2500;
+			t->AutoPilot.m_nTempAction = 8;
+			AutoPilotTempActionTime(&t->AutoPilot) = now + 2500;
 			SC_STATE = 4;
 			SC_TIMER = now + 3000;
 			printf("[COOP] shortcut taxi leaves with the guest\n");

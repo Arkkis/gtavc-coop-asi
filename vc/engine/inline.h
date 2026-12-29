@@ -364,3 +364,35 @@ inline uint16_t &PedNumNearPeds(void *ped) { return AsiAt<uint16_t>(ped, 0x594);
 inline CPed *&PedNearPed(void *ped, int i) { return AsiAt<CPed *>(ped, 0x56C + 4*i); }	// CPed::m_nearPeds[i]
 inline int32 &VehicleType(void *veh) { return AsiAt<int32>(veh, 0x29C); }	// CVehicle::m_vehType (1: a boat)
 inline float *BikeLeanLR(void *bike) { return &AsiAt<float>(bike, 0x46C); }	// CBike::m_fLeanLRAngle, m_fLeanLRAngle2
+inline bool &MenuStartUpFrontEndRequested(void *menu) { return AsiAt<bool>(menu, 0x12); }	// CMenuManager::m_bStartUpFrontEndRequested
+inline CControllerState &PadKeyState(void *pad) { return AsiAt<CControllerState>(pad, 0x6C); }	// CPad::PCTempKeyState
+inline bool &CamLookingLeft(void *cam) { return AsiAt<bool>(cam, 8); }	// CCam::LookingLeft
+inline bool &CamLookingRight(void *cam) { return AsiAt<bool>(cam, 9); }	// CCam::LookingRight
+inline CVector &CamTargetCoorsForFudgeInter(void *cam) { return AsiAt<CVector>(cam, 0x120); }	// CCam::m_cvecTargetCoorsForFudgeInter
+inline void PedRenderInCar(void *ped) { AsiAt<uint8>(ped, 0x14E) |= 4; }	// CPed::bRenderPedInCar set
+inline void PedStopUsingNodeSeek(void *ped) { AsiAt<uint8>(ped, 0x14F) &= ~(1 << 5); }	// CPed::bUsePedNodeSeek cleared
+inline uint32 &PlayerAdrenalineEnd(void *player) { return AsiAt<uint32>(player, 0x634); }	// CPlayerPed::m_nAdrenalineTime, game time
+inline bool VehicleIsBus(const void *veh) { return AsiAt<uint8>(veh, 0x1FA) & 2; }	// CVehicle::bIsBus
+inline uint32 &AutoPilotTempActionTime(void *autoPilot) { return AsiAt<uint32>(autoPilot, 0x30); }	// CAutoPilot::m_nTimeTempAction
+inline float &AutomobileSpringRatio(void *car, int wheel) { return AsiAt<float>(car, 0x484 + 4*wheel); }	// CAutomobile::m_aSuspensionSpringRatio
+inline float &AutomobileWheelTimer(void *car, int wheel) { return AsiAt<float>(car, 0x4A4 + 4*wheel); }	// CAutomobile::m_aWheelTimer
+inline float &AutomobileWheelRotation(void *car, int wheel) { return AsiAt<float>(car, 0x4D0 + 4*wheel); }	// CAutomobile::m_aWheelRotation
+inline int32 &AutomobileWheelState(void *car, int wheel) { return AsiAt<int32>(car, 0x5CC + 4*wheel); }	// CAutomobile::m_aWheelState
+inline float &ObjectCollisionDamageMultiplier(void *object) { return AsiAt<float>(object, 0x174); }	// CObject::m_fCollisionDamageMultiplier
+inline void *&MatrixAttachment(void *matrix) { return AsiAt<void *>(matrix, 0x40); }	// CMatrix::m_attachment
+inline bool &MatrixHasRwMatrix(void *matrix) { return AsiAt<bool>(matrix, 0x44); }	// CMatrix::m_hasRwMatrix
+inline CEntity *&GarageDoor2(void *garage) { return AsiAt<CEntity *>(garage, 0x10); }	// CGarage::m_pDoor2, after m_pDoor1
+inline wchar *&PhoneMessage(void *phone, int i) { return AsiAt<wchar *>(phone, 0xC + 4*i); }	// CPhone::m_apMessages[i]
+inline uint16 &ScriptSphereIndex(void *sphere) { return AsiAt<uint16>(sphere, 2); }	// script_sphere_struct::m_Index
+inline uint32 &ScriptSphereId(void *sphere) { return AsiAt<uint32>(sphere, 4); }	// script_sphere_struct::m_Id
+inline char *TextLoadedMissionName(void *text) { return &AsiAt<char>(text, 0x23); }	// CText: the loaded mission table's name, after four arrays and three flags
+inline int16 &ModelTxdSlot(void *model) { return AsiAt<int16>(model, 0x26); }	// CBaseModelInfo::m_txdSlot
+inline void *&TxdDictionary(void *txdDef) { return AsiAt<void *>(txdDef, 0); }	// TxdDef::texDict
+inline int32 &PoolSize(void *pool) { return AsiAt<int32>(pool, 8); }	// CPool::m_size, after m_entries and m_flags
+inline void *&AnimNodeAssociation(void *node) { return AsiAt<void *>(node, 0x18); }	// CAnimBlendNode::association
+inline int16 &AnimAssocNumNodes(void *assoc) { return AsiAt<int16>(assoc, 0xC); }	// CAnimBlendAssociation::numNodes
+inline void *&AnimAssocNodes(void *assoc) { return AsiAt<void *>(assoc, 0x10); }	// CAnimBlendAssociation::nodes
+inline int &AnimClumpNumFrames(void *clumpData) { return AsiAt<int>(clumpData, 8); }	// CAnimBlendClumpData::numFrames
+inline int32 &HAnimNumNodes(void *hier) { return AsiAt<int32>(hier, 4); }	// RpHAnimHierarchy::numNodes
+inline uint8 *&HAnimCurrentAnim(void *hier) { return AsiAt<uint8 *>(hier, 0x20); }	// RpHAnimHierarchy::currentAnim
+inline int &RwEngineStatus(void) { return AsiAt<int>(*(void **)ADDR_rwEngine, 0x14C); }	// RwGlobals::engineStatus
