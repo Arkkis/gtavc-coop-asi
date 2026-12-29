@@ -2787,7 +2787,7 @@ CoopShotBegin(CEntity *shooter)
 }
 
 // ---- both players at one side's guns of a vehicle (CoopRideBeside: Phnom Penh '86)
-static bool rideTogether[3];	// per guest: both ride it now, its avatar was put in its place this frame
+static bool rideTogether[MULTI_MAX];	// per guest: both ride it now, its avatar was put in its place this frame
 static int32 hostRideVeh;	// host: the vehicle, its own place on it
 static CVector hostRideOff;
 
@@ -2827,7 +2827,9 @@ CoopShotPasses(CEntity *e)
 {
 	if(coopShotArea < 0 || !e->IsPed()) return false;
 	// (an area is set for the players' shots, not a gunman's) an arm's length apart at one side's guns, neither player shoots the other
-	if((rideTogether[0] || rideTogether[1] || rideTogether[2]) && (e == proxy || CoopMultiIsProxy(e) || e == FindPlayerPed())) return true;
+	bool any = false;
+	for(bool r : rideTogether) any |= r;
+	if(any && (e == proxy || CoopMultiIsProxy(e) || e == FindPlayerPed())) return true;
 	int a = PedShotArea((CPed*)e);
 	return a >= 0 && a != coopShotArea;
 }

@@ -1273,6 +1273,8 @@ SpecialHook(int mi, const char *name, int flags)
 void
 GameStartupEngineHooks(void)
 {
+	void PoolHooks(void);	// sync.cpp
+	PoolHooks();
 	patch::Begin("script commands");
 	// 0x44FBE0 CRunningScript::ProcessOneCommand; 0x463F00 CRunningScript::UpdateCompareFlag
 	cmdOrig = (CmdFn)patch::Hook(FN_CRunningScript_ProcessOneCommand, CmdHook, 7);

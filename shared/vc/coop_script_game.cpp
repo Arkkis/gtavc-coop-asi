@@ -1499,8 +1499,8 @@ GuestStandFrame(void)
 			off = me->m_vecAttachOffset;
 		}
 	}
-	// more guests: one each side, the fourth player beyond the second
-	if(CoopMultiMany()) off = guest.game.standOff + CVector(num == 3 ? -1.2f : num == 4 ? 2.4f : 1.2f, 0.0f, 0.0f);
+	// more guests: one each side in turn, each pair a stand further out
+	if(CoopMultiMany()) off = guest.game.standOff + CVector(1.2f*(float)(num/2)*(num & 1 ? -1.0f : 1.0f), 0.0f, 0.0f);
 	me->m_vecAttachOffset = off;
 	me->PositionAttachedPed();
 	guest.game.standWant = false;

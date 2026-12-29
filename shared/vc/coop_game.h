@@ -15,7 +15,7 @@
 // refuses to compile when the WIRE regions no longer hash to it)
 #define COOP_PROTOCOL 88
 #define COOP_PROTOCOL_MIN 88
-#define COOP_PROTOCOL_WIRE 0x1093d1e2u
+#define COOP_PROTOCOL_WIRE 0xafb53b1fu
 
 // WIRE BEGIN (hashed into COOP_WIRE_HASH, see coop_internal.h)
 // the misc packet carries this many script radar blips (III's NUMRADARBLIPS; VC's 75 do not fit one unfragmented packet and go as three

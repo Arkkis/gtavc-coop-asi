@@ -5,6 +5,7 @@
 #include <windows.h>
 #include "engine.h"
 #include "coop.h"
+#include "coop_multi.h"
 #include "coop_game.h"
 #include "coop_rules.h"	// the time compares on the NowMs clock (CoopEveryAt)
 #include "../core/src/patch.h"
@@ -2509,6 +2510,30 @@ VehAudioHooks(void)
 	procPlayerEng = (ProcPlayerEngFn)patch::Call(0x5F2194, ProcPlayerEngHook);	// call to cAudioManager::ProcessPlayersVehicleEngine in ProcessVehicleEngine
 	findPlayerVehOrig = (FindPlayerVehFn)patch::Call(0x5F3E53, AudioDriverVehHook);	// call to FindPlayerVehicle in cAudioManager::ProcessHeli
 	patch::Call(0x5EE390, AudioDriverVehHook);	// call to FindPlayerVehicle in cAudioManager::ProcessBoatEngine
+	patch::End();
+}
+
+// The game's room for people and cars is its own 140 and 110. Every further player is a ped more, in a car of its own, on every machine:
+// room for them on top of whatever size is asked for here (another mod's included), so that they take none from the city's
+typedef void *(__fastcall *PoolFn)(void *, int, int, const char *);
+static PoolFn pedPool, vehPool;
+static void *__fastcall
+PedPoolHook(void *pool, int edx, int size, const char *name)
+{
+	return pedPool(pool, edx, size + 2*MULTI_MAX, name);	// a player and a passenger or bodyguard
+}
+static void *__fastcall
+VehPoolHook(void *pool, int edx, int size, const char *name)
+{
+	return vehPool(pool, edx, size + MULTI_MAX, name);
+}
+
+void
+PoolHooks(void)	// hooks.cpp GameStartupEngineHooks: before the game makes its pools
+{
+	patch::Begin("room for more players");
+	pedPool = (PoolFn)patch::Call(0x4C02CC, PedPoolHook);	// call to the ped pool's constructor in CPools::Initialise
+	vehPool = (PoolFn)patch::Call(0x4C02EB, VehPoolHook);	// the vehicle pool's
 	patch::End();
 }
 
