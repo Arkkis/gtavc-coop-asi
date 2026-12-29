@@ -195,14 +195,15 @@ Collect(CRunningScript *s, uint32 *ip, int n)
 {
 	exe::RunningScriptCollectParameters(s, ip, n);
 }
-// StoreParameters: the arguments at ip are variables: type 2 a global (ScriptSpace + int16), 3 a local (the script's + 0x30 + 4 * index)
+// StoreParameters: the arguments at ip are variables: type 2 a global (ScriptSpace + int16), 3 a local (the script's m_anLocalVariables)
 static void Store(CRunningScript *s, uint32 *ip, int n, const int32 *v)
 {
 	for(int i = 0; i < n; i++){
 		uint8 *a = &CTheScripts::ScriptSpace[*ip];
 		int16 idx = *(int16 *)(a + 1);
 		*ip += 3;
-		if(a[0] == 2) *(int32 *)&CTheScripts::ScriptSpace[idx] = v[i]; else if(a[0] == 3) *(int32 *)((char *)s + 0x30 + idx * 4) = v[i];
+		if(a[0] == 2) *(int32 *)&CTheScripts::ScriptSpace[idx] = v[i];
+		else if(a[0] == 3) s->m_anLocalVariables[idx] = v[i];
 	}
 }
 static int32 *
@@ -210,7 +211,7 @@ VarAt(CRunningScript *s, uint32 ip)
 {
 	uint8 *a = &CTheScripts::ScriptSpace[ip];
 	int16 idx = *(int16 *)(a + 1);
-	return a[0] == 2 ? (int32 *)&CTheScripts::ScriptSpace[idx] : a[0] == 3 ? (int32 *)((char *)s + 0x30 + idx * 4) : nil;
+	return a[0] == 2 ? (int32 *)&CTheScripts::ScriptSpace[idx] : a[0] == 3 ? &s->m_anLocalVariables[idx] : nil;
 }
 static CPed *PedAt(int32 h) { return h >= 0 ? CPools::GetPedPool()->GetAt(h) : nil; }
 static CVehicle *VehAt(int32 h) { return h >= 0 ? CPools::GetVehiclePool()->GetAt(h) : nil; }
@@ -1341,7 +1342,7 @@ void
 ScriptPlayerStopsLooking(CPed *p)
 {
 	p->ClearLookFlag();
-	*((uint8 *)p + 0x14C) &= ~0x20;	// it keeps trying to look
-	int32 state = *(int32 *)((char *)p + 0x244);
+	PedStopKeepTryingToLook(p);
+	int32 state = p->m_nPedState;
 	if(state == 2 || state == 3) exe::PedRestorePreviousState(p);	// looking to a heading, at an entity
 }

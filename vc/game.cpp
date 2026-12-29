@@ -30,7 +30,7 @@ const float *
 GamePlayerPos(void)
 {
 	void *ped = PlayerPed();
-	return ped ? (float*)((char*)ped + 0x34) : nullptr;	// CPlaceable: the matrix's position
+	return ped ? (float*)((char*)ped + 0x34) : nullptr;	// style-ok: field-offset, no engine headers here; CPlaceable: the matrix's position
 }
 
 static void (__cdecl *gameProcess)(void);

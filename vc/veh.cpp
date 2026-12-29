@@ -24,9 +24,9 @@ static void __fastcall GarageUpd(CGarage *g, void *)
 	// it, and while the car is not far outside (IsEntityEntirelyOutside by 300.0, 0x687688) the exe also avoids first person
 	if(CCoop::IsGuest()){
 		CPed *me = FindPlayerPed();
-		if(me && g->m_eGarageType == GARAGE_RESPRAY && *((uint8 *)g + 0x1a) == 0){
+		if(me && g->m_eGarageType == GARAGE_RESPRAY && GarageCameraFollowsPlayer(g) == 0){
 			CVehicle *car = FindPlayerVehicle();
-			CVector *carPos = car ? (CVector *)((char *)car + 0x34) : nil;	// CEntity::GetPosition, in the matrix
+			const CVector *carPos = car ? &car->GetPosition() : nil;
 			bool inside = carPos && carPos->x >= g->m_fInfX - 0.5f && carPos->x <= g->m_fSupX + 0.5f
 				&& carPos->y >= g->m_fInfY - 0.5f && carPos->y <= g->m_fSupY + 0.5f;
 			if(inside || g->IsEntityEntirelyInside3D(me, 0.25f)){
@@ -42,8 +42,7 @@ static void __fastcall GarageUpd(CGarage *g, void *)
 		}
 		return;
 	}
-	float *f = (float *)((char *)g + 0x44);	// m_fInfX, m_fSupX, m_fInfY, m_fSupY
-	bool forGuest = CCoop::GarageBegin(g - aGarages, (f[0] + f[1]) / 2.0f, (f[2] + f[3]) / 2.0f);
+	bool forGuest = CCoop::GarageBegin(g - aGarages, (g->m_fInfX + g->m_fSupX) / 2.0f, (g->m_fInfY + g->m_fSupY) / 2.0f);
 	// CGarages::TriggerMessage is in line in CGarage::Update (8 copies): a message it set for the guest is seen in the globals
 	char id[8];
 	uint32 st = 0, en = 0;
@@ -55,12 +54,11 @@ static void __fastcall GarageUpd(CGarage *g, void *)
 		n1 = *(int32 *)ADDR_CGarages_MessageNumberInString;
 		n2 = *(int32 *)ADDR_CGarages_MessageNumberInString2;
 	}
-	// m_eGarageType, m_eGarageState, m_pTarget
-	uint8 type = *(uint8 *)g, was = *((uint8 *)g + 1);
-	CVehicle *target = *(CVehicle **)((char *)g + 0x7C);
+	uint8 type = g->m_eGarageType, was = g->m_eGarageState;
+	CVehicle *target = g->m_pTarget;
 	garUpdate(g);
 	// an import garage closed on its car (always on)
-	if(((type >= 7 && type <= 10) || type == 22) && was == 2 && *((uint8 *)g + 1) == 0 && target)
+	if(((type >= 7 && type <= 10) || type == 22) && was == GS_CLOSING && g->m_eGarageState == GS_FULLYCLOSED && target)
 		printf("[COOP] import garage type %d took model %d\n", type, target->GetModelIndex());
 	if(forGuest){
 		uint32 st2 = *(uint32 *)ADDR_CGarages_MessageStartTime, en2 = *(uint32 *)ADDR_CGarages_MessageEndTime;
@@ -204,10 +202,9 @@ static void __fastcall GarageStore(CGarage *g, void *, void *cars, int32 max)
 	} else gc = nil;
 	garStore(g, cars, max);
 	if(gc) gc->VehicleCreatedBy = was;
-	// CStoredCar: 0x28 each, the model first
 	int n = 0;
-	for(int i = 0; i < 4; i++) if(*(int32 *)((char *)cars + 0x28 * i)) n++;
-	if(n) printf("[COOP] hideout garage (type %d) stored %d cars\n", *(uint8 *)g, n);	// co-op's line (always on)
+	for(int i = 0; i < 4; i++) if(StoredCarModel(cars, i)) n++;
+	if(n) printf("[COOP] hideout garage (type %d) stored %d cars\n", g->m_eGarageType, n);	// co-op's line (always on)
 }
 typedef bool (__thiscall *RestoreFn)(CGarage *, void *);
 static RestoreFn garRestore;

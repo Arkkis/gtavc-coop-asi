@@ -109,22 +109,20 @@ const CVector &CPlayerInfo::GetPos(void)	// the exe's (0x4BC2A0) returns a copy 
 	if(m_pPed->InVehicle()) return m_pPed->m_pMyVehicle->GetPosition();
 	return m_pPed->GetPosition();
 }
-// CRunningScript: next at +0, prev at +4
-static CRunningScript *&Next(CRunningScript *s) { return AsiAt<CRunningScript *>(s, 0); }
-static CRunningScript *&Prev(CRunningScript *s) { return AsiAt<CRunningScript *>(s, 4); }
 void
 CRunningScript::AddScriptToList(CRunningScript **list)
 {
-	Next(this) = *list;
-	Prev(this) = nil;
-	if(*list) Prev(*list) = this;
+	ScriptNext(this) = *list;
+	ScriptPrev(this) = nil;
+	if(*list) ScriptPrev(*list) = this;
 	*list = this;
 }
 void
 CRunningScript::RemoveScriptFromList(CRunningScript **list)
 {
-	if(Prev(this)) Next(Prev(this)) = Next(this); else *list = Next(this);
-	if(Next(this)) Prev(Next(this)) = Prev(this);
+	if(ScriptPrev(this)) ScriptNext(ScriptPrev(this)) = ScriptNext(this);
+	else *list = ScriptNext(this);
+	if(ScriptNext(this)) ScriptPrev(ScriptNext(this)) = ScriptPrev(this);
 }
 // RpAnimBlendClumpRemoveAssociations
 void
@@ -201,11 +199,11 @@ CMissionCleanup::Init(void)
 // IS_PROJECTILE_IN_AREA has no case in VC 1.0; the guest's own check, over the exe's arrays
 bool CProjectileInfo::IsProjectileInRange(float x1, float x2, float y1, float y2, float z1, float z2, bool remove)
 {
-	CProjectileInfo *info = (CProjectileInfo *)ADDR_gaProjectileInfo;	// gaProjectileInfo, 0x1C each
+	CProjectileInfo *info = (CProjectileInfo *)ADDR_gaProjectileInfo;
 	CEntity **proj = (CEntity **)ADDR_CProjectileInfo_ms_apProjectile;
 	bool result = false;
 	for(int i = 0; i < 32; i++){
-		CProjectileInfo *p = (CProjectileInfo *)((char *)info + i * 0x1C);
+		CProjectileInfo *p = info + i;
 		if(!p->m_bInUse) continue;
 		int32 w = p->m_eWeaponType;
 		if(w != WEAPONTYPE_ROCKET && w != WEAPONTYPE_MOLOTOV && w != WEAPONTYPE_GRENADE) continue;
@@ -245,7 +243,7 @@ CCamera::IsSphereVisible(const CVector &center, float radius, const CMatrix *mat
 bool
 CCamera::IsSphereVisible(const CVector &center, float radius)
 {
-	return SphereVisible(center, radius, (char *)this + 0x820);
+	return SphereVisible(center, radius, &m_cameraMatrix);
 }
 
 // Offsets below: the original's layout as asi-headers.py parses it from plugin-sdk; the exe agrees where it was read.
@@ -434,7 +432,7 @@ void CCutsceneMgr::FinishCutscene(void)
 	}
 	FindPlayerPed()->bIsVisible = true;
 	// CWorld::Players[PlayerInFocus].MakePlayerSafe(false)
-	exe::PlayerInfoMakePlayerSafe((char *)ADDR_CWorld_Players + 0x170 * *(uint8 *)ADDR_CWorld_PlayerInFocus, false);
+	exe::PlayerInfoMakePlayerSafe((CPlayerInfo *)ADDR_CWorld_Players + *(uint8 *)ADDR_CWorld_PlayerInFocus, false);
 }
 
 // The exe has no CPlayerPed::MakeChangesForNewWeapon(int32 slot): its row (0x534450) is the eWeaponType one, which the slot one calls
@@ -486,10 +484,6 @@ CWanted::AreMiamiViceRequired(void)
 }
 
 // --- the radio: the guest tunes to its car's station and keeps the host's place in it (co-op bodies).
-// cMusicManager (1.0): +0 initialised, +0x10 the tracks {length, position, last check} x 1224, +0x3984 frontend track,
-// +0x3988 playing track, +0x3990 next track (offsets read from cMusicManager::Service, 0x5FC290)
-template<class T> static T &MMf(cMusicManager *m, int off) { return *(T *)((char *)m + off); }
-static uint32 *Track(cMusicManager *m, int s) { return (uint32 *)((char *)m + 0x10 + 12 * s); }
 static void *const sampleMgr = (void *)ADDR_SampleManager;
 // cSampleManager's stream-playing test: reads the stream's handle (0x978668 + 4 * stream) and compares the stream API's state with 4, ret 4
 static bool
@@ -506,7 +500,7 @@ StreamPos(void)
 static uint32 PauseNow(void) { return *(uint32 *)ADDR_CTimer_m_snTimeInMillisecondsPauseMode; }	// CTimer::m_snTimeInMillisecondsPauseMode
 void cMusicManager::RetuneToCar(void)
 {
-	if(!MMf<bool>(this, 0)) return;
+	if(!MusicInitialised(this)) return;
 	CVehicle *v = FindPlayerVehicle();
 	if(!v) return;
 	// radio off (10) as ServiceGameMode tunes it: the track 10, which SetUpCorrectAmbienceTrack turns into the ambience (left at the old
@@ -514,26 +508,26 @@ void cMusicManager::RetuneToCar(void)
 	uint8 st = v->m_nRadioStation;
 	if(st > 10) return;
 	// ServiceTrack copies the frontend track into the next one every frame
-	MMf<uint32>(this, 0x3984) = st;
-	MMf<uint32>(this, 0x3990) = st;
+	MusicFrontendTrack(this) = st;
+	MusicNextTrack(this) = st;
 	if(coopAudit) printf("[COOP] radio retuned to the car's station %d\n", st);
 }
 uint32 cMusicManager::RadioPosNow(uint8 station)	// the playing station's stream position; else the stored one moved on by the time since
 {
-	if(!MMf<bool>(this, 0) || station >= 10) return 0;
-	if(MMf<uint32>(this, 0x3988) == station && StreamPlaying()) return StreamPos();
-	uint32 *t = Track(this, station);
+	if(!MusicInitialised(this) || station >= 10) return 0;
+	if(MusicPlayingTrack(this) == station && StreamPlaying()) return StreamPos();
+	uint32 *t = MusicTrack(this, station);
 	return t[0] ? (t[1] + (PauseNow() - t[2])) % t[0] : 0;
 }
 void cMusicManager::SyncRadioPosition(uint8 station, uint32 pos)
 {
-	uint32 *t = Track(this, station), now = PauseNow();
-	if(!MMf<bool>(this, 0) || station >= 10 || t[0] == 0) return;
+	uint32 *t = MusicTrack(this, station), now = PauseNow();
+	if(!MusicInitialised(this) || station >= 10 || t[0] == 0) return;
 	// the next start of this station begins where the host is
 	pos %= t[0];
 	t[1] = pos;
 	t[2] = now;
-	if(MMf<uint32>(this, 0x3988) != station || MMf<uint32>(this, 0x3990) != station || !FindPlayerVehicle() || !StreamPlaying()) return;
+	if(MusicPlayingTrack(this) != station || MusicNextTrack(this) != station || !FindPlayerVehicle() || !StreamPlaying()) return;
 	int32 here = StreamPos(), len = t[0], off = (int32)(pos - here);
 	if(off > len/2) off -= len;
 	if(off < -len/2) off += len;

@@ -397,3 +397,33 @@ inline int &AnimClumpNumFrames(void *clumpData) { return AsiAt<int>(clumpData, 8
 inline int32 &HAnimNumNodes(void *hier) { return AsiAt<int32>(hier, 4); }	// RpHAnimHierarchy::numNodes
 inline uint8 *&HAnimCurrentAnim(void *hier) { return AsiAt<uint8 *>(hier, 0x20); }	// RpHAnimHierarchy::currentAnim
 inline int &RwEngineStatus(void) { return AsiAt<int>(*(void **)ADDR_rwEngine, 0x14C); }	// RwGlobals::engineStatus
+inline CRunningScript *&ScriptNext(void *script) { return AsiAt<CRunningScript *>(script, 0); }	// CRunningScript::m_pNext
+inline CRunningScript *&ScriptPrev(void *script) { return AsiAt<CRunningScript *>(script, 4); }	// CRunningScript::m_pPrev
+inline void PedStopKeepTryingToLook(void *ped) { AsiAt<uint8>(ped, 0x14C) &= ~0x20; }	// CPed::bKeepTryingToLook cleared
+inline void PedFleeAfterExitingCar(void *ped) { AsiAt<uint8>(ped, 0x150) |= 0x80; }	// CPed::bFleeAfterExitingCar set
+inline uint8 &VehicleCurrentGear(void *veh) { return AsiAt<uint8>(veh, 0x208); }	// CVehicle::m_nCurrentGear
+inline void *HandlingTransmission(void *handling) { return &AsiAt<uint8>(handling, 0x34); }	// tHandlingData::Transmission
+inline uint8 &TransmissionNumGears(void *transmission) { return AsiAt<uint8>(transmission, 0x4A); }	// cTransmission::nNumberOfGears
+inline uint32 &PhoneRepeatedMessagePickupStart(void *phone) { return AsiAt<uint32>(phone, 0x24); }	// CPhone::m_repeatedMessagePickupStart
+inline CVector &ShotInfoStartPos(void *shot) { return AsiAt<CVector>(shot, 4); }	// CShotInfo::m_vecStartPos
+inline float &ShotInfoRadius(void *shot) { return AsiAt<float>(shot, 0x1C); }	// CShotInfo::m_fRadius
+inline CEntity *&ShotInfoSource(void *shot) { return AsiAt<CEntity *>(shot, 0x20); }	// CShotInfo::m_pSourceEntity
+inline uint8 &ShotInfoInUse(void *shot) { return AsiAt<uint8>(shot, 0x28); }	// CShotInfo::m_bExist
+inline uint8 &GarageCameraFollowsPlayer(void *garage) { return AsiAt<uint8>(garage, 0x1A); }	// CGarage::m_bCameraFollowsPlayer
+inline int32 &StoredCarModel(void *cars, int i) { return AsiAt<int32>(cars, 0x28*i); }	// CStoredCar::m_nModelIndex of the i-th
+inline int32 &CarGeneratorModel(void *gen) { return AsiAt<int32>(gen, 0); }	// CCarGenerator::m_nModelIndex
+inline CVector &CarGeneratorPos(void *gen) { return AsiAt<CVector>(gen, 4); }	// CCarGenerator::m_vecPos
+inline uint8 &PedCommentsFirst(void *comments, int queue) { return AsiAt<uint8>(comments, 1120 + 20*queue); }	// the speaker next in its order list
+inline uint8 &PedCommentsCount(void *comments, int queue) { return AsiAt<uint8>(comments, 1160 + queue); }	// cPedComments::m_nPedCommentCount
+inline uint8 &PedCommentsActiveQueue(void *comments) { return AsiAt<uint8>(comments, 1162); }	// cPedComments::m_nActiveQueue
+inline uint32 *SampleManagerSample(void *mgr, uint32 n) { return &AsiAt<uint32>(mgr, 0x15C + 20*n); }	// cSampleManager::m_aSamples[n]
+typedef void *(__cdecl *AtomicRenderFn)(void *);
+inline AtomicRenderFn &RpAtomicRenderCallBack(void *atomic) { return AsiAt<AtomicRenderFn>(atomic, 0x48); }	// RpAtomic::renderCallBack
+// cMusicManager (offsets read from cMusicManager::Service, 0x5FC290)
+inline bool &MusicInitialised(void *music) { return AsiAt<bool>(music, 0); }	// cMusicManager::m_bIsInitialised
+inline uint32 *MusicTrack(void *music, int s) { return &AsiAt<uint32>(music, 0x10 + 12*s); }	// m_aTracks[s]: length, position, last check
+inline uint32 &MusicFrontendTrack(void *music) { return AsiAt<uint32>(music, 0x3984); }	// cMusicManager::m_nFrontendTrack
+inline uint32 &MusicPlayingTrack(void *music) { return AsiAt<uint32>(music, 0x3988); }	// cMusicManager::m_nPlayingTrack
+inline uint32 &MusicNextTrack(void *music) { return AsiAt<uint32>(music, 0x3990); }	// cMusicManager::m_nNextTrack
+inline float &MouseStateY(void *mouse) { return AsiAt<float>(mouse, 0xC); }	// CMouseControllerState::y, after x
+inline CPed *&PlayerInfoHooker(void *info) { return AsiAt<CPed *>(info, 0xC8); }	// CPlayerInfo::m_pHooker

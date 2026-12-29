@@ -106,8 +106,8 @@ static uintptr_t animLo = ADDR_CAnimManager_ms_aAnimations, animHi = ADDR_CAnimM
 static void *__fastcall GetAnimHook(int *g, void *, const char *name)
 {
 	for(int i = 0; i < g[2]; i++){
-		uint8 *a = (uint8 *)g[1] + i*0x3C;
-		uintptr_t h = *(uintptr_t *)(a + 0x14);
+		CAnimBlendAssociation *a = (CAnimBlendAssociation *)g[1] + i;
+		uintptr_t h = (uintptr_t)a->hierarchy;
 		if(h >= animLo && h < animHi && !_stricmp((const char *)h, name)) return a;
 	}
 	return nil;
@@ -133,7 +133,8 @@ void CCutsceneMgr::CoopEnsureAnim(const char *name)
 {
 	int *g = (int *)ADDR_CCutsceneMgr_ms_cutsceneAssociations;	// CAnimBlendAssocGroup: anim block, slots, their count, first id, group id
 	if(!g[0] || !g[1] || GetAnimHook(g, nil, name)) return;
-	int first = *(int *)(g[0] + 0x18), n = *(int *)(g[0] + 0x1C);	// the block's animations
+	CAnimBlock *block = (CAnimBlock *)g[0];
+	int first = block->firstIndex, n = block->numAnims;
 	for(int i = 0; i < n && i < g[2]; i++){
 		uintptr_t h = animLo + (first + i)*sizeof(CAnimBlendHierarchy);
 		if(h < animLo || h >= animHi || _stricmp((const char *)h, name)) continue;
@@ -141,13 +142,13 @@ void CCutsceneMgr::CoopEnsureAnim(const char *name)
 		if(!mi || !mi->GetRwObject()) return;
 		RpClump *clump = ((RpClump *(__thiscall *)(CBaseModelInfo *))mi->vtbl[3])(mi);	// CreateInstance
 		if(!clump) return;
-		uint8 *a = (uint8 *)g[1] + i*0x3C;
+		CAnimBlendAssociation *a = (CAnimBlendAssociation *)g[1] + i;
 		exe::RpAnimBlendClumpInit(clump);
 		exe::AnimBlendAssociationInit(a, clump, h);
 		if(IsClumpSkinned(clump)) RpClumpForAllAtomics(clump, (RpAtomic *(*)(RpAtomic *, void *))FN_AtomicRemoveAnimFromSkinCB, nil);
 		exe::RpClumpDestroy(clump);
-		*(int16 *)(a + 0x2C) = (int16)(i + *(int16 *)&g[3]);
-		*(int16 *)(a + 0xE) = *(int16 *)&g[4];
+		a->animId = (int16)(i + *(int16 *)&g[3]);
+		a->groupId = *(int16 *)&g[4];
 		printf("[COOP] cutscene anim %s: its model came after the scene, its slot filled now\n", name);
 		return;
 	}

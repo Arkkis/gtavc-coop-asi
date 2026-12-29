@@ -1603,7 +1603,7 @@ static CPed *__fastcall
 PedCtorHook(CPed *p, void *, uint32 type)
 {
 	pedCtor(p, nil, type);
-	((uint8 *)p)[0x5F] = (uint8)*(int32 *)ADDR_CGame_currArea;
+	p->m_area = (int8)*(int32 *)ADDR_CGame_currArea;
 	return p;
 }
 
@@ -1777,7 +1777,7 @@ AddPopHook(float a, float b, float c, float d)
 		int inside = 0;
 		for(int i = pool->GetSize() - 1; i >= 0; i--){
 			CPed *p = pool->GetSlot(i);
-			if(p && !p->IsPlayer() && ((uint8 *)p)[0x5F] == (uint8)area && (p->GetPosition() - centre).MagnitudeSqr() < COOP_POP_COUNT_M*COOP_POP_COUNT_M)
+			if(p && !p->IsPlayer() && (uint8)p->m_area == (uint8)area && (p->GetPosition() - centre).MagnitudeSqr() < COOP_POP_COUNT_M*COOP_POP_COUNT_M)
 				inside++;
 		}
 		if(inside >= 40) return;
@@ -2048,14 +2048,14 @@ static void __cdecl RemoveDetHook(void)
 {
 	bool held[32] = {};
 	if(CCoop::IsLinked()) for(int i = 0; i < 32; i++){
-		char *pi = (char *)ADDR_gaProjectileInfo + i * 0x1C;	// CProjectileInfo::ms_apProjectile
-		if(pi[0xC] && *(int32 *)pi == 13 && (CCoop::guestDetonates || detBy && *(CEntity **)(pi + 4) != detBy)){
+		CProjectileInfo *pi = (CProjectileInfo *)ADDR_gaProjectileInfo + i;
+		if(pi->m_bInUse && pi->m_eWeaponType == WEAPONTYPE_DETONATOR_GRENADE && (CCoop::guestDetonates || detBy && pi->m_pSource != detBy)){
 			held[i] = true;
-			pi[0xC] = 0;
+			pi->m_bInUse = false;
 		}
 	}
 	removeDet();
-	for(int i = 0; i < 32; i++) if(held[i]) ((char *)ADDR_gaProjectileInfo)[i * 0x1C + 0xC] = 1;	// CProjectileInfo::ms_apProjectile
+	for(int i = 0; i < 32; i++) if(held[i]) ((CProjectileInfo *)ADDR_gaProjectileInfo)[i].m_bInUse = true;
 }
 // the other player's avatar is a puppet: its own game decides whether the rider is thrown (CBike::KnockOffRider, 0x613920, `ret 10h`)
 typedef void (__thiscall *KnockFn)(CVehicle *, int32, uint8, CPed *, bool);

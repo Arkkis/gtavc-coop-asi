@@ -558,8 +558,7 @@ SetHelpHook(wchar *msg, int quick, int forever)
 // --- payphones (CPhoneInfo::Update): a phone the guest stands by rings for it however far the host's camera is, and the guest takes
 // the call from the host's world: the messages are the guest's, no animation or lock on the host's player (the call's end skips the
 // host's unlock). VC 1.0: bDisplayingPhoneMessage 0x7030E4, PhoneEnableControlsTimer 0x7030E0, pPhoneDisplayingMessages 0x7030E8,
-// bPickingUpPhone 0x7030EC; CPhoneInfo: m_nScriptPhonesMax +4, m_aPhones +8 (0x34 each: pos, 6 messages, pickup start +0x24, entity
-// +0x28, state +0x2C, visible +0x30)
+// bPickingUpPhone 0x7030EC
 typedef void (__thiscall *PhoneFn)(void *);
 static PhoneFn phoneUpdate;
 static bool guestCall;
@@ -577,24 +576,24 @@ static void __fastcall PhoneHook(void *info, void *)
 		shown = nil;
 		displaying = 0;
 	}
-	int n = *(int32 *)((char *)info + 4);
-	char *phones = (char *)info + 8;
+	CPhoneInfo *phones = (CPhoneInfo *)info;
+	int n = phones->m_nScriptPhonesMax;
 	for(int i = 0; i < n; i++){
-		char *ph = phones + i*0x34;
-		if(*(CEntity **)(ph + 0x28) && CCoop::GuestNear(*(CVector *)ph, COOP_PHONE_NEAR_M)) *(bool *)(ph + 0x30) = true;
+		CPhone *ph = &phones->m_aPhones[i];
+		if(ph->m_pEntity && CCoop::GuestNear(ph->m_vecPos, COOP_PHONE_NEAR_M)) ph->m_visibleToCam = true;
 	}
 	phoneUpdate(info);
 	if(picking || displaying) return;
 	for(int i = 0; i < n; i++){
-		char *ph = phones + i*0x34;
-		CEntity *e = *(CEntity **)(ph + 0x28);
-		int32 &state = *(int32 *)(ph + 0x2C);
-		if(!e || !*(bool *)(ph + 0x30) || state < 4 || state > 6 || !CCoop::GuestAtPhone(*(CVector *)ph, e->GetForward())) continue;
+		CPhone *ph = &phones->m_aPhones[i];
+		CEntity *e = ph->m_pEntity;
+		int32 &state = (int32 &)ph->m_nState;
+		if(!e || !ph->m_visibleToCam || state < 4 || state > 6 || !CCoop::GuestAtPhone(ph->m_vecPos, e->GetForward())) continue;
 		guestCall = true;
 		printf("[COOP] the guest took the payphone call\n");
 		uint32 total = 0;
 		for(int m = 0; m < 6; m++){
-			wchar *text = ((wchar **)(ph + 0xC))[m];
+			wchar *text = PhoneMessage(ph, m);
 			if(!text) continue;
 			exe::MessagesAddMessage(text, 3000, 0);
 			textOwner[text] = 2;	// the caller's text
@@ -607,7 +606,7 @@ static void __fastcall PhoneHook(void *info, void *)
 		// REPEATED_MESSAGE_STARTED
 		else {
 			state = 8;
-			*(uint32 *)(ph + 0x24) = now;
+			PhoneRepeatedMessagePickupStart(ph) = now;
 		}
 		break;
 	}
@@ -653,7 +652,7 @@ static void __fastcall SetDieHere(CPed *p, void *, int anim, float delta, float 
 // --- contacts neither side's physics should take (CCoop::SkipContact: the host's copy of the guest's car is drawn in the past; on the guest
 // two things placed from the host). B's bUsesCollision test (+0x51 bit 0) in CPhysical::ProcessCollisionSectorList_SimpleCar (0x4AF445, A at
 // [esp], skip to 0x4B0230) and ProcessCollisionSectorList (0x4B119B, A in ebx, B in ecx, next at 0x4B3830)
-static bool __cdecl ContactOff(CEntity *a, CEntity *b) { return !(((uint8 *)b)[0x51] & 1) || CCoop::SkipContact(a, b); }
+static bool __cdecl ContactOff(CEntity *a, CEntity *b) { return !b->bUsesCollision || CCoop::SkipContact(a, b); }
 static __declspec(naked) void SimpleContactStub(void) { __asm {
 	pushad
 	push ebx
@@ -692,11 +691,10 @@ PlayerInfoHook(CPed *p, void *)
 
 // --- a hooker by the guest's car (CPlayerPed::SetNearbyPedsToInteractWithPlayer: ped in ebx, its objective test at 0x53123C): on the guest
 // the host's ped is taken over first (GameGuestSolicit), not given an objective here
-// m_objective none
 static bool __cdecl
 SolicitHere(CPed *p)
 {
-	return !GameGuestSolicit(p) && *(int32 *)((char *)p + 0x164) == 0;
+	return !GameGuestSolicit(p) && p->m_objective == OBJECTIVE_NONE;
 }
 static __declspec(naked) void SolicitStub(void) { __asm {
 	pushad
@@ -728,7 +726,7 @@ static MoveAnimFn moveAnim;
 static void __fastcall MoveAnimHook(CPed *p, void *) { if(!CCoop::AvatarPuppet(p)) moveAnim(p); }
 
 // --- the guest's flamethrower (CShotInfo::Update, 0x5C7E60): a host ped's copy it reaches is set alight by the host (CCoop::GuestFlame
-// sends it), not here: fireproof for the update. aShotInfos 0x781710, 100 of 0x2C: start +4, radius +0x1C, source +0x20, in use +0x28
+// sends it), not here: fireproof for the update. aShotInfos 0x781710, 100 of them
 typedef void (__cdecl *ShotFn)(void);
 static ShotFn shotUpdate;
 #define COOP_SPARED_MAX 64	// peds a blast spares at once (the guest's flame-proof ones)
@@ -739,10 +737,10 @@ static void __cdecl ShotHook(void)
 	int n = 0;
 	CPed *me = CCoop::IsGuest() ? FindPlayerPed() : nil;
 	for(int i = 0; me && i < 100; i++){
-		char *shot = (char *)ADDR_aShotInfos + i*0x2C;	// aShotInfos
-		if(!shot[0x28] || *(CEntity **)(shot + 0x20) != me) continue;
-		CVector start = *(CVector *)(shot + 4);
-		float radius = *(float *)(shot + 0x1C);
+		CShotInfo *shot = (CShotInfo *)ADDR_aShotInfos + i;
+		if(!ShotInfoInUse(shot) || ShotInfoSource(shot) != me) continue;
+		CVector start = ShotInfoStartPos(shot);
+		float radius = ShotInfoRadius(shot);
 		if(radius < 1.0f) radius = 1.0f;
 		CPedPool *pool = CPools::GetPedPool();
 		for(int j = pool->GetSize() - 1; j >= 0 && n < COOP_SPARED_MAX; j--){
@@ -882,8 +880,8 @@ static bool avatarSays;
 static CEntity *CommentPed(const AsiPedComment *c)
 {
 	if(c->entity < 0 || c->entity >= 250) return nil;
-	char *e = (char *)ADDR_AudioManager + 0x1F10 + c->entity*40;	// AudioManager.m_asAudioEntities[i]: type +0, entity +4
-	CEntity *ent = *(int32 *)e == 0 ? *(CEntity **)(e + 4) : nil;	// AUDIOTYPE_PHYSICAL
+	tAudioEntity *e = &((cAudioManager *)ADDR_AudioManager)->m_asAudioEntities[c->entity];
+	CEntity *ent = e->m_nType == AUDIOTYPE_PHYSICAL ? (CEntity *)e->m_pEntity : nil;
 	return ent && ent->IsPed() ? ent : nil;
 }
 static void __fastcall CommentAddHook(void *q, void *, AsiPedComment *c)
@@ -908,17 +906,16 @@ static uint32 voiceCap[PED_SLOTS];
 static uint32 gameSize[PLAYER_LINE_LAST - PLAYER_LINE_FIRST + 1];	// the game's own size of a line a skin's replaced (0: as the game's)
 static CEntity *CommentSpeaker(uint32 sample)
 {
-	// cPedComments: the queues [2][20] (28 bytes each), the order lists [2][20] at +1120, the counts [2] at +1160, the active queue at +1162
-	char *pc = (char *)ADDR_cPedComments;
-	uint8 active = *(uint8 *)(pc + 1162);
-	if(active > 1 || !*(uint8 *)(pc + 1160 + active)) return nil;
-	const AsiPedComment *head = (const AsiPedComment *)pc + active*20 + *(uint8 *)(pc + 1120 + active*20);
+	void *pc = (void *)ADDR_cPedComments;	// it begins with its two queues of 20
+	uint8 active = PedCommentsActiveQueue(pc);
+	if(active > 1 || !PedCommentsCount(pc, active)) return nil;
+	const AsiPedComment *head = (const AsiPedComment *)pc + active*20 + PedCommentsFirst(pc, active);
 	return head->sample == sample ? CommentPed(head) : nil;
 }
 static bool __fastcall PedCommentHook(void *sm, void *, uint32 n)
 {
 	bool line = n >= PLAYER_LINE_FIRST && n <= PLAYER_LINE_LAST;
-	uint32 *entry = (uint32 *)((char *)sm + 0x15C + n*20);	// m_aSamples[n]: offset, size, ...
+	uint32 *entry = SampleManagerSample(sm, n);	// offset, size, ...
 	if(line && gameSize[n - PLAYER_LINE_FIRST]){
 		entry[1] = gameSize[n - PLAYER_LINE_FIRST];
 		gameSize[n - PLAYER_LINE_FIRST] = 0;
@@ -962,7 +959,7 @@ static void AvatarSpeaks(void)
 	for(int i = pool->GetSize() - 1; i >= 0; i--){
 		CPed *p = pool->GetSlot(i);
 		if(!p || !CCoop::IsProxy(p)) continue;
-		int32 ent = *(int32 *)((char *)p + 0x64);	// m_audioEntityId
+		int32 ent = p->m_audioEntityId;
 		if(ent < 0) return;
 		AsiPedComment c = {};
 		c.sample = line;
@@ -1051,7 +1048,7 @@ static bool HoseAims(CCam *c, CVehicle *v)
 	if(exe::PadGetLookLeft(pad) || exe::PadGetLookRight(pad) || exe::PadGetLookBehindForCar(pad)) return false;
 	bool drives = CCoop::LocalPlayerDrives(v);
 	CMouseControllerState &m = CPad::NewMouseControllerState;
-	float my = *(float *)((char *)&m + 0xC);	// up positive
+	float my = MouseStateY(&m);	// up positive
 	uint32 now = CTimer::GetTimeInMilliseconds();
 	if(pad->GetCarGunFired() || (!drives && (m.x != 0.0f || my != 0.0f)))
 		hoseUntil = now + (drives ? HOSE_KEEP_DRIVER : HOSE_KEEP_PASSENGER);
@@ -1073,7 +1070,7 @@ static void HoseCam(CCam *c, CVehicle *v)
 	hoseEase = Min(hoseEase + 0.04f*CTimer::GetTimeStep(), 1.0f);
 	CAutomobile *a = (CAutomobile *)v;
 	CMouseControllerState &m = CPad::NewMouseControllerState;
-	float my = *(float *)((char *)&m + 0xC);	// up positive
+	float my = MouseStateY(&m);	// up positive
 	float k = 0.0025f*c->FOV/70.0f;
 	a->m_fCarGunLR = CGeneral::LimitRadianAngle(a->m_fCarGunLR + m.x*k);	// right positive
 	a->m_fCarGunUD = Clamp(a->m_fCarGunUD + my*k, HOSE_UD_MIN, HOSE_UD_MAX);
@@ -1122,7 +1119,7 @@ static void __fastcall CamProcHook(CCam *c, void *)
 	}
 	pcOn = true;
 	CMouseControllerState &m = CPad::NewMouseControllerState;
-	float my = *(float *)((char *)&m + 0xC);
+	float my = MouseStateY(&m);
 	float k = 0.0025f*c->FOV/70.0f;
 	// no aim behind the rider (PILLION_ARC, 135 degrees each side, shot at the edge beyond): the camera stops where the crosshair,
 	// a little right of the middle, reaches that edge
@@ -1303,13 +1300,13 @@ static void __fastcall ReactHook(CPed *p, void *, CEntity *e) { if(!Puppet(p)) r
 float GameAvatarMinigunSpin(void);	// coop_game.cpp
 typedef void (__thiscall *RenderFn)(CPed *);
 static RenderFn pedRender;
-static void *mgTop;
+static RpAtomic *mgTop;
 static float mgAngle;
 static void __fastcall PedRenderHook(CPed *p)
 {
 	if(!p->m_rwObject) return;	// an undressed avatar seated on a bike has no clump while its model reloads
 	pedRender(p);
-	char *w = (char *)p->m_pWeaponModel;
+	RpAtomic *w = p->m_pWeaponModel;
 	if(!w || p->m_wepModelID != 290 || !CCoop::IsProxy(p)) return;
 	if(!mgTop){
 		if(!CStreaming::HasModelLoaded(294)){
@@ -1317,12 +1314,12 @@ static void __fastcall PedRenderHook(CPed *p)
 			return;
 		}
 		void *mi = CModelInfo::GetModelInfo(294);
-		mgTop = ((void *(__thiscall *)(void *))(*(void ***)mi)[3])(mi);	// CreateInstance(void)
+		mgTop = ((RpAtomic *(__thiscall *)(void *))(*(void ***)mi)[3])(mi);	// CreateInstance(void)
 		if(!mgTop) return;
 		printf("[COOP] the avatar's minigun barrels made\n");
 	}
 	// RwFrame modelling matrices: right, up, at, pos (4 floats each)
-	float *M = (float *)(*(char **)(w + 4) + 0x10), *T = (float *)(*(char **)((char *)mgTop + 4) + 0x10);
+	float *M = (float *)RwFrameGetMatrix(RpAtomicGetFrame(w)), *T = (float *)RwFrameGetMatrix(RpAtomicGetFrame(mgTop));
 	mgAngle += GameAvatarMinigunSpin() * CTimer::GetTimeStep();
 	if(mgAngle > 6.2831853f) mgAngle -= 6.2831853f;
 	// L = Rotate(4.477, -29.731, -1.064 degrees) * RotateX(spin), at (0.829, -0.001, 0.226) (CPed::Render's, vecTestTemp -1)
@@ -1339,8 +1336,8 @@ static void __fastcall PedRenderHook(CPed *p)
 	for(int c = 0; c < 3; c++) for(int r = 0; r < 3; r++) T[c*4 + r] = M[r]*Lc[c][0] + M[4 + r]*Lc[c][1] + M[8 + r]*Lc[c][2];
 	for(int r = 0; r < 3; r++) T[12 + r] = M[12 + r] + M[r]*off[0] + M[4 + r]*off[1] + M[8 + r]*off[2];
 	((uint32 *)T)[3] = ((uint32 *)M)[3];	// the flags
-	exe::RwFrameUpdateObjects(*(void **)((char *)mgTop + 4));
-	(*(void *(__cdecl **)(void *))((char *)mgTop + 0x48))(mgTop);	// RpAtomicRender: its render callback
+	exe::RwFrameUpdateObjects(RpAtomicGetFrame(mgTop));
+	RpAtomicRenderCallBack(mgTop)(mgTop);	// what RpAtomicRender does
 }
 
 // --- wasted or busted, the clock runs on (CGameLogic::Update: its PassTime(720) left out while linked; both players share the clock).
@@ -1899,9 +1896,9 @@ static bool __fastcall VanDriverHook(CPed *d, void *) { return isPlayerOrig(d, n
 void
 GameSyncFrame(void)
 {
-	{	// a prostitute became my player's (CPlayerInfo::m_pHooker, +0xC8): co-op's line in PedSetInCarCB, where the exe sets it
+	{	// a prostitute became my player's (CPlayerInfo::m_pHooker): co-op's line in PedSetInCarCB, where the exe sets it
 		static int32 saidHookerRef = -1;
-		CPed *h = *(CPed **)((char *)&CWorld::Players[CWorld::PlayerInFocus] + 0xC8);
+		CPed *h = PlayerInfoHooker(&CWorld::Players[CWorld::PlayerInFocus]);
 		int32 ref = h ? CPools::GetPedRef(h) : -1;
 		if(CCoop::IsLinked() && h && ref != saidHookerRef) printf("[COOP] a prostitute (ped %d) sits in my car\n", ref);
 		saidHookerRef = ref;
@@ -1928,7 +1925,7 @@ GameSyncFrame(void)
 	for(int i = pool->GetSize() - 1; i >= 0; i--){
 		CVehicle *v = pool->GetSlot(i);
 		if(!v) continue;
-		float &rotor = *(float *)((char *)v + 0x4F4);	// CAutomobile::m_aWheelSpeed[1]
+		float &rotor = ((CAutomobile *)v)->m_aWheelSpeed[1];
 		// a host heli with a pilot (a script's, the AI's, or the remote player's) keeps its blades turning
 		// (the other player's heli is STATUS_PLAYER here and on the host no mirror: its own driver test, LocalPlayerDrives, is enough)
 		// (a mirror with an AI pilot is STATUS_ABANDONED: the exe switches its engine off between two lists)
@@ -1943,9 +1940,9 @@ GameSyncFrame(void)
 		}
 		if(v->GetModelIndex() != 195 && v->GetModelIndex() != 231) continue;	// MI_RCRAIDER, MI_RCGOBLIN
 		if(rotor < 0.22f) rotor = 0.22f;
-		RwFrame *bonnet = *(RwFrame **)((char *)v + 0x394 + 17*4);
+		RwFrame *bonnet = ((CAutomobile *)v)->m_aCarNodes[CAR_BONNET];
 		if(!CCoop::IsHostLinked() || CoopRcOwner(v) < 0 || !bonnet) continue;
-		CVector at = *(CVector *)((char *)bonnet + 0x40);	// its modelling matrix's position
+		CVector at = *(CVector *)&RwFrameGetMatrix(bonnet)->pos;
 		// ROTOR_TOP
 		exe::VehicleDoBladeCollision(v, at, v->GetMatrix(), 3, 0.72f, 0.9f);
 	}
@@ -2101,11 +2098,10 @@ own:	mov edx, dword ptr [esi+0x240]
 // --- a player's jack goes on when the victim's copy was already put out by the host (CPed::PedAnimDoorOpenCB, CCoop::CopyAlreadyLeaving:
 // the host drags its ped out at the start of the jack and the copy starts its exit here first). The exe's two "victim still driving" tests
 // (0x51B674 right-hand door, 0x51B776 left; victim in ecx, the jacker in ebx) also pass for such a copy.
-// PED_DRIVING
 static bool __cdecl
 DragRefused(CPed *jacker, CPed *victim)
 {
-	return *(int32 *)((char *)victim + 0x244) != 50 && !CCoop::CopyAlreadyLeaving(jacker, victim);
+	return victim->m_nPedState != PED_DRIVING && !CCoop::CopyAlreadyLeaving(jacker, victim);
 }
 static __declspec(naked) void DragStub(void) { __asm {
 	pushad
@@ -2431,7 +2427,7 @@ void
 GameGearGuard(CVehicle *v)
 {
 	if(!v || !v->m_pHandlingData || (!v->IsCar() && !v->IsBike())) return;
-	uint8 *gear = (uint8 *)v + 0x208, top = *((uint8 *)v->m_pHandlingData + 0x34 + 0x4A);
+	uint8 *gear = &VehicleCurrentGear(v), top = TransmissionNumGears(HandlingTransmission(v->m_pHandlingData));
 	if(top > 5) top = 5;	// the table holds 6 gears
 	if(*gear <= top) return;
 	static std::unordered_map<int, bool> logged;
@@ -2464,8 +2460,8 @@ ProcVehHook(void *mgr, void *, CVehicle *v)
 		float fwd = DotProduct(v->m_vecMoveSpeed, v->GetForward());
 		GameGearGuard(v);
 		exe::TransmissionCalculateGearForSimpleCar(
-			(char *)v->m_pHandlingData + 0x34, fwd, (uint8 *)v + 0x208);
-		uint8 *gear = (uint8 *)v + 0x208, top = *((uint8 *)v->m_pHandlingData + 0x34 + 0x4A);
+			HandlingTransmission(v->m_pHandlingData), fwd, &VehicleCurrentGear(v));
+		uint8 *gear = &VehicleCurrentGear(v), top = TransmissionNumGears(HandlingTransmission(v->m_pHandlingData));
 		if(*gear > top) *gear = top;
 	}
 	uint8 *wheels = (uint8 *)v + (isBike ? 0x4DC : 0x5C4);

@@ -1199,8 +1199,8 @@ Hook_COOP_VEHAUDIO(void)
 		CVehicle *v = k == 0 ? mine : k == 1 ? mirror : traffic;
 		if(!v) continue;
 		int id = v->m_audioEntityId;
-		uint32 *blk = id >= 0 ? (uint32 *)(ADDR_AudioManager + 0x1f10 + id*0x28) : nil;
-		uint8 gear = *(uint8 *)((char *)v + 0x208);
+		uint32 *blk = id >= 0 ? (uint32 *)&((cAudioManager *)ADDR_AudioManager)->m_asAudioEntities[id] : nil;
+		uint8 gear = VehicleCurrentGear(v);
 		printf("[COOP] test: %s car %d model %d status %d eng %d gear %u gas %.2f spd %.2f audio %d blk %08x %08x %08x %08x %08x %08x\n",
 			k == 0 ? "my" : k == 1 ? "mirror" : "traffic", CPools::GetVehicleRef(v), v->GetModelIndex(), v->GetStatus(),
 			(int)v->bEngineOn, (unsigned)gear, v->m_fGasPedal, v->m_vecMoveSpeed.Magnitude(), id,
@@ -1311,7 +1311,7 @@ Step_stepout(CPed *me, const char *verb, char *args)
 		pp->m_pVehicleAnim = nil;
 		pp->m_nPedState = PED_EXIT_CAR;
 		pp->m_vehDoor = 11;	// the right front door
-		((uint8 *)pp)[0x150] |= 0x80;	// bFleeAfterExitingCar, as 0x519CA0 reads it
+		PedFleeAfterExitingCar(pp);	// as 0x519CA0 reads it
 		exe::PedPedAnimStepOutCarCB(nil, pp);
 	}else{
 		pp->m_nPedState = PED_ENTER_CAR;

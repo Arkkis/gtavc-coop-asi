@@ -264,11 +264,11 @@ static const bool carGenLog = TestEnv("COOP_POPLOG") != nil;
 static void (__fastcall *carGenOrig)(void *);
 static void __fastcall CarGenHook(void *g)
 {
-	CVector at = *(CVector *)((uint8 *)g + 4);
+	CVector at = CarGeneratorPos(g);
 	if(carGenLog){
 		CVector pp;
 		bool pass = CCoop::PassPos(&pp);
-		int mi = *(int32 *)g;
+		int mi = CarGeneratorModel(g);
 		if(!pass) pp = FindPlayerCoors();
 		if(mi >= 0 && (at - pp).Magnitude2D() < 120.0f)
 			printf("[COOP] car generator at %.0f %.0f %.0f: model %d loaded %d, pass %d, area %d\n",
