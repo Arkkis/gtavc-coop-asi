@@ -12,11 +12,10 @@ enum { EXE_UNKNOWN, EXE_10, EXE_11, EXE_STEAM };
 // the pools the crash log names (core.cpp): where the pool pointer is, a slot's size. Entry sizes:
 // the largest class each pool holds (CPlayerPed, CAutomobile, CCutsceneObject; dummies are CDummy, 0x68)
 static const GamePool pools[] = {
-	// 0x97F2AC CPools::ms_pPedPool; 0xA0FDE4 CPools::ms_pVehiclePool; 0x94DBE0 CPools::ms_pObjectPool; 0x97F25C CPools::ms_pDummyPool
-	{ "ped", 0x97f2ac, 0x6D8 }, { "vehicle", 0xa0fde4, 0x5DC }, { "object", 0x94dbe0, 0x1A0 }, { "dummy", 0x97f25c, 0x68 },
-	// 0x97F240 CPools::ms_pBuildingPool; 0x978834 CPools::ms_pTreadablePool; 0xA0FD38 CPools::ms_pPtrNodePool; 0xA0D8BC
-	// CPools::ms_pEntryInfoNodePool
-	{ "building", 0x97f240, 0x64 }, { "treadable", 0x978834, 0x64 }, { "ptrnode", 0xa0fd38, 0xC }, { "entryinfo", 0xa0d8bc, 0x14 } };
+	{ "ped", ADDR_CPools_ms_pPedPool, 0x6D8 }, { "vehicle", ADDR_CPools_ms_pVehiclePool, 0x5DC },
+	{ "object", ADDR_CPools_ms_pObjectPool, 0x1A0 }, { "dummy", ADDR_CPools_ms_pDummyPool, 0x68 },
+	{ "building", ADDR_CPools_ms_pBuildingPool, 0x64 }, { "treadable", ADDR_CPools_ms_pTreadablePool, 0x64 },
+	{ "ptrnode", ADDR_CPools_ms_pPtrNodePool, 0xC }, { "entryinfo", ADDR_CPools_ms_pEntryInfoNodePool, 0x14 } };
 
 const GameInfo gameInfo = { "GTA Vice City", (int*)ADDR_gGameState, (int*)ADDR_ForegroundApp, { 2, 4 }, ADDR_text_begin, ADDR_text_end,
 	// the entry point of 1.0, 1.1 and Steam, as plugin-sdk's GetGameVersion reads them (image base 0x400000)

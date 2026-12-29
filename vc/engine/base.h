@@ -132,9 +132,9 @@ typedef CPool<CTreadable> CTreadablePool;
 	static void operator delete(void *p) { ((*(void (__thiscall ***)(void *, int))p)[2])(p, 1); }
 // the vtable pointer of a class whose base has none (asi-headers.py: MSVC puts it first, CEntity: vtable at 0, CPlaceable at 4)
 struct AsiVptr { void **vtbl; };
-#define ASI_MEMBERS_CPed ASI_POOLED(A3(0x50DA60, 0, 0))
-#define ASI_MEMBERS_CVehicle ASI_POOLED(A3(0x5BAB20, 0, 0))
-#define ASI_MEMBERS_CObject ASI_POOLED(A3(0x4E4070, 0, 0))
+#define ASI_MEMBERS_CPed ASI_POOLED(FN_CPed_operator_new)
+#define ASI_MEMBERS_CVehicle ASI_POOLED(FN_CVehicle_operator_new)
+#define ASI_MEMBERS_CObject ASI_POOLED(FN_CObject_operator_new)
 #define ASI_MEMBERS_CCamera static inline bool bFreeCam = false;	// co-op's FREE_CAM: the original has no free camera
 // co-op's controller cheats (missing.cpp): the PC original reads keyboard cheats only
 #define ASI_MEMBERS_CPad void AddToCheatString(char c);
@@ -146,5 +146,5 @@ struct AsiVptr { void **vtbl; };
 #define ASI_MEMBERS_CWanted bool AreSwatRequired(void); bool AreFbiRequired(void); bool AreArmyRequired(void); \
 	bool AreMiamiViceRequired(void);
 // the exe's pool: the audio manager frees a played one-shot object there (one from the DLL's heap corrupted it, sounds)
-#define ASI_MEMBERS_cAudioScriptObject static void *operator new(size_t) { return ((void *(__cdecl *)(void))0x5F9470)(); } \
+#define ASI_MEMBERS_cAudioScriptObject static void *operator new(size_t) { return ((void *(__cdecl *)(void))FN_cAudioScriptObject_operator_new)(); } \
 	static void operator delete(void *p) { ((void (__cdecl *)(void *))FN_cAudioScriptObject_operator_delete)(p); }

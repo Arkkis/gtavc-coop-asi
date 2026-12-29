@@ -100,7 +100,7 @@ static void
 GuestModScripts(void)
 {
 	int32 step = (int32)(CTimer::GetTimeStep() * 50.0f / 3.0f);
-	for(uint8 *s = *(uint8 **)0x975338, *next; s; s = next){	// CTheScripts::pActiveScripts; next at 0
+	for(uint8 *s = *(uint8 **)ADDR_CTheScripts_pActiveScripts, *next; s; s = next){	// CTheScripts::pActiveScripts; next at 0
 		next = *(uint8 **)s;
 		if(*(uint32 *)(s + 0x10) < 225512 + 35000) continue;	// m_nIp: a game script
 		*(int32 *)(s + 0x70) += step;	// its two timers
@@ -163,7 +163,8 @@ SetPiecesFrame(Fn orig)
 		/* a call in CGame::Process (the macro names it) */ \
 	X(CarGens, SITE_CGame_Process_CarGens_call, if(Street() && !CCutsceneMgr::IsRunning()){ orig(); if(CCoop::PassBegin()){ \
 		/* a call in CGame::Process (the macro names it) */ \
-		uint8 &counter = *(uint8 *)0xA10B74, &close = *(uint8 *)ADDR_CTheCarGenerators_GenerateEvenIfPlayerIsCloseCounter, c = counter, e = close; \
+		uint8 &counter = *(uint8 *)ADDR_CTheCarGenerators_ProcessCounter, \
+			&close = *(uint8 *)ADDR_CTheCarGenerators_GenerateEvenIfPlayerIsCloseCounter, c = counter, e = close; \
 		/* ProcessCounter, GenerateEvenIfPlayerIsCloseCounter: the pass takes the same quarter as the host's call */ \
 		counter = (c + 3) % 4; close = e ? e + 1 : 0; orig(); counter = c; close = e; CCoop::PassEnd(); } }) \
 	X(Cranes, SITE_CGame_Process_Cranes_call, if(!CCoop::IsGuest()) orig();) /* call to CCranes::UpdateCranes in CGame::Process */ \

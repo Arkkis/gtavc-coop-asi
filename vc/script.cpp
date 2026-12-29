@@ -1279,7 +1279,7 @@ static __declspec(naked) void CutSkipStub(void) { __asm {
 	call SkipRefusedC
 	test al, al
 	jnz refused
-	mov byte ptr ds:[0xA10B37], 1	// data, used by CCutsceneMgr::LoadCutsceneData
+	mov byte ptr ds:[ADDR_CCutsceneMgr_ms_wasCutsceneSkipped], 1
 	cmp byte ptr ds:[ADDR_bCamLoaded], 0	// data, used by CCutsceneMgr::DeleteCutsceneData
 	ret
 refused:

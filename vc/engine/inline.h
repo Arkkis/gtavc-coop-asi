@@ -49,7 +49,7 @@ inline uint16 CBaseModelInfo::GetNumRefs(void) const { return m_refCount; }
 inline CBaseModelInfo *
 AsiModelInfo(int id)
 {
-	return (*(CBaseModelInfo *(*)[1])A3(0x92D4C8, 0, 0))[id];
+	return (*(CBaseModelInfo *(*)[1])ADDR_CModelInfo_ms_modelInfoPtrs)[id];
 }
 inline CColModel *CEntity::GetColModel(void) { return AsiModelInfo(m_modelIndex)->GetColModel(); }
 inline bool IsPedModel(int16 id) { return AsiModelInfo(id)->GetModelType() == MITYPE_PED; }
@@ -185,13 +185,13 @@ inline char *CCutsceneMgr::GetCutsceneName(void) { return (char *)A3(ADDR_CCutsc
 inline CCutsceneObject *
 CCutsceneMgr::GetCutsceneObject(int i)
 {
-	return (*(CCutsceneObject *(*)[1])A3(0x938288, 0, 0))[i];
+	return (*(CCutsceneObject *(*)[1])ADDR_CCutsceneMgr_ms_pCutsceneObjects)[i];
 }
 // ms_bigBuildingsList
 inline CPtrList &
 CWorld::GetBigBuildingList(eLevelName level)
 {
-	return (*(CPtrList (*)[1])A3(0x9785FC, 0, 0))[level];
+	return (*(CPtrList (*)[1])ADDR_CWorld_ms_bigBuildingsList)[level];
 }
 inline int CWorld::GetSectorIndexX(float x) { return (int)((x - WORLD_MIN_X) / SECTOR_SIZE_X); }
 inline int CWorld::GetSectorIndexY(float y) { return (int)((y - WORLD_MIN_Y) / SECTOR_SIZE_Y); }
@@ -201,9 +201,9 @@ inline char *CFileMgr::GetRootDirName(void) { return (char *)A3(ADDR_CFileMgr_ms
 inline uint32
 CPedType::GetFlag(int type)
 {
-	return (*(CPedType *(*)[1])A3(0xA0DA64, 0, 0))[type]->m_flag;
+	return (*(CPedType *(*)[1])ADDR_CPedType_ms_apPedType)[type]->m_flag;
 }
-inline uint8 *AsiScriptSpace(void) { return (uint8 *)A3(0x821280, 0, 0); }	// CTheScripts::ScriptSpace
+inline uint8 *AsiScriptSpace(void) { return (uint8 *)ADDR_CTheScripts_ScriptSpace; }
 inline int32 *CTheScripts::GetPointerToScriptVariable(int32 off) { return (int32 *)(AsiScriptSpace() + off); }
 // the script starts with a jump over its variables
 inline int32
@@ -230,7 +230,7 @@ inline CZone *CTheZones::GetPointerForNavigationZoneIndex(int i) { return i == -
 inline CAnimBlendAssocGroup *
 CAnimManager::GetAnimAssocGroups(void)
 {
-	return *(CAnimBlendAssocGroup **)A3(0x9B5F0C, 0, 0);
+	return *(CAnimBlendAssocGroup **)ADDR_CAnimManager_ms_aAnimAssocGroups;
 }
 inline const AnimAssocDefinition *
 CAnimManager::GetAnimAssocDefinition(int g)

@@ -287,7 +287,7 @@ GameMenuPageTest(int mode, int step)
 {
 	if(!switchScreen) return false;
 	void *menu = (void *)ADDR_FrontEndMenuManager;	// FrontEndMenuManager
-	SwitchFn sw = (SwitchFn)patch::Redirect(0x4983EF);	// CMenuManager::SwitchToNewScreen (sdk CMenuManager.cpp:32)
+	SwitchFn sw = (SwitchFn)patch::Redirect(FN_CMenuManager_SwitchToNewScreen);	// CMenuManager::SwitchToNewScreen (sdk CMenuManager.cpp:32)
 	if(step == 0){
 		sw(menu, pageCoop);
 		MenuCurrOption(menu) = mode - 1;
@@ -317,7 +317,7 @@ GameMenuPageHooks(void)
 	void GameTextHooks(void);
 	GameTextHooks();
 	patch::Begin("the CO-OP menu page");
-	switchScreen = (SwitchFn)patch::Hook(0x4983EF, SwitchScreenHook, 8);	// CMenuManager::SwitchToNewScreen (sdk CMenuManager.cpp:32)
+	switchScreen = (SwitchFn)patch::Hook(FN_CMenuManager_SwitchToNewScreen, SwitchScreenHook, 8);	// CMenuManager::SwitchToNewScreen (sdk CMenuManager.cpp:32)
 	if(patch::End()){
 		MenuPage &c = p[pageCoop];
 		memset(&c, 0, sizeof(c));
@@ -369,14 +369,14 @@ GameSettingsMenuText(const char *key)
 void
 GameMenuNewGame(void)
 {
-	void *dma = (void *)0xA10B8A, *menu = (void *)ADDR_FrontEndMenuManager;	// 0xA10B8A DMAudio; 0x869630 FrontEndMenuManager
+	void *dma = (void *)ADDR_cDMAudio, *menu = (void *)ADDR_FrontEndMenuManager;	// 0xA10B8A DMAudio; 0x869630 FrontEndMenuManager
 	((void (__thiscall *)(void *))FN_cDMAudio_DestroyAllGameCreatedEntities)(dma);	// DMAudio.DestroyAllGameCreatedEntities
 	((void (__thiscall *)(void *))FN_cDMAudio_Service)(dma);	// DMAudio.Service
 	MenuShutDownFrontEndRequested(menu) = true;
 	MenuWantToRestart(menu) = true;
 	((void (__thiscall *)(void *, uint8))FN_cDMAudio_SetEffectsFadeVol)(dma, 0);	// SetEffectsFadeVol
 	((void (__thiscall *)(void *, uint8))FN_cDMAudio_SetMusicFadeVol)(dma, 0);	// SetMusicFadeVol
-	for(int i = 0; i < 10; i++) ((float *)0x862460)[i] = 0;	// CStats::FavoriteRadioStationList
+	for(int i = 0; i < 10; i++) ((float *)ADDR_CStats_FavoriteRadioStationList)[i] = 0;
 	((void (__thiscall *)(void *))FN_CMenuManager_SwitchMenuOnAndOff)(menu);	// SwitchMenuOnAndOff
 	((void (__thiscall *)(void *, uint32))FN_cDMAudio_ResetTimers)(dma, *(uint32 *)ADDR_CTimer_m_snTimeInMilliseconds);
 }
@@ -390,7 +390,6 @@ static bool menuOverWorld;	// the menu is drawn over the running world: its back
 static bool padHidden;
 static unsigned char padNew[0x2A], padOld[0x2A];	// CControllerState (VC: 0x2A bytes), CPad::NewState at 0, OldState at 0x2A
 static float mouseXY[2];
-static const uintptr_t A_MOUSESTATE = 0x94D788;	// CPad::NewMouseControllerState: buttons, then x and y at +8
 static bool MenuActive(void) { return MenuActiveFlag((void *)ADDR_FrontEndMenuManager); }
 
 static void (__cdecl *timerUserPause)(void);
@@ -424,15 +423,15 @@ InputAudit(void)
 	if(still) inputAuditLastStill = now;
 	Log("[COOP] input: keys down %d (first %d), stick %d %d, mouse x %.0f, key stick %d %d, replay flag %d, pad one to two %d, controls mask %d, mode %d, menu %d, foreground %d",
 		down, first, pad->NewState.LeftStickX, pad->NewState.LeftStickY, CPad::NewMouseControllerState.x,
-		PadKeyState(pad).LeftStickX, PadKeyState(pad).LeftStickY, *(uint8 *)0xA10AF3, *(uint8 *)0xA10AE4,
+		PadKeyState(pad).LeftStickX, PadKeyState(pad).LeftStickY, *(uint8 *)ADDR_unnamed_A10AF3, *(uint8 *)ADDR_CPad_m_bMapPadOneToPadTwo,
 		pad->DisablePlayerControls, pad->Mode, (int)MenuActive(), (int)(GetForegroundWindow() != nil));
 	char keys[200] = "";
-	for(int a = 0; a < 12; a++) snprintf(keys + strlen(keys), sizeof(keys) - strlen(keys), " %d/%d", *(int *)(0x9B491C + 0xFF8 + a * 32),
-		*(int *)(0x9B491C + 0xFF8 + a * 32 + 8));
+	for(int a = 0; a < 12; a++) snprintf(keys + strlen(keys), sizeof(keys) - strlen(keys), " %d/%d", *(int *)(ADDR_ControlsManager + 0xFF8 + a * 32),
+		*(int *)(ADDR_ControlsManager + 0xFF8 + a * 32 + 8));
 	Log("[COOP] input: keys of the first actions%s", keys);
 	char txt[513];
 	for(int i = 0; i < 512; i++){
-		char c = ((char *)0x9B5800)[i];
+		char c = ((char *)ADDR_unnamed_9B5800)[i];
 		txt[i] = c >= 32 && c < 127 ? c : '_';
 	}
 	txt[512] = 0;
@@ -448,7 +447,7 @@ MenuProcessHook(void *menu)	// CGame::Process: FrontEndMenuManager.Process, then
 	padHidden = MenuActive() && CCoop::IsLinked();
 	if(!padHidden) return;
 	char *pad = (char *)CPad::GetPad(0);
-	float *mouse = (float *)(A_MOUSESTATE + 8);
+	float *mouse = (float *)(ADDR_CPad_NewMouseControllerState + 8);
 	memcpy(padNew, pad, 0x2A);
 	memcpy(padOld, pad + 0x2A, 0x2A);
 	mouseXY[0] = mouse[0];
@@ -464,7 +463,7 @@ GameMenuFrameEnd(void)	// game.cpp, after CGame::Process: the pad back for the m
 	if(int mode = GameMenuHostLoads()) CCoop::HostLoadedGame(mode);
 	if(padHidden){
 		char *pad = (char *)CPad::GetPad(0);
-		float *mouse = (float *)(A_MOUSESTATE + 8);
+		float *mouse = (float *)(ADDR_CPad_NewMouseControllerState + 8);
 		memcpy(pad, padNew, 0x2A);
 		memcpy(pad + 0x2A, padOld, 0x2A);
 		mouse[0] = mouseXY[0];

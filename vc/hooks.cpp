@@ -958,21 +958,21 @@ KeepLaw(uintptr_t vehLoaded, int pedModel)
 static bool __fastcall
 SwatNeeded(void *, void *)
 {
-	keepSwat = KeepLaw(0x94EA1C, 2);
+	keepSwat = KeepLaw(ADDR_keepSwat_orig, 2);
 	return CCoop::LawRequired(&CWanted::AreSwatRequired);
 }
 // fbiranch, MI_FBI
 static bool __fastcall
 FbiNeeded(void *, void *)
 {
-	keepFbi = KeepLaw(0x94EF08, 3);
+	keepFbi = KeepLaw(ADDR_keepFbi_orig, 3);
 	return CCoop::LawRequired(&CWanted::AreFbiRequired);
 }
 // rhino, MI_ARMY
 static bool __fastcall
 ArmyNeeded(void *, void *)
 {
-	keepArmy = KeepLaw(0x94EA94, 4);
+	keepArmy = KeepLaw(ADDR_keepArmy_orig, 4);
 	return CCoop::LawRequired(&CWanted::AreArmyRequired);
 }
 // The exe's ChoosePoliceCarModel makes a vice squad Cheetah only 120 s of game time after the last one (the first: 120 s after the game
@@ -1233,7 +1233,7 @@ GameCoreEngineHooks(void)
 	bikeBlowUp = (BlowFn)patch::Hook(0x60A480, BikeBlowUpHook, 9);
 	// unnamed function, called by CPed::SetEnterCar_AllClear and CPed::SetCarJack_AllClear, pushed (a callback) in
 	// CPed::SetEnterCar_AllClear
-	pedSetInCar = (SeatFn)patch::Hook(0x51B3A0, SeatHook, 7);
+	pedSetInCar = (SeatFn)patch::Hook(FN_CPed_PedAnimAlignCB, SeatHook, 7);
 	patch::Call(SITE_ExitJustDownHook_call, ExitJustDownHook);
 	patch::Call(SITE_ExitHeldHook_call, ExitHeldHook);
 	patch::Call(0x4BDC14, EnterHook);	// call to CPed::SetObjective in CPlayerInfo::Process (0x4BCA90)+0x1184
@@ -1617,7 +1617,7 @@ static bool losSkip;
 static bool __cdecl
 LosSkipC(CEntity *e)
 {
-	return e == *(CEntity **)0x9B6E58 || (coopShotArea >= 0 && CoopShotPasses(e));
+	return e == *(CEntity **)ADDR_CWorld_pIgnoreEntity || (coopShotArea >= 0 && CoopShotPasses(e));
 }
 // at 0x4D8D60 `cmp ebp,[pIgnoreEntity]`: equal also for a ped the shot passes (the je after skips it)
 static __declspec(naked) void LosSkipStub(void) { __asm {
@@ -1665,7 +1665,7 @@ static LosFn bulletLos;
 static bool __cdecl BulletLos(const CVector &a, const CVector &b, CColPoint &cp, CEntity *&hit, bool b1, bool b2, bool b3, bool b4, bool b5,
 	bool b6, bool b7, bool b8)
 {	// CBulletInfo::Update: a sniper's bullet passes a ped of another interior too (its source is pIgnoreEntity then)
-	CoopShotBegin(*(CEntity **)0x9B6E58);	// CWorld::pIgnoreEntity
+	CoopShotBegin(*(CEntity **)ADDR_CWorld_pIgnoreEntity);
 	bool r = bulletLos(a, b, cp, hit, b1, b2, b3, b4, b5, b6, b7, b8);
 	coopShotArea = -1;
 	return r;
@@ -1735,7 +1735,7 @@ static void LawCountsHere(void)
 {
 	CPlayerPed *p = FindPlayerPed();
 	lawCarsHere = p && p->m_pWanted ? CCoop::LawCarCount(p->m_pWanted) : *(int32 *)ADDR_CCarCtrl_NumLawEnforcerCars;	// CCarCtrl::NumLawEnforcerCars
-	copsHere = p && p->m_pWanted ? CCoop::CopCount(p->m_pWanted) : *(int32 *)0x94DDCC;	// CPopulation::ms_nNumCop
+	copsHere = p && p->m_pWanted ? CCoop::CopCount(p->m_pWanted) : *(int32 *)ADDR_CPopulation_ms_nNumCop;
 }
 // the exe's out-of-view removal distances (CPopulation::ManagePopulation 0x694EB4, CCarCtrl::PossiblyRemoveVehicle 0x687138)
 #define COOP_PED_OUT_OF_VIEW_M 25.0f
@@ -1761,7 +1761,7 @@ AddPopHook(float a, float b, float c, float d)
 		return;
 	}
 	CVector centre = *((CVector *(__cdecl *)(int))FN_FindPlayerCentreOfWorld)(0);	// FindPlayerCentreOfWorld(PlayerInFocus): the stand-in during the pass
-	int32 &total = *(int32 *)0xA1069C, mine = 0, kept = 0;	// CPopulation::ms_nTotalPeds
+	int32 &total = *(int32 *)ADDR_CPopulation_ms_nTotalPeds, mine = 0, kept = 0;
 	for(int i = pool->GetSize() - 1; i >= 0; i--){
 		CPed *p = pool->GetSlot(i);
 		if(!p || p->IsPlayer() || (p->GetPosition() - centre).MagnitudeSqr() >= 120.0f*120.0f || !CoopPedCountsInArea(p)) continue;
@@ -1839,7 +1839,7 @@ OneCarHook(void)
 		return;
 	}
 	CVector centre = *((CVector *(__cdecl *)(int))FN_FindPlayerCentreOfWorld)(0);	// FindPlayerCentreOfWorld(PlayerInFocus): the stand-in during the pass
-	int32 &total = *(int32 *)0xA1029C, mine = 0;	// CCarCtrl::NumRandomCars
+	int32 &total = *(int32 *)ADDR_CCarCtrl_NumRandomCars, mine = 0;
 	CVehiclePool *pool = CPools::GetVehiclePool();
 	int32 kept = 0;
 	for(int i = pool->GetSize() - 1; i >= 0; i--){
@@ -1852,15 +1852,13 @@ OneCarHook(void)
 	// keeps room for mission cars
 	if(kept >= 2 * cap || pool->GetNoOfUsedSpaces() > pool->GetSize() - 20) return;
 	// why the street has the cars it has
-	// data, used by CCarCtrl::GenerateOneRandomCar
-	// 0x978D88 CCarCtrl::NumParkedCars; 0x978734 data, used by CCarCtrl::UpdateCarCount; 0x978718 CCarCtrl::NumLawEnforcerCars
 	if(coopAudit){
 		static uint32 said;
 		uint32 now = NowMs();
 		if(CoopEveryAt(now, said, 5000)){
 			printf("[COOP] random cars: density %.2f, %d random (%d within 120 m), cap %d (here %d), parked %d mission %d law %d, vehicle pool %d of %d\n",
-				*(float *)ADDR_CCarCtrl_CarDensityMultiplier, total, mine, cap, maxCarsHere, *(int32 *)0x978D88, *(int32 *)0x978734,
-				*(int32 *)ADDR_CCarCtrl_NumLawEnforcerCars,
+				*(float *)ADDR_CCarCtrl_CarDensityMultiplier, total, mine, cap, maxCarsHere,
+				*(int32 *)ADDR_CCarCtrl_NumParkedCars, *(int32 *)ADDR_CCarCtrl_NumMissionCars, *(int32 *)ADDR_CCarCtrl_NumLawEnforcerCars,
 				pool->GetNoOfUsedSpaces(), pool->GetSize());
 		}
 	}
@@ -1922,7 +1920,7 @@ static bool colKeep;	// not in a cutscene away from the player: every guest's gr
 static void __cdecl
 ColRemoveHook(int32 id)
 {
-	const ColSlot &s = *(const ColSlot *)(**(char ***)0xA0D8B4 + (id - 7885)*0x30 + 8);	// 0xA0D8B4 CColStore's pool
+	const ColSlot &s = *(const ColSlot *)(**(char ***)ADDR_CColStore_pool + (id - 7885)*0x30 + 8);	// 0xA0D8B4 CColStore's pool
 	CoopPlace p;
 	for(int i = 0; colKeep && CoopMultiMany() && i < CoopMultiCount(); i++){
 		if(!CoopMultiPlace(i, p) || p.at.x < s.left || p.at.x > s.right || p.at.y < s.bottom || p.at.y > s.top) continue;
@@ -2242,7 +2240,7 @@ InteriorHooks(void)
 	patch::Pointer(0x426EF9, ADDR_GenerateEmergencyServicesCar_cap, &maxCarsHere);	// its cars-in-use compare
 	// the law's limits
 	patch::Pointer(0x426F37, ADDR_CCarCtrl_NumLawEnforcerCars, &lawCarsHere);
-	patch::Pointer(SITE_copsHere_pointer, 0x94DDCC, &copsHere);
+	patch::Pointer(SITE_copsHere_pointer, ADDR_CPopulation_ms_nNumCop, &copsHere);
 	patch::Pointer(SITE_lawCarsHere_pointer, ADDR_CCarCtrl_NumLawEnforcerCars, &lawCarsHere);
 	manageCentre = (CentreFn)patch::Call(0x53D6C7, ManageCentre);	// CPopulation::ManagePopulation: its centre
 	patch::CallAt(0x53DC10, ManageNearStub, "\x8D\x6B\x34\xD9\xEE", 5);	// in CPopulation::ManagePopulation (0x53D690)+0x580
@@ -2362,9 +2360,9 @@ PolicePickupHooks(void)
 	patch::Call(SITE_FbiNeeded_call, FbiNeeded);
 	patch::Call(SITE_ArmyNeeded_call, ArmyNeeded);
 	// "vehicle loaded: keep the ped" reads ours
-	patch::Pointer(0x408D7D, 0x94EA1C, &keepSwat);
-	patch::Pointer(SITE_keepFbi_pointer, 0x94EF08, &keepFbi);
-	patch::Pointer(SITE_keepArmy_pointer, 0x94EA94, &keepArmy);
+	patch::Pointer(0x408D7D, ADDR_keepSwat_orig, &keepSwat);
+	patch::Pointer(SITE_keepFbi_pointer, ADDR_keepFbi_orig, &keepFbi);
+	patch::Pointer(SITE_keepArmy_pointer, ADDR_keepArmy_orig, &keepArmy);
 	// 0x409083 call to CWanted::NumOfHelisRequired in CStreaming::StreamVehiclesAndPeds (0x408C90)+0x3F3; 0x409116 call to
 	// CWanted::AreMiamiViceRequired in CStreaming::StreamVehiclesAndPeds (0x408C90)+0x486
 	patch::Call(0x409083, HelisNeeded);

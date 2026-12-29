@@ -2111,7 +2111,7 @@ int
 GamePedModelRoom(void)
 {
 	// CStore<CPedModelInfo, PEDMODELSIZE 130>: its count first
-	return 130 - *(int32*)A3(0x75ca70, 0, 0);
+	return 130 - *(int32*)ADDR_CModelInfo_ms_pedModelStore;
 }
 // the on/off cheats the other player copies (EV_GAME 150, SendCheatSwitches): the five both games have (VC's other switches, hover, nitro and
 // bCheat4..10, are still flipped by the replay alone)
@@ -2585,13 +2585,13 @@ static void *
 WeaponIconTexture(int weapon)
 {
 	int model = CWeaponInfo::GetWeaponInfo((eWeaponType)weapon)->m_nModelId;
-	if(model <= 0) return *(void **)A3(0xA10744, 0xA1074C, 0xA0F74C);	// CHud::Sprites[0]
+	if(model <= 0) return *(void **)ADDR_CHud_Sprites;	// CHud::Sprites[0]
 	CBaseModelInfo *mi = AsiModelInfo(model);
 	int slot = mi ? ModelTxdSlot(mi) : -1;
 	TxdDef *def = slot >= 0 ? CTxdStore::ms_pTxdPool->GetSlot(slot) : nil;
 	void *dict = def ? TxdDictionary(def) : nil;	// nil while the model is not loaded
 	if(!dict) return nil;
-	return AsiFn<void *(__cdecl *)(void *, const char *)>(A3(0x64E060, 0, 0))(dict, mi->m_name);	// RwTexDictionaryFindNamedTexture
+	return AsiFn<void *(__cdecl *)(void *, const char *)>(FN_RwTexDictionaryFindNamedTexture)(dict, mi->m_name);
 }
 
 bool
@@ -2605,14 +2605,14 @@ GameDrawWeaponIcon(int weapon, const CRect &to, uint8 alpha)
 	return true;
 }
 
-void GameFontNoShadow(void) { AsiFn<void (__cdecl *)(int16)>(A3(0x54FF20, 0, 0))(0); }	// CFont::SetDropShadowPosition
+void GameFontNoShadow(void) { AsiFn<void (__cdecl *)(int16)>(FN_CFont_SetDropShadowPosition)(0); }
 bool
 GameWorldToScreen(const CVector &at, float &x, float &y)
 {
 	RwV3d in = { at.x, at.y, at.z }, out;
 	float w, h;
 	// CSprite::CalcScreenCoors; false: no test against the far plane
-	if(!AsiFn<bool (__cdecl *)(const RwV3d &, RwV3d *, float *, float *, bool)>(A3(0x5778B0, 0, 0))(in, &out, &w, &h, false) || out.z <= 0.0f)
+	if(!AsiFn<bool (__cdecl *)(const RwV3d &, RwV3d *, float *, float *, bool)>(FN_CSprite_CalcScreenCoors)(in, &out, &w, &h, false) || out.z <= 0.0f)
 		return false;
 	x = out.x;
 	y = out.y;

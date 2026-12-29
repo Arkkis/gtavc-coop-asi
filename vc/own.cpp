@@ -15,7 +15,7 @@ CMenuManager::RequestFrontEndStartUp(void)
 
 // the radar: the exe does these in line wherever it draws a blip (DrawEntityBlip 0x4C5170)
 static CVector2D &RadarOrigin(void) { return *(CVector2D *)ADDR_CRadar_vec2DRadarOrigin; }	// CRadar::vec2DRadarOrigin
-static float RadarRange(void) { return *(float *)0x974BEC; }	// CRadar::m_radarRange
+static float RadarRange(void) { return *(float *)ADDR_CRadar_m_radarRange; }
 static float RadarSin(void) { return *(float *)ADDR_CRadar_cachedSin; }	// CRadar::cachedSin
 static float RadarCos(void) { return *(float *)ADDR_CRadar_cachedCos; }	// CRadar::cachedCos
 void CRadar::TransformRealWorldPointToRadarSpace(CVector2D &out, const CVector2D &in)
@@ -171,16 +171,16 @@ void CStreaming::RequestIslands(eLevelName level)
 void
 CCredits::Start(void)
 {
-	*(bool *)0xA10B9C = true;
-	*(uint32 *)0x9787E0 = *(uint32 *)ADDR_CTimer_m_snTimeInMilliseconds;
+	*(bool *)ADDR_CCredits_bCreditsGoing = true;
+	*(uint32 *)ADDR_CCredits_CreditsStartTime = *(uint32 *)ADDR_CTimer_m_snTimeInMilliseconds;
 }
-void CCredits::Stop(void) { *(bool *)0xA10B9C = false; }	// data, used by CGame::Initialise
+void CCredits::Stop(void) { *(bool *)ADDR_CCredits_bCreditsGoing = false; }
 // REMOVE_SPHERE (0x45A3E6) in line: the slot is the id's low half, its unique index the high half (0x450E50 is no lookup: called as one it
 // popped the stack wrong and the guest jumped to the sphere's id, vc_area_peds_mall_host)
 void CTheScripts::RemoveScriptSphere(int32 id)
 {
 	if(id == -1 || (id & 0xFFFF) >= 16) return;
-	char *s = (char *)0x811528 + (id & 0xFFFF) * 0x18;	// ScriptSphereArray: in use, index, id, centre, radius
+	char *s = (char *)ADDR_CTheScripts_ScriptSphereArray + (id & 0xFFFF) * 0x18;	// ScriptSphereArray: in use, index, id, centre, radius
 	if(*(uint16 *)(s + 2) != (uint32)id >> 16) return;
 	*(bool *)s = false;
 	*(uint32 *)(s + 4) = 0;
@@ -202,7 +202,7 @@ CMissionCleanup::Init(void)
 bool CProjectileInfo::IsProjectileInRange(float x1, float x2, float y1, float y2, float z1, float z2, bool remove)
 {
 	CProjectileInfo *info = (CProjectileInfo *)ADDR_gaProjectileInfo;	// gaProjectileInfo, 0x1C each
-	CEntity **proj = (CEntity **)0x94B708;	// ms_apProjectile
+	CEntity **proj = (CEntity **)ADDR_CProjectileInfo_ms_apProjectile;
 	bool result = false;
 	for(int i = 0; i < 32; i++){
 		CProjectileInfo *p = (CProjectileInfo *)((char *)info + i * 0x1C);
@@ -232,8 +232,7 @@ static bool SphereVisible(const CVector &center, float radius, const void *rwm)
 {
 	CVector c;
 	((void *(__cdecl *)(CVector *, const CVector *, int32, const void *))FN_RwV3dTransformPoints)(&c, &center, 1, rwm);	// RwV3dTransformPoints
-	// 0x978534 data, used by ProcessCommands700To799; 0xA10678 data, used by ProcessCommands700To799
-	if(c.y + radius < *(float *)0x978534 || c.y - radius > *(float *)0xA10678) return false;
+	if(c.y + radius < *(float *)ADDR_CDraw_ms_fNearClipZ || c.y - radius > *(float *)ADDR_CDraw_ms_fFarClipZ) return false;
 	const float *n = (const float *)ADDR_ProcessCommands700To799_plane;	// data, used by ProcessCommands700To799
 	return c.x * n[0] + c.y * n[1] <= radius && c.x * n[3] + c.y * n[4] <= radius && c.y * n[7] + c.z * n[8] <= radius
 		&& c.y * n[10] + c.z * n[11] <= radius;
@@ -261,9 +260,8 @@ eWeaponType CPickups::WeaponForModel(int32 model)
 void CPickups::AddToCollectedPickupsArray(int32 index)
 {
 	// CollectedPickUpIndex; aPickUpsCollected 0x94AF48 (20), aPickUps 0x945D30 (0x34 each, m_nIndex at +0x24)
-	int16 &n = *(int16 *)0xA10A4A;
-	// 0x94AF48 CPickups::aPickUpsCollected; 0x945D30 CPickups::aPickUps
-	((int32 *)0x94AF48)[n++] = index | (*(uint16 *)(0x945D30 + index * 0x34 + 0x24) << 16);
+	int16 &n = *(int16 *)ADDR_CPickups_CollectedPickUpIndex;
+	((int32 *)ADDR_CPickups_aPickUpsCollected)[n++] = index | (*(uint16 *)(ADDR_CPickups_aPickUps + index * 0x34 + 0x24) << 16);
 	if(n >= 20) n = 0;
 }
 void CPhysical::SetDamagedPieceRecord(uint16 piece, float impulse, CEntity *entity, CVector dir)
@@ -305,7 +303,7 @@ void CPhoneInfo::SetPhoneMessage_Repeatedly(int phoneId, wchar *m1, wchar *m2, w
 // SET_VISIBILITY_OF_CLOSEST_OBJECT_OF_TYPE (0x45D9EE) has it in line; InvisibilitySettingArray at 0x938208 (CTheScripts::Init zeroes it, 0x450C30), 20 entries
 void CTheScripts::AddToInvisibilitySwapArray(CEntity *e, bool remove)
 {
-	CEntity **a = (CEntity **)0x938208;	// CTheScripts::InvisibilitySettingArray
+	CEntity **a = (CEntity **)ADDR_CTheScripts_InvisibilitySettingArray;
 	for(int i = 0; i < 20; i++) if(a[i] == e){
 		if(remove) a[i] = nil;
 		return;
@@ -340,7 +338,7 @@ void CGarage::UpdateCrusherAngle(void)
 // ADD_SPHERE (0x45A268) has it in line: ScriptSphereArray 0x811528, 16 of them
 int32 CTheScripts::AddScriptSphere(int32 id, CVector pos, float radius)
 {
-	script_sphere_struct *a = (script_sphere_struct *)0x811528;	// CTheScripts::ScriptSphereArray
+	script_sphere_struct *a = (script_sphere_struct *)ADDR_CTheScripts_ScriptSphereArray;
 	int i;
 	for(i = 0; i < 16; i++) if(!a[i].m_bInUse) break;
 	if(i == 16) return -1;
@@ -356,13 +354,13 @@ int32 CTheScripts::AddScriptSphere(int32 id, CVector pos, float radius)
 // the exe has these in line; co-op's phase is the shared clock as in co-op (CWeather::Wind 0x97533C)
 uint8 CTrafficLights::LightForCars1(void)
 {
-	if(*(float *)0x97533C > 1.1f) return 0;	// CAR_LIGHTS_GREEN
+	if(*(float *)ADDR_CWeather_Wind > 1.1f) return 0;	// CAR_LIGHTS_GREEN
 	uint32 t = CCoop::SyncedMs() % 16384;
 	return t < 5000 ? 0 : t < 6000 ? 1 : 2;
 }
 uint8 CTrafficLights::LightForCars2(void)
 {
-	if(*(float *)0x97533C > 1.1f) return 0;	// CWeather::Wind
+	if(*(float *)ADDR_CWeather_Wind > 1.1f) return 0;
 	uint32 t = CCoop::SyncedMs() % 16384;
 	return t < 6000 ? 2 : t < 11000 ? 0 : t < 12000 ? 1 : 2;
 }
@@ -427,11 +425,11 @@ void WarpPlayerOutOfCar(CPlayerPed *ped)
 // CCutsceneMgr::Update (0x406300..) has it in line where a cutscene is skipped; 0x46FB3C is CCamera::FinishCutscene
 void CCutsceneMgr::FinishCutscene(void)
 {
-	*(bool *)0xA10B37 = true;	// ms_wasCutsceneSkipped
-	if(*(bool *)0xA10AB2) CCoop::CutEvent(CUT_FINISH_CUTSCENE);	// ms_running
+	*(bool *)ADDR_CCutsceneMgr_ms_wasCutsceneSkipped = true;
+	if(*(bool *)ADDR_CCutsceneMgr_ms_running) CCoop::CutEvent(CUT_FINISH_CUTSCENE);
 	if(*(bool *)ADDR_bCamLoaded){	// bCamLoaded
 		// ms_cutsceneTimer = TheCamera.GetCutSceneFinishTime()
-		*(float *)0xA0D9CC = ((uint32 (__thiscall *)(void *))FN_CCamera_GetCutSceneFinishTime)((void *)ADDR_TheCamera) * 0.001f;
+		*(float *)ADDR_CCutsceneMgr_ms_cutsceneTimer = ((uint32 (__thiscall *)(void *))FN_CCamera_GetCutSceneFinishTime)((void *)ADDR_TheCamera) * 0.001f;
 		((void (__thiscall *)(void *))FN_CCamera_FinishCutscene)((void *)ADDR_TheCamera);	// TheCamera.FinishCutscene()
 	}
 	FindPlayerPed()->bIsVisible = true;
@@ -455,7 +453,8 @@ CShadows::StoreShadowToBeRendered(uint8 tex, CVector *pos, float fx, float fy, f
 	static const struct {
 		uint32 at;
 		uint8 type;
-	} t[] = { { 0, 0 }, { 0x97F2EC, 1 }, { 0x9B5F2C, 1 }, { 0x978DB4, 2 }, { 0x975218, 1 }, { 0xA1073C, 2 }, { 0xA0DAC8, 1 } };
+	} t[] = { { 0, 0 }, { ADDR_shadowCarTexture, 1 }, { ADDR_shadowPedTexture, 1 }, { ADDR_shadowExplosionTexture, 2 },
+		{ ADDR_shadowHeliTexture, 1 }, { ADDR_shadowHeadLightsTexture, 2 }, { ADDR_shadowBloodTexture, 1 } };
 	if(tex == 0 || tex >= 7) return;
 	if(tex == 6){
 		g = 150;
@@ -493,7 +492,7 @@ CWanted::AreMiamiViceRequired(void)
 // +0x3988 playing track, +0x3990 next track (offsets read from cMusicManager::Service, 0x5FC290)
 template<class T> static T &MMf(cMusicManager *m, int off) { return *(T *)((char *)m + off); }
 static uint32 *Track(cMusicManager *m, int s) { return (uint32 *)((char *)m + 0x10 + 12 * s); }
-static void *const sampleMgr = (void *)0x983B90;	// data, used at 0x5D90D0
+static void *const sampleMgr = (void *)ADDR_SampleManager;
 // cSampleManager's stream-playing test: reads the stream's handle (0x978668 + 4 * stream) and compares the stream API's state with 4, ret 4
 static bool
 StreamPlaying(void)

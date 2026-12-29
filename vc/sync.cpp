@@ -38,10 +38,8 @@ typedef void (__cdecl *KillFn)(CPed *, int, int, int);
 static KillFn killOrig;
 static void __cdecl KillHook(CPed *victim, int weapon, int headshot, int x)
 {
-	// 0x978794 CStats::PeopleKilledByPlayer; 0x94DB64 CStats::PedsKilledOfThisType; 0x9B6E38 CStats::HeadsPopped; 0x97F2E8 data, used by
-	// CDarkel::RegisterKillByPlayer
-	int32 *const people = (int32 *)0x978794, *const types = (int32 *)0x94DB64, *const heads = (int32 *)0x9B6E38,
-		*const since = (int32 *)0x97F2E8;
+	int32 *const people = (int32 *)ADDR_CStats_PeopleKilledByPlayer, *const types = (int32 *)ADDR_CStats_PedsKilledOfThisType,
+		*const heads = (int32 *)ADDR_CStats_HeadsPopped, *const since = (int32 *)ADDR_CStats_KillsSinceLastCheckpoint;
 	int32 p = *people, h = *heads, s = *since, t[32];
 	memcpy(t, types, sizeof(t));
 	// a drive-by registers as weapon 42, which the exe counts for an Uzi rampage alone: the friend's counts for any submachine gun's
@@ -771,7 +769,7 @@ static CheatFn pcCheat;
 static void __fastcall PcCheatHook(void *pad, void *, char c)
 {
 	if(CCoop::NameTyping() || CCoop::SettingsTyping()) return;	// a player name with a cheat in it is no cheat
-	char *kb = (char *)0xA10942;	// CPad::KeyBoardCheatString
+	char *kb = (char *)ADDR_CPad_KeyBoardCheatString;
 	static bool chatted;	// style-ok: function-static, a chat line was typed since the last letter here
 	if(CCoop::ChatOpen()){	// a chat line is text (GameLineCheat runs what is not)
 		chatted = true;
@@ -797,7 +795,7 @@ static const char *const allCheats[] = { "THUGSTOOLS", "PROFESSIONALTOOLS", "NUT
 bool
 GameLineCheat(const char *line)
 {
-	char *kb = (char *)0xA10942;	// CPad::KeyBoardCheatString as it was when the chat opened: newest first, the chat's key in front
+	char *kb = (char *)ADDR_CPad_KeyBoardCheatString;	// CPad::KeyBoardCheatString as it was when the chat opened: newest first, the chat's key in front
 	char typed[30];	// and the line's letters in front of those
 	int len = (int)strlen(line);
 	if(len >= 29) return false;
@@ -832,7 +830,7 @@ CPad::CoopReplayCheat(const char *typed, bool buttons)
 			return;
 		}
 	}
-	char *kb = (char *)0xA10942;	// CPad::KeyBoardCheatString
+	char *kb = (char *)ADDR_CPad_KeyBoardCheatString;
 	memcpy(kb, typed + 1, 29);
 	kb[29] = 0;
 	pcCheat(CPad::GetPad(0), typed[0]);
@@ -842,8 +840,7 @@ static VehCheatFn vehCheat;
 static void __cdecl VehCheatHook(int model)
 {
 	if(CCoop::IsGuest()){	// the world is the host's: the host's game makes the car, beside whoever typed it
-		// 0x55BFC0 CHud::SetHelpMessage; 0x584F30 CText::Get; 0x94B220 TheText
-		((void (__cdecl *)(wchar *, bool, bool))FN_CHud_SetHelpMessage)(((wchar *(__thiscall *)(void *, const char *))FN_CText_Get)((void *)0x94B220,
+		((void (__cdecl *)(wchar *, bool, bool))FN_CHud_SetHelpMessage)(((wchar *(__thiscall *)(void *, const char *))FN_CText_Get)((void *)ADDR_TheText,
 			"CHEAT1"),
 			true, false);
 		return;
@@ -1189,7 +1186,7 @@ static void PillionCrosshair(void)
 	CRect r(cx - hx, cy - hy, cx + hx, cy + hy);
 	CRGBA white(255, 255, 255, 255);
 	// CHud::Sprites[HUD_SITEM16].Draw
-	((void (__thiscall *)(void *, const CRect &, const CRGBA &))FN_CSprite2d_Draw_rect_rgba)((void *)(0xA10744 + 64*4), r, white);
+	((void (__thiscall *)(void *, const CRect &, const CRGBA &))FN_CSprite2d_Draw_rect_rgba)((void *)(ADDR_CHud_Sprites + 64*4), r, white);
 }
 
 // --- mirror peds and the avatar think nothing of their own (CCivilianPed/CCopPed/CEmergencyPed::ProcessControl, CPed::ProcessObjective,
@@ -1349,7 +1346,7 @@ static ClockFn setGameClock;
 static void __cdecl RespawnClockHook(uint8 h, uint8 m)
 {
 	if(CCoop::IsLinked()){	// the in-line PassTime counted a day already when the 12 hours crossed midnight (CStats::DaysPassed, 0x97F1F4)
-		if(h < CClock::GetHours()) (*(int32 *)0x97F1F4)--;	// CStats::DaysPassed
+		if(h < CClock::GetHours()) (*(int32 *)ADDR_CStats_DaysPassed)--;
 		printf("[COOP] wasted or busted: the clock runs on (no 12 hours passed)\n");
 		return;
 	}
@@ -1638,14 +1635,14 @@ static void __fastcall ButtonDownHook(void *cm, void *, int32 button, int32 type
 // --- the shortcut taxi for the guest (CoopGuestTaxi, UpdateShortCut, CoopGuestTaxiFrame). VC 1.0 has SetUpShortCut and the
 // abandon checks in line; its CGameLogic statics are read here directly. Host: the guest back from a death or an arrest near a start point, with a
 // mission drop-off set, gets the Kaufman cab (its taxi, UpdateShortCut 0x42AE70 run here while it is the guest's); guest: the ride on its own screen
-#define SC_STATE (*(uint8 *)0xA10B4E)
-#define SC_TAXI (*(CVehicle **)0x978568)	// data, used at 0x42AC10
-#define SC_START (*(CVector *)0x9B48B8)	// data, used at 0x42AC10
-#define SC_STARTO (*(float *)0x97882C)	// data, used at 0x42AC10
-#define SC_DEST (*(CVector *)0xA0D8C0)	// data, used at 0x42AC10
-#define SC_DESTO (*(float *)0x978580)	// data, used at 0x42AC10
-#define SC_TIMER (*(uint32 *)0x983A08)	// data, used at 0x42AE20
-#define SC_DROPOFF (*(uint8 *)0xA10B6D)	// data, used at 0x42AC10
+#define SC_STATE (*(uint8 *)ADDR_shortCutState)
+#define SC_TAXI (*(CVehicle **)ADDR_shortCutTaxi)
+#define SC_START (*(CVector *)ADDR_shortCutStart)
+#define SC_STARTO (*(float *)ADDR_shortCutStartOrient)
+#define SC_DEST (*(CVector *)ADDR_shortCutDestination)
+#define SC_DESTO (*(float *)ADDR_shortCutDestinationOrient)
+#define SC_TIMER (*(uint32 *)ADDR_shortCutTimer)
+#define SC_DROPOFF (*(uint8 *)ADDR_shortCutDropOffForMission)
 static bool taxiForGuest, taxiGuestWasOut;
 static uint32 taxiGuestBackAt;
 static int32 coopGuestTaxiRef = -1, coopRideRef = -1;
@@ -1690,9 +1687,8 @@ static void CoopGuestTaxi(void)	// host: as AfterDeathArrestSetUpShortCutTaxi, f
 	CVector at = GameGuestCoors();
 	int best = -1;
 	float dist = 999999.9f;
-	// 0x978710 data, used by CDarkel::Init; 0x812138 data, used by CDarkel::Init
-	for(int i = 0; i < *(int32 *)0x978710; i++){
-		float d = (((CVector *)0x812138)[i] - at).Magnitude();
+	for(int i = 0; i < *(int32 *)ADDR_CDarkel_shortCutStartCount; i++){
+		float d = (((CVector *)ADDR_CDarkel_shortCutStarts)[i] - at).Magnitude();
 		if(d < dist){
 			dist = d;
 			best = i;
@@ -1700,12 +1696,10 @@ static void CoopGuestTaxi(void)	// host: as AfterDeathArrestSetUpShortCutTaxi, f
 	}
 	if(best >= 0 && dist < 100.0f){
 		ClearShortCut();
-		// 0x812138 data, used by CDarkel::Init; 0x78BCD8 data, used by CDarkel::Init
-		SC_START = ((CVector *)0x812138)[best];
+		SC_START = ((CVector *)ADDR_CDarkel_shortCutStarts)[best];
 		SC_STARTO = ((float *)ADDR_CDarkel_shortCutStartOrient)[best];
-		// 0x94DD94 data, used at 0x42AC10; 0xA0D378 data, used at 0x42AC10
-		SC_DEST = *(CVector *)0x94DD94;
-		SC_DESTO = *(float *)0xA0D378;
+		SC_DEST = *(CVector *)ADDR_shortCutDropOff;
+		SC_DESTO = *(float *)ADDR_shortCutDropOffOrient;
 		SC_STATE = 1;	// SHORTCUT_INIT
 		CStreaming::RequestModel(216, 0);	// MI_KAUFMAN
 		taxiForGuest = true;
@@ -1912,7 +1906,7 @@ GameSyncFrame(void)
 	AvatarSpeaks();
 	// CCarCtrl::LastTimeMiamiViceGenerated, CTimer::m_snTimeInMilliseconds
 	// (the exe's own CTimer clock, compared in the exe's form: it starts at 0 each game, not a NowMs time)
-	uint32 &viceLast = *(uint32 *)0x9751A8, now = *(uint32 *)ADDR_CTimer_m_snTimeInMilliseconds;
+	uint32 &viceLast = *(uint32 *)ADDR_CCarCtrl_LastTimeMiamiViceGenerated, now = *(uint32 *)ADDR_CTimer_m_snTimeInMilliseconds;
 	// co-op (bug-fix, ChoosePoliceCarModel): no squad yet is not "one 2 min ago"; the exe waited 2 min of game time from a new game
 	if(CCoop::IsHostLinked() && !viceLast) viceLast = now - 120001;
 	if(coopAudit && GamePillionAiming()){	// the pillion's pose: its gun fires and lines up only once the pose stopped running
@@ -1962,21 +1956,22 @@ static void __cdecl ZoneConditions(void)
 {
 	// ms_disableStreaming, cutscene processing,
 	// ms_numModelsRequested, CRenderer::m_loadingPriority, CReplay::Mode playback
-	zoneOk = !*(bool *)0xA10B1E && !*(bool *)0xA10B63 && *(int32 *)0x975354 < 5 && !*(bool *)0xA10B41 && *(uint8 *)0xA10AF6 != 1
+	zoneOk = !*(bool *)ADDR_CStreaming_ms_disableStreaming && !*(bool *)ADDR_CCutsceneMgr_ms_cutsceneProcessing
+		&& *(int32 *)ADDR_CStreaming_ms_numModelsRequested < 5 && !*(bool *)ADDR_CRenderer_m_loadingPriority && *(uint8 *)ADDR_CReplay_Mode != 1
 		&& (CGame::currArea == 0 || CCoop::GuestOutdoorsOnly());
 }
 static __declspec(naked) void ZoneCondStub(void) { __asm {
 	pushad
 	call ZoneConditions
 	popad
-	cmp byte ptr ds:[0xA10B1E], 0	// CStreaming::ms_disableStreaming
+	cmp byte ptr ds:[ADDR_CStreaming_ms_disableStreaming], 0
 	ret } }
-#define PED_GRP (*(int32 *)0x97F1F8)	// CStreaming::ms_currentPedGrp
-#define PEDS_LOADED ((bool *)0x861000)	// ms_bIsPedFromPedGroupLoaded[16]
-#define NUM_PEDS (*(int32 *)0x97F340)	// ms_numPedsLoaded
-#define GANGS (*(uint16 *)0xA1098A)	// ms_loadedGangs
-#define GANG_CARS (*(uint16 *)0xA1093E)	// ms_loadedGangCars
-#define NEXT_LOAD (*(int32 *)0x6F775C)	// StreamZoneModels' timeBeforeNextLoad
+#define PED_GRP (*(int32 *)ADDR_CStreaming_ms_currentPedGrp)
+#define PEDS_LOADED ((bool *)ADDR_CStreaming_ms_bIsPedFromPedGroupLoaded)	// ms_bIsPedFromPedGroupLoaded[16]
+#define NUM_PEDS (*(int32 *)ADDR_CStreaming_ms_numPedsLoaded)
+#define GANGS (*(uint16 *)ADDR_CStreaming_ms_loadedGangs)
+#define GANG_CARS (*(uint16 *)ADDR_CStreaming_ms_loadedGangCars)
+#define NEXT_LOAD (*(int32 *)ADDR_CStreaming_StreamZoneModels_timeBeforeNextLoad)	// StreamZoneModels' timeBeforeNextLoad
 // CStreaming::StreamZoneModels
 static void
 StreamZone(void)
@@ -2331,7 +2326,7 @@ MirrorWorldHooks(void)
 	busDriver = (IsDriverFn)patch::Call(0x51D50F, BusDriverHook);
 	// unnamed function, called by CPed::SetEnterCar_AllClear and CPed::SetCarJack_AllClear, pushed (a callback) in
 	// CPed::SetEnterCar_AllClear
-	alignCB = (AnimCBFn)patch::Hook(0x51B3A0, AlignHook, 7);
+	alignCB = (AnimCBFn)patch::Hook(FN_CPed_PedAnimAlignCB, AlignHook, 7);
 	reactToAttack = (ReactFn)patch::Hook(FN_CPed_ReactToAttack, ReactHook, 5);	// CPed::ReactToAttack
 	fleeEntity = (FleeFn)patch::Hook(FN_CPed_SetFlee, FleeEntityHook, 5);	// CPed::SetFlee
 	fleeSpot = (FleeFn)patch::Hook(0x4FBA90, FleeSpotHook, 9);	// CPed::SetFlee (sdk CPed.cpp:893)

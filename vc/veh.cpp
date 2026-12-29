@@ -11,7 +11,7 @@ int CoreDescribePointer(unsigned long addr, char *out);	// core/src/core.cpp
 // (CCoop::GarageBegin around the CGarage::Update call of CGarages::Update's loop), its messages then go to the guest, a respray
 // tells the guest to fix its own copy of its car, a hideout does not store the guest's car (it counts as a mission car while the
 // hideout stores and removes what stands inside)
-static CGarage *const aGarages = (CGarage *)0x812668;	// CGarages::aGarages, 0xA8 each
+static CGarage *const aGarages = (CGarage *)ADDR_CGarages_aGarages;	// CGarages::aGarages, 0xA8 each
 typedef void (__thiscall *GarFn)(void *);
 static GarFn garUpdate, fixCar, fixBike;
 static CGarage *camGarage;	// the garage whose camera the guest last took (logged once a visit)
@@ -45,18 +45,15 @@ static void __fastcall GarageUpd(CGarage *g, void *)
 	float *f = (float *)((char *)g + 0x44);	// m_fInfX, m_fSupX, m_fInfY, m_fSupY
 	bool forGuest = CCoop::GarageBegin(g - aGarages, (f[0] + f[1]) / 2.0f, (f[2] + f[3]) / 2.0f);
 	// CGarages::TriggerMessage is in line in CGarage::Update (8 copies): a message it set for the guest is seen in the globals
-	// (MessageIDString 0x944090, MessageStartTime 0x9787E8, MessageEndTime 0x9B5F18, MessageNumberInString/2 0x974BDC/0x975358)
 	char id[8];
 	uint32 st = 0, en = 0;
 	int32 n1 = 0, n2 = 0;
-	// 0x944090 data, used by CGarages::TriggerMessage; 0x9787E8 data, used by CGarages::TriggerMessage; 0x9B5F18 data, used by
-	// CGarages::TriggerMessage; 0x974BDC data, used by CGarages::TriggerMessage; 0x975358 data, used by CGarages::TriggerMessage
 	if(forGuest){
-		memcpy(id, (void *)0x944090, 8);
-		st = *(uint32 *)0x9787E8;
-		en = *(uint32 *)0x9B5F18;
-		n1 = *(int32 *)0x974BDC;
-		n2 = *(int32 *)0x975358;
+		memcpy(id, (void *)ADDR_CGarages_MessageIDString, 8);
+		st = *(uint32 *)ADDR_CGarages_MessageStartTime;
+		en = *(uint32 *)ADDR_CGarages_MessageEndTime;
+		n1 = *(int32 *)ADDR_CGarages_MessageNumberInString;
+		n2 = *(int32 *)ADDR_CGarages_MessageNumberInString2;
 	}
 	// m_eGarageType, m_eGarageState, m_pTarget
 	uint8 type = *(uint8 *)g, was = *((uint8 *)g + 1);
@@ -66,18 +63,16 @@ static void __fastcall GarageUpd(CGarage *g, void *)
 	if(((type >= 7 && type <= 10) || type == 22) && was == 2 && *((uint8 *)g + 1) == 0 && target)
 		printf("[COOP] import garage type %d took model %d\n", type, target->GetModelIndex());
 	if(forGuest){
-		// 0x9787E8 data, used by CGarages::TriggerMessage; 0x9B5F18 data, used by CGarages::TriggerMessage
-		uint32 st2 = *(uint32 *)0x9787E8, en2 = *(uint32 *)0x9B5F18;
-		// 0x944090 data, used by CGarages::TriggerMessage; 0x974BDC data, used by CGarages::TriggerMessage; 0x975358 data, used by
-		// CGarages::TriggerMessage
-		if((st2 != st || en2 != en || memcmp(id, (void *)0x944090, 8))
-			&& CCoop::GarageMessage((const char *)0x944090, *(int16 *)0x974BDC, (uint16)(en2 - st2), *(int16 *)0x975358)){
+		uint32 st2 = *(uint32 *)ADDR_CGarages_MessageStartTime, en2 = *(uint32 *)ADDR_CGarages_MessageEndTime;
+		if((st2 != st || en2 != en || memcmp(id, (void *)ADDR_CGarages_MessageIDString, 8))
+			&& CCoop::GarageMessage((const char *)ADDR_CGarages_MessageIDString, *(int16 *)ADDR_CGarages_MessageNumberInString, (uint16)(en2 - st2),
+				*(int16 *)ADDR_CGarages_MessageNumberInString2)){
 			// the host does not show it
-			memcpy((void *)0x944090, id, 8);
-			*(uint32 *)0x9787E8 = st;
-			*(uint32 *)0x9B5F18 = en;
-			*(int32 *)0x974BDC = n1;
-			*(int32 *)0x975358 = n2;
+			memcpy((void *)ADDR_CGarages_MessageIDString, id, 8);
+			*(uint32 *)ADDR_CGarages_MessageStartTime = st;
+			*(uint32 *)ADDR_CGarages_MessageEndTime = en;
+			*(int32 *)ADDR_CGarages_MessageNumberInString = n1;
+			*(int32 *)ADDR_CGarages_MessageNumberInString2 = n2;
 		}
 		CCoop::GarageEnd();
 	}
@@ -246,7 +241,7 @@ static void __cdecl RoadHook(void)
 {
 	// data, used at 0x444150
 	CVector p;
-	bool *io = (bool *)0x983A0C, mine[300];
+	bool *io = (bool *)ADDR_CRoadBlocks_InOrOut, mine[300];
 	if(!CCoop::PassPos(&p)){
 		roadOrig();
 		return;
@@ -300,8 +295,8 @@ ManCops(CVehicle *v, int type)
 // a police car among the random cars (CCarCtrl::GenerateOneRandomCar, LastTimeLawEnforcerCreated set at 0x428ED2, car in ebp)
 static void __cdecl PoliceCarC(CVehicle *v) { CCoop::LawCarMade("police car", v); }
 static __declspec(naked) void PoliceCarStub(void) { __asm {
-	mov eax, dword ptr ds:[0x974B2C]	// CTimer::m_snTimeInMilliseconds
-	mov dword ptr ds:[0x9B6A88], eax	// CCarCtrl::LastTimeLawEnforcerCreated
+	mov eax, dword ptr ds:[ADDR_CTimer_m_snTimeInMilliseconds]
+	mov dword ptr ds:[ADDR_CCarCtrl_LastTimeLawEnforcerCreated], eax
 	pushad
 	push ebp
 	call PoliceCarC
@@ -477,7 +472,8 @@ static int __fastcall TankShot(CPad *pad)
 {
 	// CPlayerInfo::m_nTimeTankShotGun of PlayerInFocus; CTimer's ms
 	// (the exe's own CTimer clock, compared in the exe's form: it starts at 0 each game, not a NowMs time)
-	uint32 &last = *(uint32 *)(0x94AE0C + 0x170 * *(uint8 *)ADDR_CWorld_PlayerInFocus), now = *(uint32 *)ADDR_CTimer_m_snTimeInMilliseconds;
+	uint32 &last = *(uint32 *)(ADDR_CWorld_Players_m_nTimeTankShotGun + 0x170 * *(uint8 *)ADDR_CWorld_PlayerInFocus),
+		now = *(uint32 *)ADDR_CTimer_m_snTimeInMilliseconds;
 	if(CCoop::IsMirror(gunV)){
 		if(tankJustDown(pad) && now > last + 800){
 			last = now;
@@ -662,10 +658,10 @@ static __declspec(naked) void WeatherBlendStub(void) { __asm {
 	cmp byte ptr [guestWeather], 0
 	je mine
 	fstp st(0)
-	fld dword ptr ds:[0x9787D8]	// CWeather::InterpolationValue
+	fld dword ptr ds:[ADDR_CWeather_InterpolationValue]
 mine:
 	fst st(1)
-	fcomp dword ptr ds:[0x9787D8]	// CWeather::InterpolationValue
+	fcomp dword ptr ds:[ADDR_CWeather_InterpolationValue]
 	ret } }
 
 // the audit line co-op prints in CCarCtrl::SlowCarDownForPedsSectorList (0x424C70): the host's copy of the guest's car honking at a ped,
