@@ -110,6 +110,7 @@ constexpr uintptr_t FN_CWorld_TriggerExplosionSectorList = 0x4D7B90;
 constexpr uintptr_t FN_CWorld_TriggerExplosion = 0x4D82D0;
 constexpr uintptr_t FN_CTheZones_PointLiesWithinZone = 0x4DD750;
 constexpr uintptr_t FN_CObject_ObjectDamage = 0x4E0990;
+constexpr uintptr_t FN_CObject_CObject = 0x4E41B0;	// (int, bool)
 constexpr uintptr_t FN_CCopPed_SetArrestPlayer = 0x4EB5F0;
 constexpr uintptr_t FN_CCopPed_ProcessControl = 0x4ECCC0;	// slot 8 of the vtable CCopPed::CCopPed stores (0x691CE4)
 constexpr uintptr_t FN_CEmergencyPed_ProcessControl = 0x4EE9C0;	// slot 8 of the vtable CEmergencyPed::CEmergencyPed stores (0x691D78)

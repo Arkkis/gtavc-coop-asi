@@ -2225,6 +2225,16 @@ SideActionHooks(void)
 	patch::End();
 }
 
+// CObject::CObject(int, bool): every object is made by it, also one a mod makes with a call straight to ProcessOneCommand, past CmdHook
+typedef CObject *(__fastcall *ObjCtorFn)(CObject *, void *, int, bool);
+static ObjCtorFn objCtor;
+static CObject *__fastcall
+ObjCtorHook(CObject *o, void *, int model, bool create)
+{
+	GiveCollision(model);
+	return objCtor(o, nil, model, create);
+}
+
 // interiors: peds, shots, blasts, drawing and the population by the area each player is in
 static void
 InteriorHooks(void)
@@ -2397,6 +2407,9 @@ GameOptionalEngineHooks(void)
 		if(uintptr_t was = patch::Retake(0x44FDB5, (void *)CmdHook)) cmdOrig = (CmdFn)was;
 		patch::End();
 	}
+	patch::Begin("objects of a model without collision");
+	objCtor = (ObjCtorFn)patch::Detour(FN_CObject_CObject, ObjCtorHook, 8);	// the entry: a mod may call it directly
+	patch::End();
 	GameFixHooks();
 	GameScriptMoreHooks();
 	// ui.cpp: the menu while linked
