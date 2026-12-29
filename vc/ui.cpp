@@ -215,15 +215,17 @@ InsertMenuRow(MenuPage &p, int at, const MenuRow &r)
 }
 
 static const int rowName = 9;	// PLAYER NAME's row on the CO-OP page
+static const int rowPlayers = 8;	// PLAYERS' row on the SETTINGS page
 
-// game.cpp, after the menu's frame in the main menu and in the pause menu: the name's typing holds its row
+// game.cpp, after the menu's frame in the main menu and in the pause menu: the typing of the name or of the number of players holds its row
 void
 GameNameMenuFrame(void)
 {
 	if(!CCoop::NameTyping()) return;
 	void *menu = (void *)ADDR_FrontEndMenuManager;
-	bool shown = MenuActiveFlag(menu) && MenuCurrScreen(menu) == pageCoop;
-	if(shown) MenuCurrOption(menu) = rowName;	// the arrow keys and the mouse move it
+	bool players = CCoop::PlayersTyping();
+	bool shown = MenuActiveFlag(menu) && MenuCurrScreen(menu) == (players ? pageSets : pageCoop);
+	if(shown) MenuCurrOption(menu) = players ? rowPlayers : rowName;	// the arrow keys and the mouse move it
 	CCoop::NameMenuFrame(shown);
 }
 
@@ -366,7 +368,7 @@ GameMenuPageHooks(void)
 			memcpy(s.name, "CO_SETS", 8);
 			s.prev = (int8)pageCoop;
 			s.parent = rowName + 1;	// a row, not a page: back on SETTINGS (a row past the page's last left none picked)
-			static const char *srows[] = { "CO_KHOS", "CO_KJOI", "CO_KONL", "CO_KPAS", "CO_SMS", "CO_SMTU", "CO_SUPD", "CO_SCHN", "CO_SCRP",
+			static const char *srows[] = { "CO_KHOS", "CO_KJOI", "CO_KONL", "CO_KPAS", "CO_SMS", "CO_SMTU", "CO_SUPD", "CO_SCRP", "CO_PLRS",
 				"CO_SREV", "CO_KCHA", "FEDS_TB" };
 			const int sback = ARRAY_SIZE(srows) - 1;
 			for(int i = 0; i < (int)ARRAY_SIZE(srows); i++){
@@ -387,7 +389,7 @@ GameMenuPageHooks(void)
 // ---- the SETTINGS page (CO-OP > SETTINGS, the exe's unused page 23, MENUPAGE_SAVE_FAILED: no code of 1.0 switches to it): the
 // plugin's coopvc.ini settings in the menu. The key rows take the next key pressed and apply at once (CCoop::keys); MOUSE SMOOTHING
 // applies at once (mouse.cpp); NET MTU is written to the ini and taken at the next host or join (WireLimit, read at each OpenSocket);
-// UPDATES, UPDATE CHANNEL and CRASH REPORTS are written to the ini and taken at the next game start.
+// UPDATES (off, or a channel) and CRASH REPORTS are written to the ini and taken at the next game start.
 static const int smoothChoices[] = { 0, 8, 16, 24, 33 };	// milliseconds; 0 = off (16 the default: about a frame at 60 fps)
 static const int mtuChoices[] = { 576, 900, 1200, 1472 };
 static const char *keyRowNames[5] = { "CO_KHOS", "CO_KJOI", "CO_KONL", "CO_KPAS", "CO_KCHA" };	// CCoop::keys' order
@@ -430,6 +432,10 @@ GameSettingsMenuNext(int option)
 		CCoop::ReviveMenuNext();
 		return;
 	}
+	if(option == rowPlayers){	// PLAYERS: typed into the row, saved by coop_multi.cpp as [coop] players
+		CCoop::PlayersMenuPick();
+		return;
+	}
 	char path[MAX_PATH];
 	if(!GameIniPath(path, sizeof(path))) return;
 	char v[8];
@@ -448,15 +454,14 @@ GameSettingsMenuNext(int option)
 		snprintf(v, sizeof(v), "%d", setsMtu);
 		WritePrivateProfileStringA("net", "mtu", v, path);
 		Log("[COOP] menu: settings: net mtu %d", setsMtu);
-	}else if(option == 6){	// UPDATES
-		setsNoCheck = !setsNoCheck;
+	}else if(option == 6){	// UPDATES: off, stable, dev (one row for both keys: the page is full)
+		bool dev = !setsNoCheck && !setsDev;
+		setsNoCheck = !setsNoCheck && setsDev;
+		setsDev = dev;
 		WritePrivateProfileStringA("update", "check", setsNoCheck ? "off" : "ask", path);
-		Log("[COOP] menu: settings: update check %s", setsNoCheck ? "off" : "ask");
-	}else if(option == 7){	// UPDATE CHANNEL
-		setsDev = !setsDev;
 		WritePrivateProfileStringA("update", "channel", setsDev ? "dev" : "stable", path);
-		Log("[COOP] menu: settings: update channel %s", setsDev ? "dev" : "stable");
-	}else if(option == 8){	// CRASH REPORTS
+		Log("[COOP] menu: settings: update check %s, channel %s", setsNoCheck ? "off" : "ask", setsDev ? "dev" : "stable");
+	}else if(option == 7){	// CRASH REPORTS
 		setsNoCrash = !setsNoCrash;
 		WritePrivateProfileStringA("crash", "report", setsNoCrash ? "off" : "ask", path);
 		Log("[COOP] menu: settings: crash reports %s", setsNoCrash ? "off" : "ask");
@@ -479,8 +484,8 @@ GameSettingsMenuText(const char *key)
 		snprintf(txt, sizeof(txt), "NET MTU: %d", setsMtu);
 		return txt;
 	}
-	if(!strcmp(key, "CO_SUPD")) return setsNoCheck ? "UPDATES: OFF" : "UPDATES: ASK";
-	if(!strcmp(key, "CO_SCHN")) return setsDev ? "UPDATE CHANNEL: DEV" : "UPDATE CHANNEL: STABLE";
+	if(!strcmp(key, "CO_SUPD")) return setsNoCheck ? "UPDATES: OFF" : setsDev ? "UPDATES: ASK, DEV" : "UPDATES: ASK, STABLE";
+	if(!strcmp(key, "CO_PLRS")) return CCoop::PlayersMenuText();
 	if(!strcmp(key, "CO_SCRP")) return setsNoCrash ? "CRASH REPORTS: OFF" : "CRASH REPORTS: ASK";
 	if(!strcmp(key, "CO_SREV")) return CCoop::ReviveMenuText();
 	for(int i = 0; i < 5; i++){
