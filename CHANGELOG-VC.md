@@ -3,6 +3,15 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## Unreleased
+
+- REVIVE now also works outside missions: a player killed on foot goes down instead of dying, and the other player can get them up
+- REVIVE is on by default (CO-OP > GAME > REVIVE, the host's choice). If you ever switched it yourself, your choice stays
+- A downed player's health now drains while they bleed out, over 30 seconds, with the seconds left on the screen
+- A downed player who does not want to wait can hold the enter-car key for a second and a half to give up
+- With more than two players: any player still standing can revive any downed one, and a downed player dies at once only when nobody is left standing
+- Both players should update for these: with an older version on either side, reviving still works, but in a game for more than two only between the host and a guest
+
 ## 0.24.0
 
 - Links with 0.20.0 to 0.23.1, but both players should update
