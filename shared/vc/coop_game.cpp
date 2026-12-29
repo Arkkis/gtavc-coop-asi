@@ -2276,7 +2276,7 @@ GameNeedCollision(const CVector &at)
 	second = true;
 	secondAt = CVector2D(at.x, at.y);
 	margin = 0.0f;
-	((void (__cdecl *)(const CVector2D &))FN_CColStore_LoadCollision)(player);
+	exe::ColStoreLoadCollision(player);
 	margin = -119.0f;
 	CStreaming::LoadAllRequestedModels(false);
 	off = wasOff;
@@ -2591,7 +2591,7 @@ WeaponIconTexture(int weapon)
 	TxdDef *def = slot >= 0 ? CTxdStore::ms_pTxdPool->GetSlot(slot) : nil;
 	void *dict = def ? TxdDictionary(def) : nil;	// nil while the model is not loaded
 	if(!dict) return nil;
-	return AsiFn<void *(__cdecl *)(void *, const char *)>(FN_RwTexDictionaryFindNamedTexture)(dict, mi->m_name);
+	return exe::TexDictionaryFindNamedTextureFn()(dict, mi->m_name);
 }
 
 bool
@@ -2601,18 +2601,18 @@ GameDrawWeaponIcon(int weapon, const CRect &to, uint8 alpha)
 	if(!texture) return false;
 	CRGBA white(255, 255, 255, alpha);
 	CRect upright(to.left, to.top, to.right, to.bottom);	// the sprite's upper edge goes to the rect's top, which holds the larger y in ours
-	((void (__thiscall *)(void *, const CRect &, const CRGBA &))FN_CSprite2d_Draw_rect_rgba)(&texture, upright, white);
+	exe::SpriteDraw(&texture, upright, white);
 	return true;
 }
 
-void GameFontNoShadow(void) { AsiFn<void (__cdecl *)(int16)>(FN_CFont_SetDropShadowPosition)(0); }
+void GameFontNoShadow(void) { exe::FontSetDropShadowPosition(0); }
 bool
 GameWorldToScreen(const CVector &at, float &x, float &y)
 {
 	RwV3d in = { at.x, at.y, at.z }, out;
 	float w, h;
 	// CSprite::CalcScreenCoors; false: no test against the far plane
-	if(!AsiFn<bool (__cdecl *)(const RwV3d &, RwV3d *, float *, float *, bool)>(FN_CSprite_CalcScreenCoors)(in, &out, &w, &h, false) || out.z <= 0.0f)
+	if(!exe::SpriteCalcScreenCoorsHooked(in, &out, &w, &h, false) || out.z <= 0.0f)
 		return false;
 	x = out.x;
 	y = out.y;

@@ -115,7 +115,7 @@ PoseNow(CPed *p)
 	p->GetMatrix().UpdateRW();
 	p->UpdateRwFrame();
 	if(RpAnimBlendClumpGetFirstAssociation(p->GetClump()))
-		((void (__cdecl *)(RpClump *, float, bool))FN_RpAnimBlendClumpUpdateAnimations)(p->GetClump(), 0.0f, true);
+		exe::RpAnimBlendClumpUpdateAnimations(p->GetClump(), 0.0f, true);
 	p->UpdateRpHAnim();
 }
 static bool __fastcall FightStrikeHook(CPed *p, void *, CVector *at, bool weapon)
@@ -207,8 +207,7 @@ static bool __fastcall FightStrikeHook(CPed *p, void *, CVector *at, bool weapon
 				(d.x*f.x + d.y*f.y)/fl, (d.x*f.y - d.y*f.x)/fl, d.z, (toAv.x*f.x + toAv.y*f.y)/(fl*tl), tl, toAv.z, (c - *at).Magnitude(),
 				av->GetBoundRadius(), (int)p->GetIsOnScreen(), (int)av->GetIsOnScreen());
 			// the limb spheres the hit test uses (AnimatePedColModelSkinnedWorld, world space from the bones): the nearest to the fist
-			uint8 *cm = ((uint8 *(__thiscall *)(void *, RpClump *))FN_CPedModelInfo_AnimatePedColModelSkinnedWorld)
-				(CModelInfo::ms_modelInfoPtrs[av->GetModelIndex()], av->GetClump());
+			uint8 *cm = exe::PedModelInfoAnimatePedColModelSkinnedWorld(CModelInfo::ms_modelInfoPtrs[av->GetModelIndex()], av->GetClump());
 			int ns = *(int16 *)(cm + 0x28), best = -1;
 			float bd = 1e9f;
 			uint8 *sp = *(uint8 **)(cm + 0x34);
@@ -561,7 +560,7 @@ static bool ExitKeyFilter(bool down)
 	if(!CCoop::exitKeyHeldAtWarp) return down;
 	static bool said;	// one line a press, not one a frame
 	CPad *p = CPad::GetPad(0);
-	if(!((bool (__thiscall *)(CPad *))FN_CPad_GetExitVehicle)(p) && !((bool (__thiscall *)(CPad *))FN_CPad_ExitVehicleJustDown)(p))
+	if(!exe::PadGetExitVehicle(p) && !exe::PadExitVehicleJustDown(p))
 		CCoop::exitKeyHeldAtWarp = said = false;
 	else if(down){
 		if(!said) printf("[COOP] exit key still down from before the script's warp into the car or the steal: ignored\n");
@@ -574,13 +573,13 @@ static bool ExitKeyFilter(bool down)
 static bool __fastcall
 ExitJustDownHook(CPad *p)
 {
-	return ExitKeyFilter(((bool (__thiscall *)(CPad *))FN_CPad_ExitVehicleJustDown)(p));
+	return ExitKeyFilter(exe::PadExitVehicleJustDown(p));
 }
 // CPad::GetExitVehicle
 static bool __fastcall
 ExitHeldHook(CPad *p)
 {
-	return ExitKeyFilter(((bool (__thiscall *)(CPad *))FN_CPad_GetExitVehicle)(p));
+	return ExitKeyFilter(exe::PadGetExitVehicle(p));
 }
 // CPlayerInfo::Process, the enter key beside a car: the seat rule decides driver or passenger (its SetObjective(ENTER_CAR_AS_DRIVER) call)
 bool GameIsGuestTaxiMirror(CVehicle *v);	// own.cpp
@@ -829,7 +828,7 @@ static void __fastcall BoatInputs(CVehicle *v)
 static void __fastcall
 BoatGuns(CVehicle *v)
 {
-	if(!CCoop::PrepareGuestPad(v) && CCoop::LocalPlayerDrives(v)) ((VehFn)FN_CVehicle_DoFixedMachineGuns)(v);
+	if(!CCoop::PrepareGuestPad(v) && CCoop::LocalPlayerDrives(v)) exe::VehicleDoFixedMachineGuns(v);
 }
 
 // --- flying (CVehicle::FlyingControl reads CCoop::DriverPad for a STATUS_PLAYER heli or plane: this game's copy of the other
@@ -1156,7 +1155,7 @@ static EntityFn createEntity;
 static int __fastcall OneShotEntity(void *am, void *, int type, void *o)
 {
 	int e = createEntity(am, type, o);
-	if(e < 0) ((void (__cdecl *)(void *))FN_cAudioScriptObject_operator_delete)(o);	// cAudioScriptObject::operator delete (sdk cAudioScriptObject.cpp:20)
+	if(e < 0) exe::AudioScriptObjectDelete(o);
 	return e;
 }
 
@@ -1206,7 +1205,7 @@ void
 GamePickupSound(const EvGame &g)
 {
 	printf("[COOP] the other player picked a pickup (sound %d): its sound plays here\n", g.i[0]);
-	((FrontEndSoundFn)FN_cDMAudio_PlayFrontEndSound)((void *)ADDR_cDMAudio, (uint16)g.i[0], g.i[1]);
+	exe::DMAudioPlayFrontEndSound((void *)ADDR_cDMAudio, (uint16)g.i[0], g.i[1]);
 }
 
 // What co-op cannot run without (game.cpp opens the core feature around this)
@@ -1760,7 +1759,7 @@ AddPopHook(float a, float b, float c, float d)
 		addPop(a, b, c, d);
 		return;
 	}
-	CVector centre = *((CVector *(__cdecl *)(int))FN_FindPlayerCentreOfWorld)(0);	// FindPlayerCentreOfWorld(PlayerInFocus): the stand-in during the pass
+	CVector centre = *exe::FindPlayerCentreOfWorld(0);	// FindPlayerCentreOfWorld(PlayerInFocus): the stand-in during the pass
 	int32 &total = *(int32 *)ADDR_CPopulation_ms_nTotalPeds, mine = 0, kept = 0;
 	for(int i = pool->GetSize() - 1; i >= 0; i--){
 		CPed *p = pool->GetSlot(i);
@@ -1838,7 +1837,7 @@ OneCarHook(void)
 		oneCar();
 		return;
 	}
-	CVector centre = *((CVector *(__cdecl *)(int))FN_FindPlayerCentreOfWorld)(0);	// FindPlayerCentreOfWorld(PlayerInFocus): the stand-in during the pass
+	CVector centre = *exe::FindPlayerCentreOfWorld(0);	// FindPlayerCentreOfWorld(PlayerInFocus): the stand-in during the pass
 	int32 &total = *(int32 *)ADDR_CCarCtrl_NumRandomCars, mine = 0;
 	CVehiclePool *pool = CPools::GetVehiclePool();
 	int32 kept = 0;

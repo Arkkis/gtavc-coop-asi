@@ -23,10 +23,13 @@ const GameInfo gameInfo = { "GTA Vice City", (int*)ADDR_gGameState, (int*)ADDR_F
 	pools, sizeof(pools) / sizeof(*pools),
 	"GTAVC.WidescreenFix.asi" };
 
+// the exe's own function; this file does without the engine headers and their calls.h
+static void *PlayerPed(void) { return ((void *(__cdecl*)(void))FN_FindPlayerPed)(); }
+
 const float *
 GamePlayerPos(void)
 {
-	void *ped = ((void *(__cdecl*)(void))FN_FindPlayerPed)();
+	void *ped = PlayerPed();
 	return ped ? (float*)((char*)ped + 0x34) : nullptr;	// CPlaceable: the matrix's position
 }
 

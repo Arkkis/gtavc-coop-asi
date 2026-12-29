@@ -1155,8 +1155,7 @@ Hook_COOP_BIKEKNOCK(void)
 		printf("[COOP] test: bike knock: no bike under me or no avatar riding it\n");
 		return false;
 	}
-	typedef void (__thiscall *KnockFn)(CVehicle *, int32, uint8, CPed *, bool);
-	((KnockFn)FN_CBike_KnockOffRider)(v, 39, 0, proxy, false);	// CBike::KnockOffRider, RAMMEDBYCAR
+	exe::BikeKnockOffRider(v, 39, 0, proxy, false);	// CBike::KnockOffRider, RAMMEDBYCAR
 	printf("[COOP] test: bike knock on the avatar\n");
 	return false;
 }
@@ -1169,7 +1168,7 @@ Hook_COOP_MELEEBLOW(void)
 	if(!getenv("COOP_MELEEBLOW") || blown || !isHost || frames < EnvFrame("COOP_MELEEBLOW") || !FindPlayerPed()) return false;
 	blown = true;
 	const CVector &p = FindPlayerPed()->GetPosition();
-	((void (__cdecl *)(float, float, float, float))FN_unnamed_5525D0)(p.x, p.y, p.z, 20.0f);
+	exe::PlayBlowSound(p.x, p.y, p.z, 20.0f);
 	printf("[COOP] test: blow sound at the host's feet\n");
 	return false;
 }
@@ -1289,7 +1288,7 @@ Step_fullpool(CPed *me, const char *verb, char *args)
 		int32 size, alloc;
 	} pool = { nil, flags, 4, -1 };
 	int got = 0;
-	for(int i = 0; i < 10; i++) if(((void *(__thiscall *)(void *))FN_CPedPool_New)(&pool) || i == 0) got++;
+	for(int i = 0; i < 10; i++) if(exe::PedPoolNew(&pool) || i == 0) got++;
 	int past = 0;
 	for(int i = 4; i < 16; i++) past += flags[i] != 0x80;
 	printf("[COOP] test: step fullpool: 10 asked of a pool of 4: %d slots behind its end handed out, next %d\n", past, pool.alloc);
@@ -1313,11 +1312,11 @@ Step_stepout(CPed *me, const char *verb, char *args)
 		pp->m_nPedState = PED_EXIT_CAR;
 		pp->m_vehDoor = 11;	// the right front door
 		((uint8 *)pp)[0x150] |= 0x80;	// bFleeAfterExitingCar, as 0x519CA0 reads it
-		((void (__cdecl *)(void *, void *))FN_CPed_PedAnimStepOutCarCB)(nil, pp);
+		exe::PedPedAnimStepOutCarCB(nil, pp);
 	}else{
 		pp->m_nPedState = PED_ENTER_CAR;
 		pp->m_vehDoor = 5;
-		((void (__cdecl *)(void *, void *))FN_CPed_PedAnimAlignCB)(nil, pp);
+		exe::PedPedAnimAlignCB(nil, pp);
 	}
 	printf("[COOP] test: step %s: ped %d now state %d, %s\n", verb, CPools::GetPedRef(pp), pp->m_nPedState,
 		pp->bInVehicle ? "in the car" : "out of the car");
@@ -1331,7 +1330,7 @@ Hook_COOP_TESTGUESTCRIME(void)
 	if(getenv("COOP_TESTGUESTCRIME") && isHost && host.sensor && host.sensor->m_pWanted && frames == EnvFrame("COOP_TESTGUESTCRIME")){
 		CVector at = host.sensor->GetPosition();
 		// RegisterCrime_Immediately, CRIME_HIT_COP
-		((void (__thiscall *)(CWanted *, int, const CVector &, uint32, bool))FN_CWanted_RegisterCrime_Immediately)(
+		exe::WantedRegisterCrimeImmediately(
 			host.sensor->m_pWanted, 3, at, 0x7E57C0DE, false);
 		printf("[COOP] test: the guest's crime registered on its stand-in (wanted %d)\n", host.sensor->m_pWanted->GetWantedLevel());
 	}
@@ -1346,13 +1345,13 @@ Hook_COOP_TESTADRENALINE(void)
 	// test only (either side): this player takes an adrenaline pill, as its pickup gives it
 	if(!taken && frames >= EnvFrame("COOP_TESTADRENALINE")){
 		taken = true;
-		((bool (__cdecl *)(uint16, int))FN_CPickups_GivePlayerGoodiesWithPickUpMI)(COOP_MODEL_PICKUP_ADRENALINE, 0);
+		exe::PickupsGivePlayerGoodiesWithPickUpMI(COOP_MODEL_PICKUP_ADRENALINE, 0);
 		printf("[COOP] test: %s took adrenaline (time scale %.2f)\n", isHost ? "host" : "guest", CTimer::GetTimeScale());
 	}
 	// ... and loses it at that moment, as getting into a car does (ClearAdrenaline)
 	if(taken && !cleared && getenv("COOP_TESTADRENALINEOFF") && frames >= EnvFrame("COOP_TESTADRENALINEOFF")){
 		cleared = true;
-		((void (__thiscall *)(CPlayerPed *))FN_CPlayerPed_ClearAdrenaline)(FindPlayerPed());
+		exe::PlayerPedClearAdrenaline(FindPlayerPed());
 		printf("[COOP] test: %s adrenaline cleared\n", isHost ? "host" : "guest");
 	}
 	return false;

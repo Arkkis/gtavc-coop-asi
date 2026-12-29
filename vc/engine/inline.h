@@ -6,6 +6,7 @@
 #include <cstdlib>
 
 #include "engine_inline.h"
+#include "calls.h"
 // the C library's, under the name the shared files use: this game's only
 inline float Tan(float a) { return std::tan(a); }
 
@@ -98,9 +99,9 @@ CPed::GetReloadAnim(CWeaponInfo *w)
 // a point of a body part into the world: VC's peds are skinned, the part is a bone of the clump's animation hierarchy
 inline void CPed::TransformToNode(CVector &pos, int32 node)
 {
-	void *hier = AsiFn<void *(__cdecl *)(RpClump *)>(A3(FN_GetAnimHierarchyFromSkinClump, 0, 0))(GetClump());	// GetAnimHierarchyFromSkinClump
-	int32 idx = AsiFn<int32 (__cdecl *)(void *, int32)>(A3(FN_RpHAnimIDGetIndex, 0, 0))(hier, m_pFrames[node]->nodeID);	// RpHAnimIDGetIndex
-	RwMatrix *m = &AsiFn<RwMatrix *(__cdecl *)(void *)>(A3(FN_RpHAnimHierarchyGetMatrixArray, 0, 0))(hier)[idx];	// RpHAnimHierarchyGetMatrixArray
+	void *hier = exe::ClumpAnimHierarchyFn()(GetClump());
+	int32 idx = exe::HAnimIDGetIndexFn()(hier, m_pFrames[node]->nodeID);
+	RwMatrix *m = &exe::HAnimHierarchyGetMatrixArrayFn()(hier)[idx];
 	CVector p = pos;
 	pos.x = p.x * m->right.x + p.y * m->up.x + p.z * m->at.x + m->pos.x;
 	pos.y = p.x * m->right.y + p.y * m->up.y + p.z * m->at.y + m->pos.y;

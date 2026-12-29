@@ -483,10 +483,8 @@ static void __cdecl MarkersHook(void)
 		if(!was) continue;
 		CVector pos = t.m_vecPos;
 		pos.z += was == 1 ? 4.5f : was == 2 ? 3.0f : 2.5f;	// BLIP_CAR, BLIP_CHAR
-		// C3dMarkers::PlaceMarker
-		((void (__cdecl *)(uint32, uint16, CVector &, float, uint8, uint8, uint8, uint8, uint16, float, int16))FN_C3dMarkers_PlaceMarker)
-			// MARKERTYPE_ARROW, the car blip colour
-			(i | (t.m_BlipIndex << 16), 1, pos, was == 1 ? 2.5f : was == 2 ? 1.5f : 1.0f, 252, 138, 242, 255, 1024, 0.2f, 5);
+		// MARKERTYPE_ARROW, the car blip colour
+		exe::C3dMarkersPlaceMarker(i | (t.m_BlipIndex << 16), 1, pos, was == 1 ? 2.5f : was == 2 ? 1.5f : 1.0f, 252, 138, 242, 255, 1024, 0.2f, 5);
 	}
 }
 typedef void (__cdecl *SetBigFn)(wchar *, int);
@@ -593,7 +591,7 @@ static void __fastcall PhoneHook(void *info, void *)
 		for(int m = 0; m < 6; m++){
 			wchar *text = ((wchar **)(ph + 0xC))[m];
 			if(!text) continue;
-			((void (__cdecl *)(wchar *, uint32, uint16))FN_CMessages_AddMessage)(text, 3000, 0);	// CMessages::AddMessage
+			exe::MessagesAddMessage(text, 3000, 0);
 			textOwner[text] = 2;	// the caller's text
 			total += 3000;
 		}
@@ -840,7 +838,7 @@ static VehCheatFn vehCheat;
 static void __cdecl VehCheatHook(int model)
 {
 	if(CCoop::IsGuest()){	// the world is the host's: the host's game makes the car, beside whoever typed it
-		((void (__cdecl *)(wchar *, bool, bool))FN_CHud_SetHelpMessage)(((wchar *(__thiscall *)(void *, const char *))FN_CText_Get)((void *)ADDR_TheText,
+		exe::HudSetHelpMessage(exe::TextGet((void *)ADDR_TheText,
 			"CHEAT1"),
 			true, false);
 		return;
@@ -968,7 +966,7 @@ static void AvatarSpeaks(void)
 		c.dist = (c.pos - TheCamera.GetPosition()).Magnitude();
 		if(c.dist >= 40.0f) return;	// PED_COMMENT_MAX_DIST
 		// ComputeVolume, PED_COMMENT_VOLUME
-		c.volume = ((uint8 (__thiscall *)(void *, uint8, float, float))FN_cAudioManager_ComputeVolume)((void *)ADDR_AudioManager, 127, 40.0f, c.dist);
+		c.volume = exe::AudioManagerComputeVolume((void *)ADDR_AudioManager, 127, 40.0f, c.dist);
 		c.timeout = 10;
 		if(!c.volume) return;
 		// the audio manager's comment queue, as above
@@ -1045,8 +1043,7 @@ static bool HoseAims(CCam *c, CVehicle *v)
 	if(c->Mode != CCam::MODE_CAM_ON_A_STRING || !TheCamera.m_bLookingAtPlayer || TheCamera.pToGarageWeAreIn
 	   || TheCamera.m_bWideScreenOn) return false;
 	// the look keys keep their view (and a passenger's drive-by out of the window)
-	typedef bool (__thiscall *LookFn)(CPad *);
-	if(((LookFn)FN_CPad_GetLookLeft)(pad) || ((LookFn)FN_CPad_GetLookRight)(pad) || ((LookFn)FN_CPad_GetLookBehindForCar)(pad)) return false;
+	if(exe::PadGetLookLeft(pad) || exe::PadGetLookRight(pad) || exe::PadGetLookBehindForCar(pad)) return false;
 	bool drives = CCoop::LocalPlayerDrives(v);
 	CMouseControllerState &m = CPad::NewMouseControllerState;
 	float my = *(float *)((char *)&m + 0xC);	// up positive
@@ -1167,7 +1164,7 @@ static void PillionCrosshair(void)
 		RwV3d in = { to.x, to.y, to.z }, out;
 		float w, h;
 		// unnamed function, called by CClouds::Render and CParticle::Render and CPointLights::RenderFogEffect
-		if(((bool (__cdecl *)(const RwV3d &, RwV3d *, float *, float *, bool))FN_CSprite_CalcScreenCoors)(in, &out, &w, &h, false)){
+		if(exe::SpriteCalcScreenCoors(in, &out, &w, &h, false)){
 			static uint32 said;
 			uint32 now = CTimer::GetTimeInMilliseconds();
 			if(now - said > 1000){
@@ -1175,7 +1172,7 @@ static void PillionCrosshair(void)
 				CVector f = c.Source + c.Front*50.0f;
 				RwV3d fi = { f.x, f.y, f.z }, fo;
 				// unnamed function, called by CClouds::Render and CParticle::Render and CPointLights::RenderFogEffect
-				((bool (__cdecl *)(const RwV3d &, RwV3d *, float *, float *, bool))FN_CSprite_CalcScreenCoors)(fi, &fo, &w, &h, false);
+				exe::SpriteCalcScreenCoors(fi, &fo, &w, &h, false);
 				printf("[COOP] pillion camera front on screen at %.2f %.2f, fov %.1f, aspect %.2f, screen %d %d\n",
 					fo.x/SCREEN_WIDTH, fo.y/SCREEN_HEIGHT, c.FOV, CDraw::GetAspectRatio(), (int)SCREEN_WIDTH, (int)SCREEN_HEIGHT);
 				said = now; printf("[COOP] pillion crosshair at %.2f %.2f of the screen (the aim's spot %.2f %.2f), %.0f m\n",
@@ -1186,7 +1183,7 @@ static void PillionCrosshair(void)
 	CRect r(cx - hx, cy - hy, cx + hx, cy + hy);
 	CRGBA white(255, 255, 255, 255);
 	// CHud::Sprites[HUD_SITEM16].Draw
-	((void (__thiscall *)(void *, const CRect &, const CRGBA &))FN_CSprite2d_Draw_rect_rgba)((void *)(ADDR_CHud_Sprites + 64*4), r, white);
+	exe::SpriteDraw((void *)(ADDR_CHud_Sprites + 64*4), r, white);
 }
 
 // --- mirror peds and the avatar think nothing of their own (CCivilianPed/CCopPed/CEmergencyPed::ProcessControl, CPed::ProcessObjective,
@@ -1201,13 +1198,15 @@ static void __fastcall CivilianAIHook(CPed *p) { if(!Puppet(p)) civilianAI(p); }
 static void __fastcall
 CopControlHook(CPed *p)
 {
-	if(CCoop::IsMirrorPed(p)) ((PedFn)FN_CPed_ProcessControl)(p); else copControl(p);
+	if(CCoop::IsMirrorPed(p)) exe::PedProcessControl(p);
+	else copControl(p);
 }
 // CPed::ProcessControl: the first call of the CCopPed (0x4ECCC0), CEmergencyPed (0x4EA510) and CPlayerPed (0x537270) ProcessControl slots
 static void __fastcall
 MedicControlHook(CPed *p)
 {
-	if(CCoop::IsMirrorPed(p)) ((PedFn)FN_CPed_ProcessControl)(p); else medicControl(p);
+	if(CCoop::IsMirrorPed(p)) exe::PedProcessControl(p);
+	else medicControl(p);
 }
 // SetFlee(CEntity *, int) 0x4FB820, (const CVector2D &, int) 0x4FBA90
 typedef void (__thiscall *FleeFn)(CPed *, const void *, int);
@@ -1335,7 +1334,7 @@ static void __fastcall PedRenderHook(CPed *p)
 	for(int c = 0; c < 3; c++) for(int r = 0; r < 3; r++) T[c*4 + r] = M[r]*Lc[c][0] + M[4 + r]*Lc[c][1] + M[8 + r]*Lc[c][2];
 	for(int r = 0; r < 3; r++) T[12 + r] = M[12 + r] + M[r]*off[0] + M[4 + r]*off[1] + M[8 + r]*off[2];
 	((uint32 *)T)[3] = ((uint32 *)M)[3];	// the flags
-	((void *(__cdecl *)(void *))FN_RwFrameUpdateObjects)(*(void **)((char *)mgTop + 4));	// RwFrameUpdateObjects
+	exe::RwFrameUpdateObjects(*(void **)((char *)mgTop + 4));
 	(*(void *(__cdecl **)(void *))((char *)mgTop + 0x48))(mgTop);	// RpAtomicRender: its render callback
 }
 
@@ -1675,7 +1674,7 @@ void GameGuestTaxiMirror(CVehicle *v, bool on)
 static void
 ClearShortCut(void)
 {
-	((void (__cdecl *)(void))FN_CGameLogic_ClearShortCut)();
+	exe::GameLogicClearShortCut();
 	taxiForGuest = false;
 }
 static void CoopGuestTaxi(void)	// host: as AfterDeathArrestSetUpShortCutTaxi, for the guest where it came back
@@ -1837,7 +1836,7 @@ static void __cdecl UpdateShortCutHook(void)
 		return;
 	case 4:
 		if(t && (int32)(now - SC_TIMER) > 0){	// the host's own scene, clock and screen stay as they are
-			((void (__cdecl *)(const CVector *))FN_CColStore_RequestCollision)(&SC_DEST);	// CColStore::RequestCollision (its x and y)
+			exe::ColStoreRequestCollision(&SC_DEST);	// CColStore::RequestCollision (its x and y)
 			CTheScripts::ClearSpaceForMissionEntity(SC_DEST, t);
 			t->Teleport(SC_DEST);
 			t->SetHeading(SC_DESTO * 0.0174533f);
@@ -1853,7 +1852,7 @@ static void __cdecl UpdateShortCutHook(void)
 			if((int32)(now - SC_TIMER) > 0){
 				t->SetPosition(SC_DEST);
 				t->SetHeading(SC_DESTO * 0.0174533f);
-				((void (__thiscall *)(CVehicle *))FN_CAutomobile_PlaceOnRoadProperly)(t);
+				exe::AutomobilePlaceOnRoadProperly(t);
 			}
 			else t->SetPosition(SC_DEST + CVector(0.0f, 0.0f, 0.6f));
 			t->SetMoveSpeed(0.0f, 0.0f, 0.0f);
@@ -1943,7 +1942,7 @@ GameSyncFrame(void)
 		if(!CCoop::IsHostLinked() || CoopRcOwner(v) < 0 || !bonnet) continue;
 		CVector at = *(CVector *)((char *)bonnet + 0x40);	// its modelling matrix's position
 		// ROTOR_TOP
-		((bool (__thiscall *)(CVehicle *, CVector, CMatrix &, int16, float, float))FN_CVehicle_DoBladeCollision)(v, at, v->GetMatrix(), 3, 0.72f, 0.9f);
+		exe::VehicleDoBladeCollision(v, at, v->GetMatrix(), 3, 0.72f, 0.9f);
 	}
 }
 
@@ -1977,15 +1976,15 @@ static void
 StreamZone(void)
 {
 	CVector at = FindPlayerCoors();
-	((void (__cdecl *)(const CVector &))FN_CStreaming_StreamZoneModels)(at);
+	exe::StreamingStreamZoneModels(at);
 }
 // 0x40AEA0 CStreaming::SetModelIsDeletable; 0x40ADF0 CStreaming::SetModelTxdIsDeletable
 static void
 Deletable(int32 mi)
 {
 	if(mi >= 0){
-		((void (__cdecl *)(int32))FN_CStreaming_SetModelIsDeletable)(mi);
-		((void (__cdecl *)(int32))FN_CStreaming_SetModelTxdIsDeletable)(mi);
+		exe::StreamingSetModelIsDeletable(mi);
+		exe::StreamingSetModelTxdIsDeletable(mi);
 	}
 }
 // CGangs::Gang[g]: vehicle, ped 1, ped 2
@@ -2018,7 +2017,7 @@ static void __cdecl GuestZonePass(void)
 		NEXT_LOAD = guestTime;
 		if(CGame::currArea == 0){	// the guest's area (PassBegin)
 			StreamZone();
-			((void (__cdecl *)(void))FN_CStreaming_StreamVehiclesAndPeds)();	// StreamVehiclesAndPeds
+			exe::StreamingStreamVehiclesAndPeds();
 		}
 		changed = PED_GRP != guestPedGrp || GANGS != guestGangs || GANG_CARS != guestGangCars;
 		guestPedGrp = PED_GRP;
@@ -2459,7 +2458,7 @@ ProcVehHook(void *mgr, void *, CVehicle *v)
 		// guest's Pizza Boy reached gear 8 on the host, and the host's CalculateDriveAcceleration then recursed until the stack ran out)
 		float fwd = DotProduct(v->m_vecMoveSpeed, v->GetForward());
 		GameGearGuard(v);
-		((void (__thiscall *)(void *, float, uint8 *))FN_cTransmission_CalculateGearForSimpleCar)(
+		exe::TransmissionCalculateGearForSimpleCar(
 			(char *)v->m_pHandlingData + 0x34, fwd, (uint8 *)v + 0x208);
 		uint8 *gear = (uint8 *)v + 0x208, top = *((uint8 *)v->m_pHandlingData + 0x34 + 0x4A);
 		if(*gear > top) *gear = top;

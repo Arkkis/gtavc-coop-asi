@@ -105,7 +105,7 @@ GuestModScripts(void)
 		if(*(uint32 *)(s + 0x10) < 225512 + 35000) continue;	// m_nIp: a game script
 		*(int32 *)(s + 0x70) += step;	// its two timers
 		*(int32 *)(s + 0x74) += step;
-		((void (__thiscall *)(void *))FN_CRunningScript_Process)(s);	// CRunningScript::Process
+		exe::RunningScriptProcess(s);
 		if(next && !*(uint8 *)(next + 0x78)) break;	// m_bIsActive: the exe's loop stops there too
 	}
 }
@@ -191,12 +191,6 @@ ManageObjects(void)
 	const float *p = GamePlayerPos();
 	if(!p) return;
 	CVector me(p[0], p[1], p[2]);
-	// 0x53D290 CPopulation::ConvertToDummyObject; 0x53D340 CPopulation::ConvertToRealObject
-	auto toDummy = (void (__cdecl *)(CObject *))FN_CPopulation_ConvertToDummyObject;
-	auto toReal = (void (__cdecl *)(CDummy *))FN_CPopulation_ConvertToRealObject;
-	// CWorld::FindObjectsKindaColliding
-	auto colliding = (void (__cdecl *)(const CVector &, float, bool, int16 *, int16, CEntity **, bool, bool, bool, bool,
-		bool))FN_CWorld_FindObjectsKindaColliding;
 	CObjectPool *objs = CPools::GetObjectPool();
 	int n = objs->GetSize();
 	for(int i = n * frame / 32; i < n * (frame + 1) / 32; i++){
@@ -207,8 +201,8 @@ ManageObjects(void)
 			|| (o->GetPosition() - CCoop::NearestPlayer(o->GetPosition(), me)).Magnitude() <= 80.0f)
 			continue;
 		int16 hits = 0;
-		colliding(at, o->GetBoundRadius(), false, &hits, 2, nil, false, true, true, false, false);
-		if(!hits && !CoopDummyPoolFull()) toDummy(o);	// the exe's ConvertToDummyObject takes a full pool's nil dummy
+		exe::WorldFindObjectsKindaColliding(at, o->GetBoundRadius(), false, &hits, 2, nil, false, true, true, false, false);
+		if(!hits && !CoopDummyPoolFull()) exe::PopulationConvertToDummyObject(o);	// the exe's ConvertToDummyObject takes a full pool's nil dummy
 	}
 	CDummyPool *dums = CPools::GetDummyPool();
 	n = dums->GetSize();
@@ -218,7 +212,7 @@ ManageObjects(void)
 		// 13: AREA_EVERYWHERE
 		if(d && (d->m_area == area || d->m_area == 13)
 			&& (d->GetPosition() - CCoop::NearestPlayer(d->GetPosition(), me)).Magnitude() < 80.0f)
-			toReal(d);
+			exe::PopulationConvertToRealObject(d);
 	}
 }
 

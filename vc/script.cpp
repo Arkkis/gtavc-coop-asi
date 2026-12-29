@@ -192,7 +192,7 @@ Ground(const int32 *p)
 static void
 Collect(CRunningScript *s, uint32 *ip, int n)
 {
-	((void (__thiscall *)(CRunningScript *, uint32 *, int16))FN_CRunningScript_CollectParameters)(s, ip, n);
+	exe::RunningScriptCollectParameters(s, ip, n);
 }
 // StoreParameters: the arguments at ip are variables: type 2 a global (ScriptSpace + int16), 3 a local (the script's + 0x30 + 4 * index)
 static void Store(CRunningScript *s, uint32 *ip, int n, const int32 *v)
@@ -218,10 +218,10 @@ static bool In(CPed *p, int kind)	// 0 any car, 1 boat, 2 heli, 3 plane, 4 polic
 	if(!p || !p->bInVehicle || !p->m_pMyVehicle) return false;
 	// CVehicle::GetVehicleAppearance
 	CVehicle *v = p->m_pMyVehicle;
-	int app = ((int (__thiscall *)(CVehicle *))FN_CVehicle_GetVehicleAppearance)(v);
+	int app = exe::VehicleGetVehicleAppearance(v);
 	// VEHICLE_APPEARANCE_PLANE 3, HELI 4, BOAT 5
 	return kind == 0 || (kind == 1 && app == 5) || (kind == 2 && app == 4) || (kind == 3 && app == 3)
-		|| (kind == 4 && ((bool (__thiscall *)(CVehicle *))FN_CVehicle_IsLawEnforcementVehicle)(v));
+		|| (kind == 4 && exe::VehicleIsLawEnforcementVehicle(v));
 }
 
 // A store holdup (SHOP1-5, HARD3: IS_PLAYER_TARGETTING_CHAR $2 on the clerk) makes wanted whoever held the clerk up: the script's
@@ -430,7 +430,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		if(GameGuestLiftWaits(s, *(CVector *)&params[1])){	// answered no
 			cmpScript = nil;
 			*((bool *)s + 0x82) = neg;
-			(s->*AsiFn<void (CRunningScript::*)(bool)>(FN_CRunningScript_UpdateCompareFlag))(false);
+			exe::RunningScriptUpdateCompareFlag(s, false);
 			s->m_nIp = after;
 			return 0;
 		}
@@ -656,7 +656,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		CPed *p = PedAt(P[0]), *g = CCoop::GuestStandIn();
 		// CPed::OurPedCanSeeThisOne
 		extra = p && g && CCoop::NearerPlayer(p, CWorld::Players[P[1]].m_pPed) == g
-			&& ((bool (__thiscall *)(CPed *, CEntity *, bool))FN_CPed_OurPedCanSeeThisOne)(p, g, false);
+			&& exe::PedOurPedCanSeeThisOne(p, g, false);
 		break;
 	}
 	case OP_IS_CHAR_IN_PLAYERS_GROUP: {
@@ -685,7 +685,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		if(wears < 0) break;
 		cmpScript = nil;
 		*((bool *)s + 0x82) = neg;
-		(s->*AsiFn<void (CRunningScript::*)(bool)>(FN_CRunningScript_UpdateCompareFlag))(wears != 0);
+		(s->*exe::RunningScriptUpdateCompareFlagFn())(wears != 0);
 		s->m_nIp = ip;
 		return 0;
 	}
@@ -694,7 +694,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 			bool greater = CCoop::ScriptWantedLevel(s, CWorld::Players[0].m_pPed->m_pWanted->GetWantedLevel()) > P[1];
 			cmpScript = nil;
 			*((bool *)s + 0x82) = neg;
-			(s->*AsiFn<void (CRunningScript::*)(bool)>(FN_CRunningScript_UpdateCompareFlag))(greater);
+			(s->*exe::RunningScriptUpdateCompareFlagFn())(greater);
 			s->m_nIp = ip;
 			return 0;
 		}
@@ -857,7 +857,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		// CRunningScript::UpdateCompareFlag
 		cmpScript = nil;
 		*((bool *)s + 0x82) = neg;
-		(s->*AsiFn<void (CRunningScript::*)(bool)>(FN_CRunningScript_UpdateCompareFlag))(true);
+		exe::RunningScriptUpdateCompareFlag(s, true);
 		s->m_nIp = ip;
 		return 0;
 	}
@@ -1169,7 +1169,7 @@ static __declspec(naked) void PassengerSeatStub(void) { __asm {
 // the side job's driver, not a fare just dropped
 static bool __cdecl FareZone(CVector *pos, void *zone, CPed *ped)
 {
-	if(!((bool (__cdecl *)(CVector *, void *))FN_CTheZones_PointLiesWithinZone)(pos, zone)) return false;	// CTheZones::PointLiesWithinZone
+	if(!exe::TheZonesPointLiesWithinZone(pos, zone)) return false;
 	return !fareNear
 		|| ((pos->x - farePos.x) * (pos->x - farePos.x) + (pos->y - farePos.y) * (pos->y - farePos.y) <= 90.0f * 90.0f
 			&& !CCoop::SideFareRecent(ped));
@@ -1332,7 +1332,7 @@ GameScriptMoreHooks(void)
 void
 ScriptPlayerLooksAtChar(CPed *p, CPed *t)
 {
-	((void (__thiscall *)(CPed *, CEntity *, bool, bool))FN_CPed_SetLookFlag_entity)(p, t, true, false);
+	exe::PedSetLookFlagEntity(p, t, true, false);
 	p->SetLookTimer(60000);
 }
 void
@@ -1341,5 +1341,5 @@ ScriptPlayerStopsLooking(CPed *p)
 	p->ClearLookFlag();
 	*((uint8 *)p + 0x14C) &= ~0x20;	// it keeps trying to look
 	int32 state = *(int32 *)((char *)p + 0x244);
-	if(state == 2 || state == 3) ((void (__thiscall *)(CPed *))FN_CPed_RestorePreviousState)(p);	// looking to a heading, at an entity
+	if(state == 2 || state == 3) exe::PedRestorePreviousState(p);	// looking to a heading, at an entity
 }

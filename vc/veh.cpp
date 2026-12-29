@@ -118,7 +118,7 @@ static bool __cdecl CarGunC(CPad *pad, CVehicle *car)
 		bombForGuest = true;
 		return true;
 	}
-	if(CCoop::IsGuestCar(car) || !(pad->*AsiFn<bool (CPad::*)(void)>(FN_CPad_CarGunJustDown))()) return false;	// CPad::CarGunJustDown
+	if(CCoop::IsGuestCar(car) || !exe::PadCarGunJustDown(pad)) return false;
 	CCoop::CarGunPressed();
 	return true;
 }
@@ -170,7 +170,7 @@ static __declspec(naked) void DetonatorStub(void)
 static void __cdecl
 ReportCrime(CWanted *w, int type, CVector *pos, void *dm)
 {
-	if(!CCoop::GuestCrimeReport(w, type, *pos)) ((void (__thiscall *)(void *, int, CVector *))FN_cDMAudio_ReportCrime)(dm, type, pos);
+	if(!CCoop::GuestCrimeReport(w, type, *pos)) exe::DMAudioReportCrime(dm, type, pos);
 }
 static __declspec(naked) void ReportCrimeStub(void)
 {
@@ -391,7 +391,7 @@ static __declspec(naked) void SeatFullStub(void) { __asm {
 static void __cdecl PassengerOutC(CPed *p, CVehicle *v)
 {
 	if(p->IsPlayer() || CCoop::IsProxy(p) || CCoop::IsMirrorPed(p)) return;
-	((void (__thiscall *)(CPed *, int, void *))FN_CPed_SetObjective_eObjective_voidp)(p, 16, v);	// OBJECTIVE_LEAVE_CAR
+	exe::PedSetObjective(p, 16, v);	// OBJECTIVE_LEAVE_CAR
 }
 static __declspec(naked) void PassengerOutStub(void) { __asm {
 	push ebp
@@ -804,7 +804,7 @@ HelisDrawHook(void)
 	for(int i = CPools::GetVehiclePool()->GetSize(); i--;){
 		CVehicle *h = CPools::GetVehiclePool()->GetSlot(i);
 		if(!h || h->GetModelIndex() != MI_CHOPPER || !CCoop::IsMirror(h)) continue;
-		((HeliFn)FN_CHeli_PreRenderAlways)(h);
+		exe::HeliPreRenderAlways(h);
 		if(HELI_LIGHT_BRIGHT(h) < 0.5f) continue;
 		any = true;
 		if(litHeli == h) continue;
@@ -839,7 +839,7 @@ const CVector *GameBoatParkFrom(CVehicle *boat, const CVector *mine);	// coop_ga
 static const CVector *
 BoatParkFrom(CVehicle *boat)
 {
-	return GameBoatParkFrom(boat, ((const CVector *(__cdecl *)(void))FN_FindPlayerCentreOfWorld_NoSniperShift)());
+	return GameBoatParkFrom(boat, exe::FindPlayerCentreOfWorldNoSniperShift());
 }
 static __declspec(naked) void BoatParkStub(void) { __asm {
 	push ebp

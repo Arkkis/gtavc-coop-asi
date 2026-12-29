@@ -115,7 +115,7 @@ SavePercentage(int slot)
 	float made = CStats::ProgressMade, total = CStats::TotalProgressInGame;
 	CStats::ProgressMade = progress[0];
 	CStats::TotalProgressInGame = progress[1];
-	int percent = (int)AsiFn<float (__cdecl *)()>(FN_CStats_GetPercentageProgress)();
+	int percent = (int)exe::StatsGetPercentageProgress();
 	CStats::ProgressMade = made;
 	CStats::TotalProgressInGame = total;
 	return percent;
@@ -370,15 +370,15 @@ void
 GameMenuNewGame(void)
 {
 	void *dma = (void *)ADDR_cDMAudio, *menu = (void *)ADDR_FrontEndMenuManager;	// 0xA10B8A DMAudio; 0x869630 FrontEndMenuManager
-	((void (__thiscall *)(void *))FN_cDMAudio_DestroyAllGameCreatedEntities)(dma);	// DMAudio.DestroyAllGameCreatedEntities
-	((void (__thiscall *)(void *))FN_cDMAudio_Service)(dma);	// DMAudio.Service
+	exe::DMAudioDestroyAllGameCreatedEntities(dma);
+	exe::DMAudioService(dma);
 	MenuShutDownFrontEndRequested(menu) = true;
 	MenuWantToRestart(menu) = true;
-	((void (__thiscall *)(void *, uint8))FN_cDMAudio_SetEffectsFadeVol)(dma, 0);	// SetEffectsFadeVol
-	((void (__thiscall *)(void *, uint8))FN_cDMAudio_SetMusicFadeVol)(dma, 0);	// SetMusicFadeVol
+	exe::DMAudioSetEffectsFadeVol(dma, 0);
+	exe::DMAudioSetMusicFadeVol(dma, 0);
 	for(int i = 0; i < 10; i++) ((float *)ADDR_CStats_FavoriteRadioStationList)[i] = 0;
-	((void (__thiscall *)(void *))FN_CMenuManager_SwitchMenuOnAndOff)(menu);	// SwitchMenuOnAndOff
-	((void (__thiscall *)(void *, uint32))FN_cDMAudio_ResetTimers)(dma, *(uint32 *)ADDR_CTimer_m_snTimeInMilliseconds);
+	exe::MenuManagerSwitchMenuOnAndOff(menu);
+	exe::DMAudioResetTimers(dma, *(uint32 *)ADDR_CTimer_m_snTimeInMilliseconds);
 }
 
 // The pause menu while linked (do the same): the world goes on behind it, because the other player is

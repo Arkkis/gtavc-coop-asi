@@ -130,13 +130,13 @@ CRunningScript::RemoveScriptFromList(CRunningScript **list)
 void
 RpAnimBlendClumpRemoveAllAssociations(RpClump *clump)
 {
-	((void (__cdecl *)(RpClump *, uint32))FN_RpAnimBlendClumpRemoveAllAssociations)(clump, 0);
+	exe::RpAnimBlendClumpRemoveAllAssociations(clump, 0);
 }
 // GetAnimHierarchyFromSkinClump: a skinned clump carries one
 bool
 IsClumpSkinned(RpClump *clump)
 {
-	return ((void *(__cdecl *)(RpClump *))FN_GetAnimHierarchyFromSkinClump)(clump) != nil;
+	return exe::ClumpAnimHierarchy(clump) != nil;
 }
 // in line in the exe
 CMatrix::CMatrix(void) {
@@ -157,7 +157,7 @@ int32 &CStats::BestTimeBombDefusal = ownBombTime;
 
 // streaming: an animation block is a streamed file after the models, texture and collision slots (7916 in VC); island LODs
 // (CStreaming::islandLODbeach 0x6F7720, islandLODmainland 0x6F7724) as at the end of RequestBigBuildings (0x40E260)
-static void RequestModelAt(int32 id, int32 flags) { ((void (__cdecl *)(int32, int32))FN_CStreaming_RequestModel)(id, flags); }
+static void RequestModelAt(int32 id, int32 flags) { exe::StreamingRequestModel(id, flags); }
 void CStreaming::RequestAnim(int32 id, int32 flags) { RequestModelAt(id + 7916, flags); }
 void CStreaming::RemoveAnim(int32 id) { RemoveModel(id + 7916); }
 void CStreaming::RequestIslands(eLevelName level)
@@ -231,7 +231,7 @@ void CGarages::GivePlayerDetonator(void) {}
 static bool SphereVisible(const CVector &center, float radius, const void *rwm)
 {
 	CVector c;
-	((void *(__cdecl *)(CVector *, const CVector *, int32, const void *))FN_RwV3dTransformPoints)(&c, &center, 1, rwm);	// RwV3dTransformPoints
+	exe::TransformPoints(&c, &center, 1, rwm);
 	if(c.y + radius < *(float *)ADDR_CDraw_ms_fNearClipZ || c.y - radius > *(float *)ADDR_CDraw_ms_fFarClipZ) return false;
 	const float *n = (const float *)ADDR_ProcessCommands700To799_plane;	// data, used by ProcessCommands700To799
 	return c.x * n[0] + c.y * n[1] <= radius && c.x * n[3] + c.y * n[4] <= radius && c.y * n[7] + c.z * n[8] <= radius
@@ -255,7 +255,7 @@ eWeaponType CPickups::WeaponForModel(int32 model)
 	// MI_PICKUP_BODYARMOUR, _ADRENALINE: WEAPONTYPE_ARMOUR
 	if(model == *(int16 *)ADDR_MI_PICKUP_BODYARMOUR || model == *(int16 *)ADDR_MI_PICKUP_ADRENALINE) return (eWeaponType)38;
 	if(model == *(int16 *)ADDR_MI_PICKUP_HEALTH) return (eWeaponType)37;	// MI_PICKUP_HEALTH: WEAPONTYPE_HEALTH
-	return (eWeaponType)((int (__thiscall *)(void *))FN_CWeaponModelInfo_GetWeaponInfo)(CModelInfo::GetModelInfo(model));	// CWeaponModelInfo::GetWeaponInfo
+	return (eWeaponType)exe::WeaponModelInfoGetWeaponInfo(CModelInfo::GetModelInfo(model));
 }
 void CPickups::AddToCollectedPickupsArray(int32 index)
 {
@@ -274,7 +274,7 @@ void CPhysical::SetDamagedPieceRecord(uint16 piece, float impulse, CEntity *enti
 }
 void CPed::ClearFlee(void)
 {
-	((void (__thiscall *)(CPed *))FN_CPed_RestorePreviousState)(this);	// RestorePreviousState
+	exe::PedRestorePreviousState(this);
 	PedStopUsingNodeSeek(this);
 	m_chatTimer = 0;
 	m_fleeTimer = 0;
@@ -316,7 +316,7 @@ void CTheScripts::AddToInvisibilitySwapArray(CEntity *e, bool remove)
 }
 void CGarage::UpdateCrusherAngle(void)
 {
-	((void (__thiscall *)(CGarage *, bool))FN_CGarage_RefreshDoorPointers)(this, false);	// RefreshDoorPointers
+	exe::GarageRefreshDoorPointers(this, false);
 	CEntity *door = GarageDoor2(this);	// the crusher's moving door
 	const float ang = TWOPI - m_fDoorPos;	// its position is the angle it has swung
 	// a rotation about x alone: right (1,0,0), up (0,c,sn), at (0,-sn,c)
@@ -375,7 +375,7 @@ void CAutomobile::ResetSuspension(void)
 }
 static void KillAndFlag(CPed *p)
 {
-	((void (__cdecl *)(CPed *, eWeaponType))FN_CDarkel_RegisterKillByPlayer)(p, WEAPONTYPE_UNIDENTIFIED);	// CDarkel::RegisterKillByPlayer
+	exe::DarkelRegisterKillByPlayer(p, WEAPONTYPE_UNIDENTIFIED);
 	(*(void (__thiscall ***)(CPed *))p)[16](p);	// FlagToDestroyWhenNextProcessed: CEntity's vtable slot 16
 }
 void DestroyVehicleAndDriverAndPassengers(CVehicle *v)
@@ -412,14 +412,14 @@ void WarpPlayerOutOfCar(CPlayerPed *ped)
 	pl.SetPedState(PED_IDLE);
 	pl.bUsesCollision = true;
 	pl.SetMoveSpeed(0.0f, 0.0f, 0.0f);
-	((void (__thiscall *)(CPed *))FN_CPed_ReplaceWeaponWhenExitingVehicle)(ped);	// ReplaceWeaponWhenExitingVehicle
+	exe::PedReplaceWeaponWhenExitingVehicle(ped);
 	CAnimBlendAssociation *sit = pl.m_pVehicleAnim;
 	pl.m_pVehicleAnim = nil;
 	if(sit) sit->blendDelta = -1000.0f;
 	pl.SetMoveState(PEDMOVE_NONE);
 	CAnimManager::BlendAnimation(pl.GetClump(), pl.m_animGroup, ANIM_STD_IDLE, 1000.0f);
-	((void (__thiscall *)(CPed *))FN_CPed_RestartNonPartialAnims)(ped);	// RestartNonPartialAnims
-	((void (__thiscall *)(cAudioManager *))FN_cAudioManager_PlayerJustLeftCar)(&AudioManager);	// PlayerJustLeftCar
+	exe::PedRestartNonPartialAnims(ped);
+	exe::AudioManagerPlayerJustLeftCar(&AudioManager);
 }
 
 // CCutsceneMgr::Update (0x406300..) has it in line where a cutscene is skipped; 0x46FB3C is CCamera::FinishCutscene
@@ -429,19 +429,19 @@ void CCutsceneMgr::FinishCutscene(void)
 	if(*(bool *)ADDR_CCutsceneMgr_ms_running) CCoop::CutEvent(CUT_FINISH_CUTSCENE);
 	if(*(bool *)ADDR_bCamLoaded){	// bCamLoaded
 		// ms_cutsceneTimer = TheCamera.GetCutSceneFinishTime()
-		*(float *)ADDR_CCutsceneMgr_ms_cutsceneTimer = ((uint32 (__thiscall *)(void *))FN_CCamera_GetCutSceneFinishTime)((void *)ADDR_TheCamera) * 0.001f;
-		((void (__thiscall *)(void *))FN_CCamera_FinishCutscene)((void *)ADDR_TheCamera);	// TheCamera.FinishCutscene()
+		*(float *)ADDR_CCutsceneMgr_ms_cutsceneTimer = exe::CameraGetCutSceneFinishTime((void *)ADDR_TheCamera) * 0.001f;
+		exe::CameraFinishCutscene((void *)ADDR_TheCamera);
 	}
 	FindPlayerPed()->bIsVisible = true;
 	// CWorld::Players[PlayerInFocus].MakePlayerSafe(false)
-	((void (__thiscall *)(void *, bool))FN_CPlayerInfo_MakePlayerSafe)((char *)ADDR_CWorld_Players + 0x170 * *(uint8 *)ADDR_CWorld_PlayerInFocus, false);
+	exe::PlayerInfoMakePlayerSafe((char *)ADDR_CWorld_Players + 0x170 * *(uint8 *)ADDR_CWorld_PlayerInFocus, false);
 }
 
 // The exe has no CPlayerPed::MakeChangesForNewWeapon(int32 slot): its row (0x534450) is the eWeaponType one, which the slot one calls
 void
 CPlayerPed::MakeChangesForNewWeapon(int32 slot)
 {
-	if(slot != -1) ((void (__thiscall *)(CPlayerPed *, int))FN_CPlayerPed_MakeChangesForNewWeapon)(this, m_weapons[slot].m_eWeaponType);
+	if(slot != -1) exe::PlayerPedMakeChangesForNewWeapon(this, m_weapons[slot].m_eWeaponType);
 }
 
 // CShadows::StoreShadowToBeRendered by shadow texture: the exe has only the one taking the texture (0x56E6C0) calls it.
@@ -460,31 +460,29 @@ CShadows::StoreShadowToBeRendered(uint8 tex, CVector *pos, float fx, float fy, f
 		g = 150;
 		b = 0;
 	}
-	// unnamed function, called by CIniFile::LoadIniFile and CHeli::PreRenderAlways
-	((void (__cdecl *)(uint8, void *, CVector *, float, float, float, float, int16, uint8, uint8, uint8, float, bool, float, void *,
-		bool))FN_unnamed_56E6C0)(t[tex].type,
+	exe::StoreShadowOfTexture(t[tex].type,
 		*(void **)t[tex].at, pos, fx, fy, sx, sy, intensity, r, g, b, 15.0f, false, 1.0f, nil, false);
 }
 
 // CWanted's law checks (exe functions the shared files do not name, so the generator made no thunk)
-bool CWanted::AreSwatRequired(void) { return ((bool (__thiscall *)(CWanted *))FN_CWanted_AreSwatRequired)(this); }
+bool CWanted::AreSwatRequired(void) { return exe::WantedAreSwatRequired(this); }
 // CWanted::AreFbiRequired
 bool
 CWanted::AreFbiRequired(void)
 {
-	return ((bool (__thiscall *)(CWanted *))FN_CWanted_AreFbiRequired)(this);
+	return exe::WantedAreFbiRequired(this);
 }
 // CWanted::AreArmyRequired
 bool
 CWanted::AreArmyRequired(void)
 {
-	return ((bool (__thiscall *)(CWanted *))FN_CWanted_AreArmyRequired)(this);
+	return exe::WantedAreArmyRequired(this);
 }
 // CWanted::AreMiamiViceRequired
 bool
 CWanted::AreMiamiViceRequired(void)
 {
-	return ((bool (__thiscall *)(CWanted *))FN_CWanted_AreMiamiViceRequired)(this);
+	return exe::WantedAreMiamiViceRequired(this);
 }
 
 // --- the radio: the guest tunes to its car's station and keeps the host's place in it (co-op bodies).
@@ -497,13 +495,13 @@ static void *const sampleMgr = (void *)ADDR_SampleManager;
 static bool
 StreamPlaying(void)
 {
-	return ((bool (__thiscall *)(void *, uint8))FN_cSampleManager_IsStreamPlaying)(sampleMgr, 0);
+	return exe::SampleManagerIsStreamPlaying(sampleMgr, 0);
 }
 // GetStreamedFilePosition
 static int32
 StreamPos(void)
 {
-	return ((int32 (__thiscall *)(void *, uint8))FN_cSampleManager_GetStreamedFilePosition)(sampleMgr, 0);
+	return exe::SampleManagerGetStreamedFilePosition(sampleMgr, 0);
 }
 static uint32 PauseNow(void) { return *(uint32 *)ADDR_CTimer_m_snTimeInMillisecondsPauseMode; }	// CTimer::m_snTimeInMillisecondsPauseMode
 void cMusicManager::RetuneToCar(void)
@@ -553,9 +551,9 @@ void cMusicManager::SyncRadioPosition(uint8 station, uint32 pos)
 	if(offCount[station] < 2 || (lastSeek[station] && now - lastSeek[station] <= 15000)) return;
 	lastSeek[station] = now;
 	offCount[station] = 0;
-	((void (__thiscall *)(void *, uint8))FN_cSampleManager_StopStreamedFile)(sampleMgr, 0);	// StopStreamedFile
-	((bool (__thiscall *)(void *, uint32, uint32, uint8))FN_cSampleManager_StartStreamedFile)(sampleMgr, station, pos, 0);	// StartStreamedFile
-	((void (__thiscall *)(void *, uint8, uint8, bool, uint8))FN_cSampleManager_SetStreamedVolumeAndPan)(sampleMgr, 100, 63, false, 0);
+	exe::SampleManagerStopStreamedFile(sampleMgr, 0);
+	exe::SampleManagerStartStreamedFile(sampleMgr, station, pos, 0);
+	exe::SampleManagerSetStreamedVolumeAndPan(sampleMgr, 100, 63, false, 0);
 	printf("[COOP] radio %d re-seeked by %d ms to the host's position (stream said %d, host %u)\n", station, off, here, pos);
 }
 
@@ -606,7 +604,7 @@ void CRemote::PutPlayerInRemoteCar(CAutomobile *car)
 	CPlayerInfo &pl = CWorld::Players[CWorld::PlayerInFocus];
 	pl.m_pRemoteVehicle = car;
 	car->RegisterReference((CEntity **)&pl.m_pRemoteVehicle);
-	int app = (car->*AsiFn<int (CVehicle::*)(void)>(FN_CVehicle_GetVehicleAppearance))();	// CVehicle::GetVehicleAppearance: 3 heli, 5 plane
+	int app = exe::VehicleGetVehicleAppearanceHooked(car);	// 3 heli, 5 plane
 	if(app == 3 || app == 5){
 		TheCamera.TakeControl(car, CCam::MODE_CAM_ON_A_STRING, 1, CAMCONTROL_SCRIPT);	// INTERPOLATION
 		TheCamera.SetZoomValueCamStringScript(0);

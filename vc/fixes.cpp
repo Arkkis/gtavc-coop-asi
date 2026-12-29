@@ -137,15 +137,15 @@ void CCutsceneMgr::CoopEnsureAnim(const char *name)
 	for(int i = 0; i < n && i < g[2]; i++){
 		uintptr_t h = animLo + (first + i)*sizeof(CAnimBlendHierarchy);
 		if(h < animLo || h >= animHi || _stricmp((const char *)h, name)) continue;
-		CBaseModelInfo *mi = ((CBaseModelInfo *(__cdecl *)(const char *))FN_unnamed_4014D0)(name);
+		CBaseModelInfo *mi = exe::ClumpModelOfName(name);
 		if(!mi || !mi->GetRwObject()) return;
 		RpClump *clump = ((RpClump *(__thiscall *)(CBaseModelInfo *))mi->vtbl[3])(mi);	// CreateInstance
 		if(!clump) return;
 		uint8 *a = (uint8 *)g[1] + i*0x3C;
-		((void (__cdecl *)(RpClump *))FN_RpAnimBlendClumpInit)(clump);
-		((void (__thiscall *)(void *, RpClump *, uintptr_t))FN_CAnimBlendAssociation_Init)(a, clump, h);
+		exe::RpAnimBlendClumpInit(clump);
+		exe::AnimBlendAssociationInit(a, clump, h);
 		if(IsClumpSkinned(clump)) RpClumpForAllAtomics(clump, (RpAtomic *(*)(RpAtomic *, void *))FN_AtomicRemoveAnimFromSkinCB, nil);
-		((int (__cdecl *)(RpClump *))FN_RpClumpDestroy)(clump);
+		exe::RpClumpDestroy(clump);
 		*(int16 *)(a + 0x2C) = (int16)(i + *(int16 *)&g[3]);
 		*(int16 *)(a + 0xE) = *(int16 *)&g[4];
 		printf("[COOP] cutscene anim %s: its model came after the scene, its slot filled now\n", name);
@@ -343,11 +343,11 @@ OrderSafeModes(int refused)
 static int __cdecl
 VideoModeSafeHook(void)
 {
-	videoModesListed = ((int (__cdecl*)(void))FN_unnamed_642B40)();
+	videoModesListed = exe::NumVideoModes();
 	numSafeModes = 0;
 	for(int i = 0; i < videoModesListed && numSafeModes < VIDEOMODES_MAX; i++){
 		int mode[4];	// width, height, depth, flags
-		if(!((int *(__cdecl*)(int *, int))FN_unnamed_642B70)(mode, i)) continue;
+		if(!exe::VideoModeInfo(mode, i)) continue;
 		if(mode[3] & VIDEOMODE_EXCLUSIVE) safeModes[numSafeModes++] = { i, mode[0], mode[1], mode[2] };
 	}
 	return getAdapter();
@@ -370,7 +370,7 @@ VideoModeStartHook(int event, void *window)
 		// a start that failed early leaves the engine initialised, and the next start would refuse that
 		int state = RwEngineStatus();
 		if(state == ENGINE_INITIALISED){
-			((int (__cdecl*)(void))FN_unnamed_642F00)();
+			exe::EngineTerm();
 			state = RwEngineStatus();
 		}
 		// one that came up and failed later cannot be started over
@@ -569,7 +569,7 @@ StepOutHook(CAnimBlendAssociation *a, void *arg)
 	if(CCoop::IsLinked() && ped && ped->m_nPedState == PED_EXIT_CAR && ped->bInVehicle
 		&& (!ped->m_pVehicleAnim || ped->m_pVehicleAnim == a)){
 		printf("[COOP] ped %d stepped out of its car with no door anim (it flees): set out of the car\n", CPools::GetPedRef(ped));
-		((AnimCbFn)FN_CPed_PedSetOutCarCB)(nil, ped);
+		exe::PedPedSetOutCarCB(nil, ped);
 	}
 }
 
@@ -589,7 +589,7 @@ AlignHook(CAnimBlendAssociation *a, void *arg)
 			printf("[COOP] ped %d (model %d, state %d) aligned to a car door with enter type %d: quits entering\n",
 				CPools::GetPedRef(ped), ped->GetModelIndex(), state, door);
 		if(a) a->blendDelta = -1000.0f;
-		((void (__thiscall *)(void *))FN_CPed_QuitEnteringCar)(ped);
+		exe::PedQuitEnteringCar(ped);
 		return;
 	}
 	alignCB(a, arg);
