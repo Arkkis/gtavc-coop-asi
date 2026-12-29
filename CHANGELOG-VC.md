@@ -11,6 +11,7 @@ Changes not yet in a release wait under Unreleased.
 - A downed player who does not want to wait can hold the enter-car key for a second and a half to give up
 - With more than two players: any player still standing can revive any downed one, and a downed player dies at once only when nobody is left standing
 - Both players should update for these: with an older version on either side, reviving still works, but in a game for more than two only between the host and a guest
+- The chat key is now F5 instead of T: T got in the way of typing cheats. A key you set yourself stays, and CO-OP > KEYS changes it
 
 ## 0.24.0
 
