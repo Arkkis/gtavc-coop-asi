@@ -3,15 +3,19 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
-## Unreleased
+## 0.25.0
 
+- Links with 0.20.0 to 0.24.0, but both players should update
 - REVIVE now also works outside missions: a player killed on foot goes down instead of dying, and the other player can get them up
 - REVIVE is on by default (CO-OP > GAME > REVIVE, the host's choice). If you ever switched it yourself, your choice stays
 - A downed player's health now drains while they bleed out, over 30 seconds, with the seconds left on the screen
 - A downed player who does not want to wait can hold the enter-car key for a second and a half to give up
 - With more than two players: any player still standing can revive any downed one, and a downed player dies at once only when nobody is left standing
 - Both players should update for these: with an older version on either side, reviving still works, but in a game for more than two only between the host and a guest
+- A vehicle a mod makes in the guest's game (a trainer such as ZMenu) now appears in the host's game too, with the guest in its seat. Both players need this version
+- Objects and people a mod spawns in the guest's game (a trainer such as ZMenu) now appear in the host's game too: objects follow when they are moved and go when they are removed, people keep their weapon and what they were told to do. Both players need this version
 - The chat key is now F5 instead of T: T got in the way of typing cheats. A key you set yourself stays, and CO-OP > KEYS changes it
+- Spawning an object that has no collision shape (ZMenu's `wheel_rim`) with a mod such as ZMenu no longer crashes the game: it appears, and nothing collides with it
 
 ## 0.24.0
 
