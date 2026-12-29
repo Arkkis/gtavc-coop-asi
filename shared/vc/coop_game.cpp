@@ -2411,6 +2411,15 @@ GameBoatBurnFrom(CVehicle *boat)
 	g = WireVec(remote.cam);
 	const CVector &p = boat->GetPosition();
 	float dc = Max(Abs(c->x - p.x), Abs(c->y - p.y)), dg = Max(Abs(g.x - p.x), Abs(g.y - p.y));
+	for(int i = 0; i < CoopMultiCount(); i++){
+		CoopPlace o;
+		if(i == CoopMultiCur() || !CoopMultiPlace(i, o) || !o.hasCam) continue;
+		CVector at = o.cam.GetPosition();
+		float d = Max(Abs(at.x - p.x), Abs(at.y - p.y));
+		if(d >= dg) continue;
+		dg = d;
+		g = at;
+	}
 	if(dg >= dc) return c;
 	if(dc >= 200.0f && dg < 200.0f && CoopEvery(said, 2000))
 		printf("[COOP] boat %d (health %.0f) burns by the guest's camera, %.0f m off (mine %.0f m)\n", CPools::GetVehicleRef(boat),
@@ -2430,6 +2439,17 @@ GameBoatParkFrom(CVehicle *boat, const CVector *mine)
 	g = rc && rc->GetStatus() != STATUS_WRECKED ? rc->GetPosition() : GameGuestCoors();
 	const CVector &p = boat->GetPosition();
 	float dm = (*mine - p).Magnitude(), dg = (g - p).Magnitude();
+	for(int i = 0; i < CoopMultiCount(); i++){
+		CoopPlace o;
+		if(i == CoopMultiCur() || !CoopMultiPlace(i, o)) continue;
+		CVehicle *orc = CoopRcOf(i);
+		CVector at = orc && orc->GetStatus() != STATUS_WRECKED ? orc->GetPosition() : o.at;
+		float d = (at - p).Magnitude();
+		if(d >= dg) continue;
+		dg = d;
+		g = at;
+		rc = orc;
+	}
 	if(dg >= dm) return mine;
 	if(dm > 150.0f && dg <= 150.0f && CoopEvery(said, 2000))
 		printf("[COOP] abandoned boat %d (health %.0f) kept going by the guest's %s, %.0f m off (mine %.0f m)\n", CPools::GetVehicleRef(boat),

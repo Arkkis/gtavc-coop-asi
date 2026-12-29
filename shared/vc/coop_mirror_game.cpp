@@ -1,5 +1,6 @@
 // Vice City's part of coop_mirror.cpp: the functions of the game contract (core/shared/coop_contract.h) for it, compiled on its own
 #include "coop_internal.h"
+#include "coop_multi.h"
 
 // ---------------------------------------------------------------- RC cars (Demolition Man, Bombs Away, the RC races)
 // The host's script gives the host's player an RC car (GIVE_REMOTE_CONTROLLED_MODEL_TO_PLAYER). The guest runs no script, so the host makes a second
@@ -12,6 +13,30 @@ CCoop::IsGuestRc(CVehicle *v)
 	return isHost && host.game.rcRef && v && CPools::GetVehicleRef(v) == host.game.rcRef;
 }
 
+// every guest has an RC car of its own: each one's rcRef and bombCarry, for what looks at them all
+static int32 rcOf[MULTI_MAX];
+static int bombOf[MULTI_MAX];
+static bool bombTimerHalf;	// Demolition Man: the 7-minute timer ($3402) was halved for co-op this run ($3403 0 clears it)
+
+static void
+RcNote(void)
+{
+	rcOf[CoopMultiCur()] = host.game.rcRef;
+	bombOf[CoopMultiCur()] = host.game.bombCarry;
+}
+
+CVehicle*
+CoopRcOf(int c)
+{
+	return isHost && c >= 0 && c < MULTI_MAX && rcOf[c] ? CPools::GetVehicle(rcOf[c]) : nil;
+}
+
+int
+CoopRcOwner(CVehicle *v)
+{
+	for(int i = 0; v && i < MULTI_MAX; i++) if(CoopRcOf(i) == v) return i;
+	return -1;
+}
 
 // Demolition Man (SERG3) keeps the radar for one carrier: its pick-up (GOSUB 21067) shows coord blips for the targets not yet bombed ($3396..$3399
 // != 1, at $3367..$3378; handles $3379..$3382) and hides the bombs' ($3339..$3342), a landing (21232) the reverse. With two carriers (the guest's
@@ -58,6 +83,7 @@ RcBombLandBlips(void)
 {
 	int32 *sg = (int32*)&CTheScripts::ScriptSpace[0];
 	for(int k = 0; k < 4; k++) if(sg[3392+k] == 1) return;
+	for(int i = 0; i < MULTI_MAX; i++) if(i != CoopMultiCur() && bombOf[i]) return;
 	for(int k = 0; k < 4; k++){
 		if(BlipLive(sg[3379+k])) CRadar::ClearBlip(sg[3379+k]);
 		if(BlipLive(sg[3339+k])) CRadar::ClearBlip(sg[3339+k]);
@@ -82,9 +108,13 @@ CoopObjCarried(CObject *o)
 bool
 CCoop::GuestRcDead(CVehicle *v)
 {
-	if(!IsHostLinked() || !host.game.rcRef || !v || v != CWorld::Players[0].m_pRemoteVehicle) return false;
-	CVehicle *g = CPools::GetVehicle(host.game.rcRef);
-	bool dead = !g || g->GetStatus() == STATUS_WRECKED || g->bIsDrowning;
+	if(!IsHostLinked() || !v || v != CWorld::Players[0].m_pRemoteVehicle) return false;
+	bool dead = false;
+	for(int i = 0; i < MULTI_MAX; i++){
+		if(!rcOf[i]) continue;
+		CVehicle *g = CPools::GetVehicle(rcOf[i]);
+		if(!g || g->GetStatus() == STATUS_WRECKED || g->bIsDrowning) dead = true;
+	}
 	static uint32 said;
 	uint32 now = NowMs();
 	// always on (a log throttle, not link state)
@@ -142,30 +172,56 @@ RcDropHost(void)
 	printf("[COOP] RC car %d made for the guest: removed\n", host.game.rcRef);	// always on
 	host.game.rcRef = 0;
 	host.game.rcDropAt = 0;
+	RcNote();
+}
+
+struct RcGiving { CAutomobile *rc; int first; mutable int next; };
+
+static void
+RcGiveOne(const void *arg)
+{
+	static const float side[] = { -4.0f, 8.0f, -8.0f, 12.0f, -12.0f };	// metres to the right of the host's
+	const RcGiving &r = *(const RcGiving*)arg;
+	CAutomobile *rc = r.rc;
+	if(!CCoop::IsHostLinked()) return;
+	RcDropHost();
+	CVector p = rc->GetPosition() + rc->GetRight()*4.0f;
+	if(CoopMultiCur() != r.first){
+		// the next side with nothing in the way; the last two are taken as they are
+		do p = rc->GetPosition() + rc->GetRight()*side[r.next];
+		while(r.next++ < 3 && !CWorld::GetIsLineOfSightClear(rc->GetPosition(), p, true, false, false, true, false, false, false));
+	}
+	CAutomobile *car = CRemote::MakeRemoteCar(p.x, p.y, p.z, rc->GetForward().Heading(), rc->GetModelIndex());
+	car->SetStatus(STATUS_ABANDONED);
+	host.game.rcRef = CPools::GetVehicleRef(car);
+	host.game.rcMadeAt = NowMs();
+	RcNote();
+	cutOnlyFor = CoopMultiCur() + 1;
+	CCoop::CutEvent(CUT_RC_GIVEN, rc->GetModelIndex(), host.game.rcRef);
+	cutOnlyFor = 0;
+	printf("[COOP] RC car %d (model %d) made for the guest beside the host's\n", host.game.rcRef, rc->GetModelIndex());	// always on
 }
 
 void
 CCoop::RcGive(CAutomobile *rc)
 {
-	if(!IsHostLinked()) return;
-	RcDropHost();
-	CVector p = rc->GetPosition() + rc->GetRight()*4.0f;
-	CAutomobile *car = CRemote::MakeRemoteCar(p.x, p.y, p.z, rc->GetForward().Heading(), rc->GetModelIndex());
-	car->SetStatus(STATUS_ABANDONED);
-	host.game.rcRef = CPools::GetVehicleRef(car);
-	host.game.rcMadeAt = NowMs();
-	CCoop::CutEvent(CUT_RC_GIVEN, rc->GetModelIndex(), host.game.rcRef);
-	printf("[COOP] RC car %d (model %d) made for the guest beside the host's\n", host.game.rcRef, rc->GetModelIndex());	// always on
+	RcGiving r = { rc, CoopMultiCur(), 0 };
+	CoopMultiEach(RcGiveOne, &r);
 }
 
-void
-CCoop::RcTake(bool blowUp)
+static void
+RcTakeOne(const void *arg)
 {
+	bool blowUp = *(const bool*)arg;
 	if(!isHost || !host.game.rcRef) return;
+	cutOnlyFor = CoopMultiCur() + 1;
 	CCoop::CutEvent(CUT_RC_ENDED, blowUp ? 1 : 0);
+	cutOnlyFor = 0;
 	host.game.rcDropAt = NowMs() + 3000;
 	printf("[COOP] the host's RC car taken (blow up %d): the guest's goes too\n", (int)blowUp);	// always on
 }
+
+void CCoop::RcTake(bool blowUp) { CoopMultiEach(RcTakeOne, &blowUp); }
 
 bool
 CCoop::GuestRcCamera(CVehicle *target, int16 mode, int16 sw)
@@ -182,8 +238,11 @@ void
 CCoop::GuestRcHit(CVehicle *v, CEntity *by, float damage)
 {
 	// (the guest's own blast hurt it there already)
-	if(!isHost || !IsGuestRc(v) || !by || by == v || host.guestBlast || damage <= 0.0f) return;
-	CutEvent(CUT_RC_HIT, (int)Min(damage*10.0f + 0.5f, 32000.0f), host.game.rcRef);	// (tenths in the event's int16)
+	int c = CoopRcOwner(v);
+	if(c < 0 || !by || by == v || (host.guestBlast && c == CoopMultiCur()) || damage <= 0.0f) return;
+	cutOnlyFor = c + 1;
+	CutEvent(CUT_RC_HIT, (int)Min(damage*10.0f + 0.5f, 32000.0f), rcOf[c]);	// (tenths in the event's int16)
+	cutOnlyFor = 0;
 	printf("[COOP] the guest's RC car hit here for %.1f: sent\n", damage);	// always on
 }
 
@@ -291,6 +350,11 @@ RcWorkers(CVehicle *g)
 		if(!p || p->DyingOrDead() || (p->m_objective == OBJECTIVE_DESTROY_CAR && p->m_carInObjective == g)) continue;
 		CVector d = g->GetPosition() - p->GetPosition();
 		if(Abs(d.x) > w[i].x || Abs(d.y) > w[i].x || Abs(d.z) > w[i].z) continue;
+		// after another guest's RC: only for one clearly nearer
+		if(p->m_objective == OBJECTIVE_DESTROY_CAR && CoopRcOwner(p->m_carInObjective) >= 0
+			&& p->m_carInObjective->GetStatus() != STATUS_WRECKED
+			&& d.Magnitude() > (p->m_carInObjective->GetPosition() - p->GetPosition()).Magnitude() - 3.0f)
+			continue;
 		if(w[i].wake){
 			int32 t = 300;
 			p->SetWaitState(WAITSTATE_FALSE, &t);
@@ -320,9 +384,9 @@ RcBombs(CVehicle *g)
 		return;
 	}
 	int32 *sg = (int32*)&CTheScripts::ScriptSpace[0];
-	if(sg[3403] == 0) host.game.bombTimerHalf = false;
-	else if(!host.game.bombTimerHalf){	// two carriers: half the time (the first pick-up, the script's or the guest's, set 420000)
-		host.game.bombTimerHalf = true;
+	if(sg[3403] == 0) bombTimerHalf = false;
+	else if(!bombTimerHalf){	// two carriers: half the time (the first pick-up, the script's or the guest's, set 420000)
+		bombTimerHalf = true;
 		sg[3402] /= 2;
 		printf("[COOP] RC bomb timer halved for co-op: %d ms\n", sg[3402]);
 	}
@@ -451,6 +515,7 @@ CCoop::RcFrame(void)
 		if(guest.guestActive) RcGuestFrame();
 		return;
 	}
+	RcNote();
 	if(!host.game.rcRef) return;
 	uint32 now = NowMs();
 	CVehicle *v = CPools::GetVehicle(host.game.rcRef);

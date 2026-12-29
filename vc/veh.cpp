@@ -81,17 +81,26 @@ static void __fastcall GarageUpd(CGarage *g, void *)
 		CCoop::GarageEnd();
 	}
 }
+extern int cutOnlyFor;	// coop_script.cpp
+static void
+GuestCarFixed(CVehicle *v)
+{
+	if(!CCoop::IsGuestCar(v)) return;
+	cutOnlyFor = CoopMultiCur() + 1;
+	CCoop::CutEvent(CUT_CAR_FIXED);
+	cutOnlyFor = 0;
+}
 static void __fastcall
 GarageFixCar(CVehicle *v, void *)
 {
 	fixCar(v);
-	if(CCoop::IsGuestCar(v)) CCoop::CutEvent(CUT_CAR_FIXED);
+	GuestCarFixed(v);
 }
 static void __fastcall
 GarageFixBike(CVehicle *v, void *)
 {
 	fixBike(v);
-	if(CCoop::IsGuestCar(v)) CCoop::CutEvent(CUT_CAR_FIXED);
+	GuestCarFixed(v);
 }
 typedef void (__cdecl *GarMsgFn)(const char *, int16, uint16, int16);
 static GarMsgFn garMsg;

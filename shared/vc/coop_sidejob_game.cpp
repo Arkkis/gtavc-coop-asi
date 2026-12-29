@@ -1,5 +1,6 @@
 // Vice City's part of coop_sidejob.cpp: the functions of the game contract (core/shared/coop_contract.h) for it, compiled on its own
 #include "coop_internal.h"
+#include "coop_multi.h"
 
 // a shared job (taxi, paramedic) the partner could take now: it drives a taxi (the owner's ambulance model) and nobody rides in or
 // walks to the owner's car. The partner's car, or nil
@@ -265,14 +266,26 @@ OddJobCarCheck(CRunningScript *s, const CommandStart &at)
 	int32 *var = type == ARGUMENT_GLOBALVAR ? (int32*)&CTheScripts::ScriptSpace[off] : &s->m_anLocalVariables[off];
 	CVehicle *v = CPools::GetVehiclePool()->GetAt(*var), *other = nil;
 	if(!v) return r;
-	if(v == CWorld::Players[0].m_pRemoteVehicle) other = host.game.rcRef ? CPools::GetVehicle(host.game.rcRef) : nil;
-	else if(v == HostDrives()) other = GuestDrives();
-	else if(v == GuestDrives()) other = HostDrives();
-	if(!other || other->GetStatus() == STATUS_WRECKED) return r;
+	CVehicle *cars[MULTI_MAX];
+	int n = 0;
+	if(v == CWorld::Players[0].m_pRemoteVehicle){
+		for(int i = 0; i < MULTI_MAX; i++) if(CoopRcOf(i)) cars[n++] = CoopRcOf(i);
+	}else if(v == HostDrives()){
+		if(GuestDrives()) cars[n++] = GuestDrives();
+	}else if(v == GuestDrives()){
+		if(HostDrives()) cars[n++] = HostDrives();
+	}
 	int32 was = *var;
-	*var = CPools::GetVehiclePool()->GetIndex(other);
-	r = RetryCommand(s, at);
-	*var = was;
+	bool tried = false;
+	for(int i = 0; i < n && !(tried && CCoop::GuestCheckPassed()); i++){
+		if(cars[i]->GetStatus() == STATUS_WRECKED) continue;
+		other = cars[i];
+		*var = CPools::GetVehiclePool()->GetIndex(other);
+		r = RetryCommand(s, at);
+		*var = was;
+		tried = true;
+	}
+	if(!tried) return r;
 	if(CCoop::GuestCheckPassed() && coopAudit)
 		printf("[COOP] odd job %s: the car check at %d passed for the %s\n",
 			s->m_abScriptName, (int)(at.ip - SIZE_MAIN_SCRIPT), other == HostDrives() ? "host" : "guest");

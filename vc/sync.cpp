@@ -1945,7 +1945,7 @@ GameSyncFrame(void)
 		if(v->GetModelIndex() != 195 && v->GetModelIndex() != 231) continue;	// MI_RCRAIDER, MI_RCGOBLIN
 		if(rotor < 0.22f) rotor = 0.22f;
 		RwFrame *bonnet = *(RwFrame **)((char *)v + 0x394 + 17*4);
-		if(!CCoop::IsHostLinked() || !CCoop::IsGuestRc(v) || !bonnet) continue;
+		if(!CCoop::IsHostLinked() || CoopRcOwner(v) < 0 || !bonnet) continue;
 		CVector at = *(CVector *)((char *)bonnet + 0x40);	// its modelling matrix's position
 		// ROTOR_TOP
 		((bool (__thiscall *)(CVehicle *, CVector, CMatrix &, int16, float, float))FN_CVehicle_DoBladeCollision)(v, at, v->GetMatrix(), 3, 0.72f, 0.9f);

@@ -51,7 +51,6 @@ struct CoopHostGame {
 	// needed
 	// HalfTimers: each mission's timer as last seen (0 when that mission does not run)
 	int32 spareRef;
-	bool bombTimerHalf;	// Demolition Man: the 7-minute timer ($3402) was halved for co-op this run ($3403 0 clears it)
 	uint32 planeBombDropAt;	// when the guest's plane bomb left it (ms): its collision records are cleared 600 ms (the plane is no hit)
 	int32 planeBombRef;	// HAT_2: the carried bomb object made for the guest's plane (pool handle), 0 none
 	uint8 cellBy, cellTalk;	// the cellphone: who pressed answer (1 host, 2 guest, 0 nobody), who is on the call (SET_CHAR_ANSWERING_MOBILE)
@@ -623,6 +622,9 @@ int GameSeatSide(void);	// VC: that seat: 0 a bike's pillion, 1 a car's left win
 void GameSeatAim(class CPed *p, float &yaw, float &pitch);
 // VC: after the aim IK, the pillion's arm turned at the shoulder until the barrel points along the aim
 void GameSeatAimArm(class CPed *p);
+// host: guest c's RC car (nil: none), and whose RC car this is (-1: no guest's)
+class CVehicle *CoopRcOf(int c);
+int CoopRcOwner(class CVehicle *v);
 // the engine's two unnamed player-control locks: SAFE is the one MakePlayerSafe and a script's hold put on (the other player's ctrlLock), SCRIPT
 // the one SET_PLAYER_CONTROL puts on
 #define COOP_PLAYERCONTROL_SAFE PLAYERCONTROL_UNK8
