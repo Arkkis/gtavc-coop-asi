@@ -1302,7 +1302,7 @@ scn_upright_ground_kerb(){	# the guest stands on the road at Fort Baxter exactly
 }
 scn_local_bike_driven(){	# local_car_driven with a pcj600: a bike a trainer made in the guest's game is a bike in the host's too, with the guest on it
 	RUN -t 50 -d "guest:local car shared" -g "COOP_LOCALCAR=+1000 COOP_LOCALCAR_SIT=1 COOP_LOCALCAR_MODEL=191"
-	EXPECT guest "test: local car shared 1 driven 1 ped kept 1"
+	EXPECT guest "test: local car shared 1 driven 1 ped shared 1"
 	EXPECT host "guest car: vehicle [0-9]+ .model 191. made"
 	EXPECT host "guest took seat 0 of vehicle"
 }
