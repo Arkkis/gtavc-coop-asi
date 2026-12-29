@@ -6,11 +6,12 @@ namespace CoopTest {
 StepFnType Step_perk, Step_cambehind, Step_area, Step_jump, Step_bursttyre, Step_drunk, Step_asset, Step_forsale, Step_listpicks, Step_takeasset,
 	Step_counters, Step_listcounters, Step_proj, Step_throw, Step_listproj, Step_holdup, Step_cut, Step_gbursttyre, Step_crashheli,
 	Step_notarget, Step_gunship, Step_stunt, Step_storystats, Step_havoc, Step_worldflags, Step_garagewire, Step_vehgun, Step_bigflash,
-	Step_swatrope, Step_pedphone, Step_synced, Step_pilot, Step_stinger, Step_camera, Step_photo, Step_avweapon;
+	Step_swatrope, Step_pedphone, Step_synced, Step_pilot, Step_stinger, Step_camera, Step_photo, Step_avweapon, Step_faceped, Step_fullpool, Step_stepout;
 HookFn Hook_COOP_GUESTSAVE, Hook_COOP_GUESTLOADFLAGS;
 HookFn Hook_COOP_ANSWERCELL, Hook_COOP_RCGIVE, Hook_COOP_RCFLY, Hook_COOP_RCBOMB, Hook_COOP_RCHIT, Hook_COOP_MANYBLIPS,
 	Hook_COOP_CLOTHESSHOPS, Hook_COOP_WORKERANIMS, Hook_COOP_WATERPROBE, Hook_COOP_NODEPROBE, Hook_COOP_BIKELOG, Hook_COOP_BIKEFALL,
-	Hook_COOP_BIKEKNOCK, Hook_COOP_MELEEBLOW, Hook_COOP_VEHAUDIO, Hook_COOP_BADGROUND, Hook_COOP_STANDAT;
+	Hook_COOP_BIKEKNOCK, Hook_COOP_MELEEBLOW, Hook_COOP_VEHAUDIO, Hook_COOP_BADGROUND, Hook_COOP_STANDAT,
+	Hook_COOP_TESTGUESTCRIME, Hook_COOP_TESTADRENALINE;
 }	// namespace CoopTest
 
 #define COOP_DROPMISSION_MOMENT M_FRAME	// before the link, so the guest never joins the player riding in Ken's car
@@ -51,6 +52,13 @@ HookFn Hook_COOP_ANSWERCELL, Hook_COOP_RCGIVE, Hook_COOP_RCFLY, Hook_COOP_RCBOMB
 	{ "pilot", Step_pilot, "pilot (host)" }, \
 	{ "stinger", Step_stinger, "stinger:x,y,heading (host)" }, \
 	{ "camera", Step_camera, "camera (either side)" }, \
+	{ "faceped", Step_faceped, "faceped (host)" }, \
+	{ "lookped", Step_faceped, "lookped (host)" }, \
+	{ "stoplook", Step_faceped, "stoplook (host)" }, \
+	{ "removesound", Step_faceped, "removesound (host)" }, \
+	{ "fullpool", Step_fullpool, "fullpool (either side)" }, \
+	{ "stepout", Step_stepout, "stepout (host)" }, \
+	{ "aligndoor", Step_stepout, "aligndoor (host)" }, \
 	{ "photo", Step_photo, "photo[:m=model] (either side)" },
 #define COOP_GAME_FRAME_HOOKS \
 	{ "COOP_GUESTSAVE", M_FRAME, Hook_COOP_GUESTSAVE }, \
@@ -61,8 +69,10 @@ HookFn Hook_COOP_ANSWERCELL, Hook_COOP_RCGIVE, Hook_COOP_RCFLY, Hook_COOP_RCBOMB
 	{ "COOP_RCBOMB", M_FRAME, Hook_COOP_RCBOMB }, \
 	{ "COOP_RCHIT", M_FRAME, Hook_COOP_RCHIT }, \
 	{ "COOP_BADGROUND", M_FRAME, Hook_COOP_BADGROUND }, \
-	{ "COOP_STANDAT", M_FRAME, Hook_COOP_STANDAT },
+	{ "COOP_STANDAT", M_FRAME, Hook_COOP_STANDAT }, \
+	{ "COOP_TESTADRENALINE", M_FRAME, Hook_COOP_TESTADRENALINE },
 #define COOP_GAME_HOSTLINKED_HOOKS \
+	{ "COOP_TESTGUESTCRIME", M_HOSTLINKED, Hook_COOP_TESTGUESTCRIME }, \
 	{ "COOP_MANYBLIPS", M_HOSTLINKED, Hook_COOP_MANYBLIPS }, \
 	{ "COOP_CLOTHESSHOPS", M_HOSTLINKED, Hook_COOP_CLOTHESSHOPS },
 #define COOP_GAME_FRAMEEND_HOOKS \

@@ -145,3 +145,6 @@ data	SampleManager	0x983b90				exe: the this of LoadPedComment's callers (0x5D6F
 data	nPedSlotSfx	0x9751d0				exe: int32[7], the line each ped comment slot holds: written by LoadPedComment (0x5D6F00), compared by IsPedCommentLoaded (0x5D6A05), reset to 0x26D6 at 0x5D7893
 data	nPedSlotSfxAddr	0xa0d208				exe: uint32[7], each ped comment slot's sound address: written by LoadPedComment (0x5D6F00)
 data	nCurrentPedSlot	0xa10b52				exe: uint8, the ped comment slot LoadPedComment (0x5D6F00) fills next: incremented and wrapped at 7 there
+fn	cSampleManager::ReleaseDigitalHandle	0x5d8040				exe: thiscall, no arguments: notes the 3D provider, closes it, calls AIL_digital_handle_release
+fn	cSampleManager::ReacquireDigitalHandle	0x5d7ff0				exe: thiscall, no arguments: calls AIL_digital_handle_reacquire, opens the noted 3D provider unless it is -1
+fn	psCameraBeginUpdate	0x602210				exe: cdecl () -> bool: RwCameraBeginUpdate; on failure clears ForegroundApp and sends rsACTIVATE 0

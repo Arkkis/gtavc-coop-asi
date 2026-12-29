@@ -546,7 +546,7 @@ static void __cdecl
 SetHelpHook(wchar *msg, int quick, int forever)
 {
 	// the hundredth fare's reward (the script notes it in $373 after this text): one count and one reward for both, whoever drove it
-	if(msg && CCoop::IsHostLinked() && CVehicle::bAllTaxisHaveNitro && !*CTheScripts::GetPointerToScriptVariable(373*4)
+	if(msg && CCoop::IsHostLinked() && CVehicle::bAllTaxisHaveNitro && GameScriptKnown() && !*CTheScripts::GetPointerToScriptVariable(373*4)
 		&& (CCoop::GuestTaxiCommand() || CCoop::HostAloneCommand()))
 		CCoop::textFor = 0;
 	else if(CCoop::GuestHelp(msg, quick != 0)) return;
@@ -770,7 +770,7 @@ typedef void (__thiscall *CheatFn)(void *, char);
 static CheatFn pcCheat;
 static void __fastcall PcCheatHook(void *pad, void *, char c)
 {
-	if(CCoop::NameTyping()) return;	// a player name with a cheat in it is no cheat
+	if(CCoop::NameTyping() || CCoop::SettingsTyping()) return;	// a player name with a cheat in it is no cheat
 	char *kb = (char *)0xA10942;	// CPad::KeyBoardCheatString
 	static bool chatted;	// style-ok: function-static, a chat line was typed since the last letter here
 	if(CCoop::ChatOpen()){	// a chat line is text (GameLineCheat runs what is not)

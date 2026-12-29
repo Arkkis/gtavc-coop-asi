@@ -269,6 +269,8 @@ class	CKeyboardState	CKeyboardState
 field	CKeyboardState::F	FKeys			
 field	CKeyboardState::VK_KEYS	standardKeys			
 field	CKeyboardState::ESC	esc			
+field	CKeyboardState::LEFT	left			
+field	CKeyboardState::RIGHT	right			
 field	CKeyboardState::ENTER	enter			
 field	CKeyboardState::BACKSP	back			
 field	CKeyboardState::EXTENTER	extenter			
@@ -296,7 +298,10 @@ class	CMessages	CMessages
 class	CMissionCleanup	-	0x194		HAND size
 class	CModelInfo	CModelInfo			
 class	CMouseControllerState	CMouseControllerState			
+field	CMouseControllerState::LMB	lmb	bool		
 field	CMouseControllerState::RMB	rmb	bool		
+field	CMouseControllerState::WHEELUP	wheelUp	bool		
+field	CMouseControllerState::WHEELDN	wheelDown	bool		
 field	CMouseControllerState::x	x			
 class	CObject	CObject			
 field	CObject::m_objectMatrix	m_matDummyInitial			
@@ -1386,6 +1391,7 @@ static	CStats::TotalProgressInGame	sdk		thunk
 static	CStats::WeaponBudget	sdk		thunk	
 method	CStinger::Deploy	sdk:Deploy(CPed*)		thunk	
 method	CStreaming::HasModelLoaded	-	static bool HasModelLoaded(int32)	inline.h	HAND
+method	CStreaming::Info	-	static CStreamingInfo &Info(int32)	inline.h	HAND: the table by the address the exe's own code holds (a limit adjuster moves it)
 method	CStreaming::HasSpecialCharLoaded	sdk:HasSpecialCharLoaded(int)		thunk	
 method	CStreaming::LoadAllRequestedModels	sdk:LoadAllRequestedModels(bool)		thunk	
 method	CStreaming::LoadScene	-	static void LoadScene(const CVector &)	thunk	exe ABI (the call as the shared files make it)
@@ -1402,7 +1408,6 @@ method	CStreaming::RequestSpecialChar	sdk:RequestSpecialChar(int,char*,int)		thu
 method	CStreaming::RequestSpecialModel	-	static void RequestSpecialModel(int32, const char *, int32)	thunk	exe ABI (the call as the shared files make it)
 method	CStreaming::SetMissionDoesntRequireModel	sdk:SetMissionDoesntRequireModel(int)		thunk	
 method	CStreaming::SetMissionDoesntRequireSpecialChar	sdk:SetMissionDoesntRequireSpecialChar(int)		thunk	
-static	CStreaming::ms_aInfoForModel	sdk		thunk	
 static	CStreaming::ms_memoryAvailable	-	size_t &	thunk	HAND
 static	CStreaming::ms_memoryUsed	-	size_t &	thunk	HAND
 static	CStreaming::ms_pExtraObjectsDir	sdk		thunk	

@@ -20,12 +20,16 @@ Questions, bug reports and news: the [Discord server](https://discord.gg/hBREqxz
 1. Download `GTAVC-Coop-<version>.zip` from this repository's Releases page.
 2. Unzip it into the game folder (the one with the game exe and `dinput8.dll`). It adds a `scripts` folder (created if missing) holding
    the plugin `coopvc.asi` and `coopvc.ini.example` beside it; `README.txt`, `LICENSE.txt` and `CHANGELOG.txt` land in the game folder.
-3. Optional: copy `coopvc.ini.example` to `coopvc.ini` (same folder) to change the keys: `host`, `join`,
+3. Optional: change the keys and the other settings in the game, under CO-OP in the main or pause menu (PLAYER, GAME, KEYS, NETWORK AND UPDATES). They are kept in
+   `coopvc.ini` beside the plugin; `coopvc.ini.example` lists its lines. The keys: `host`, `join`,
    `online` (F1-F12, a letter or a digit; defaults F9, F10, F11) and `paste` (a letter or digit used with Ctrl; default V).
-4. Optional: a player skin. Put its `.dff` and `.txd` in `players/<name>/` in the game folder and pick it with
-   PLAYER in the CO-OP menu. Outfits: `<outfit>.dff`/`.txd` beside it (such as `player2`); a voice: `voice.sdt` and `voice.raw`. The other player sees your skin only if they have the same folder; otherwise the game's own model.
+4. Optional: play as someone else. CO-OP > PLAYER > PLAYER in the menu offers the game's own characters (left and right change it at once, a letter jumps to the next name that starts with it); the other player sees your pick.
+   For a skin of your own, put its `.dff` and `.txd` in `players/<name>/` in the game folder and pick it on the same row. Outfits: `<outfit>.dff`/`.txd` beside it (such as `player2`); a voice: `voice.sdt` and `voice.raw`. The other player sees your skin only if they have the same folder; otherwise the game's own model.
 
 Both players need the same plugin version, and the same other mods.
+
+With a mod that brings its own story script (a total conversion), free roam and its missions run linked, but its story is untested in co-op:
+shared side jobs, two-player races, the other player's shop visits and interior doors, and the 100% checklist are off, and the host starts the side jobs.
 
 ## Playing
 

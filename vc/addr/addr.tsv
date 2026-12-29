@@ -1091,6 +1091,9 @@ fn	CPed::MoveHeadToLook	0x50b700
 fn	CPed::Mug	0x4fcd30			
 fn	CPed::OurPedCanSeeThisOne	0x50d360			
 fn	CPed::Pause	0x4fde80			
+fn	CPed::PedAnimAlignCB	0x51b3a0			
+fn	CPed::PedAnimStepOutCarCB	0x5199f0			
+fn	CPed::PedSetOutCarCB	0x500c60			
 fn	CPed::PedShuffle	0x51a2f0			
 fn	CPed::PlacePedOnDryLand	0x5256a0			
 fn	CPed::PlayFootSteps	0x503680			

@@ -315,6 +315,44 @@ CutscenePropEvent(const CutEv &e)
 	}
 }
 
+// TURN_PLAYER_TO_FACE_CHAR, PLAYER_LOOK_AT_CHAR_ALWAYS and STOP_PLAYER_LOOKING for the guest's own player
+void ScriptPlayerLooksAtChar(CPed *, CPed *);	// vc/script.cpp
+void ScriptPlayerStopsLooking(CPed *);
+static void
+PlayerLookEvent(const CutEv &e)
+{
+	CPlayerPed *me = FindPlayerPed();
+	if(!me) return;
+	if(e.type == CUT_STOP_PLAYER_LOOKING){
+		ScriptPlayerStopsLooking(me);
+		printf("[COOP] script: the player stops looking for the guest\n");	// always on
+		return;
+	}
+	if(e.type == CUT_TURN_PLAYER_TO_CHAR){
+		if(me->bInVehicle) return;
+		CVector2D d(me->GetPosition().x - e.x, me->GetPosition().y - e.y);
+		if(!e.a && d.MagnitudeSqr() > SQR(30.0f)){
+			printf("[COOP] script turns the player to %.0f %.0f: mine is %.0f m off, left as it is\n", e.x, e.y, d.Magnitude());
+			return;
+		}
+		float angle = CGeneral::GetATanOfXY(d.x, d.y) + HALFPI;
+		if(angle > TWOPI) angle -= TWOPI;
+		me->m_fRotationCur = me->m_fRotationDest = angle;
+		me->SetHeading(angle);
+		printf("[COOP] script turns the player to face %.0f %.0f for the guest: heading %.0f\n", e.x, e.y, RADTODEG(angle));	// always on
+		return;
+	}
+	CPed *at = e.id == -1 ? (CPed *)proxy : nil;
+	for(int k = 0; !at && k < COOP_MIRROR_PEDS; k++)
+		if(guest.mirrorPeds[k].ped && guest.mirrorPeds[k].id == e.id) at = guest.mirrorPeds[k].ped;
+	if(!at || (at->GetPosition() - me->GetPosition()).MagnitudeSqr() > SQR(50.0f)){
+		printf("[COOP] script: the player looks at char %d: %s\n", e.id, at ? "mine is over 50 m from it" : "no copy of it here");
+		return;
+	}
+	ScriptPlayerLooksAtChar(me, at);
+	printf("[COOP] script: the player looks at char %d for the guest\n", e.id);	// always on
+}
+
 void
 GameRcEvent(const CutEv &e)
 {
@@ -387,6 +425,9 @@ GameRcEvent(const CutEv &e)
 		case CUT_CANCEL_OVERRIDE_RESTART: case CUT_FORCE_RAIN: case CUT_CAMERA_OVERLAY: case CUT_FLASH_HUD: case CUT_SHUT_PLAYER_UP:
 		case CUT_PLAYER_MOOD:
 			PlayerScreenPadEvent(e);
+			break;
+		case CUT_TURN_PLAYER_TO_CHAR: case CUT_PLAYER_LOOK_AT_CHAR: case CUT_STOP_PLAYER_LOOKING:
+			PlayerLookEvent(e);
 			break;
 		// the cutscene prop commands only VC has. Objects are named by the host's handles (cutMap, as SET_CUTSCENE_ANIM's)
 		case CUT_LOAD_UNCOMPRESSED_ANIM: case CUT_CUTSCENE_ANIM_LOOP: case CUT_BIG_GUN_FLASH: case CUT_CUTSCENE_PROP_113:
@@ -558,6 +599,7 @@ OpenMainland(int n)
 bool
 PlaceAtContact(int n)
 {
+	if(!GameScriptKnown()) return false;
 	OpenMainland(n);
 	CVector at(0.0f, 0.0f, 0.0f);
 	for(int i = 0; i < ARRAY_SIZE(missionContacts); i++){
@@ -613,6 +655,7 @@ enum {
 static uint8
 DoorGates(void)
 {
+	if(!GameScriptKnown()) return 0;
 	uint8 g = 0;
 	if(CoopScriptVar(1084) == 1) g |= DOOR_OPEN;
 	bool onMission = CCoop::OnMissionFor(true);	// $313, not for the host's own taxi job
@@ -818,7 +861,7 @@ AuditDoorArrival(CPed *me, uint32 now)
 			if(b && !b->m_rwObject && b->m_area == CGame::currArea && (b->GetPosition() - q).MagnitudeSqr() < 100.0f*100.0f)
 				printf("[COOP] door: area %d building %s %.0f m away not drawn (loaded %d, visible %d)\n",
 					CGame::currArea, CModelInfo::GetModelInfo(b->GetModelIndex())->GetModelName(),
-				       (b->GetPosition() - q).Magnitude(), CStreaming::ms_aInfoForModel[b->GetModelIndex()].m_loadState == STREAMSTATE_LOADED, b->bIsVisible);
+				       (b->GetPosition() - q).Magnitude(), CStreaming::HasModelLoaded(b->GetModelIndex()), b->bIsVisible);
 		}
 		printf("[COOP] door: 2 s later in area %d at %.1f %.1f %.1f, floor %s area %d, %d buildings drawn within 100 m\n",
 			CGame::currArea, q.x, q.y, q.z, hit && ent ? "of" : "none,", hit && ent ? ent->m_area : -1, n);
@@ -847,6 +890,7 @@ GuestDoorFrame(void)
 	uint32 now = NowMs();
 	if(WarpAtDoorFade(me, now)) return;
 	AuditDoorArrival(me, now);
+	if(!GameScriptKnown()) return;	// the doors' spots are the original script's
 	if(me->InVehicle() || me->DyingOrDead() || CCutsceneMgr::IsRunning() || !TheCamera.m_bLookingAtPlayer) return;
 	CVector p = me->GetPosition();
 	uint8 gates = guest.link.game.doorGates;
@@ -1251,6 +1295,7 @@ const char *
 GameChecklistRow(int row, int *done, int *total, const char **where)
 {
 	*where = nil;
+	if(!GameScriptKnown()) return nil;
 	if(row == 0){
 		*total = ARRAY_SIZE(storyFlags);
 		*done = 0;

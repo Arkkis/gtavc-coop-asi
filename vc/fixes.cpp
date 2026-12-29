@@ -1,5 +1,5 @@
-// fixes.cpp -- Vice City 1.0: the fixes of vanilla engine bugs co-op runs into, as patches of the exe. Own code. III's other fixes have no
-// VC counterpart: the anim update already stops at 11 associations (0x40471B), FindKeyFrame already holds the
+// fixes.cpp -- Vice City 1.0: the fixes of vanilla engine bugs co-op runs into, as patches of the exe. Own code. What III has and
+// VC does not need: the anim update already stops at 11 associations (0x40471B), FindKeyFrame already holds the
 // last frame, PositionPedOutOfCollision has no grid search. The 10 free ped slots are AddPopHook's (hooks.cpp).
 #include "engine.h"
 #include "coop.h"
@@ -7,6 +7,7 @@
 #include "../core/src/game.h"	// Log
 #include "../core/src/patch.h"
 #include "../core/src/readwait.h"
+#include "../core/src/soundback.h"
 #include "coop_rules.h"	// CoopHeightOnLine
 #include "coop_transport.h"	// NowMs
 #include <algorithm>
@@ -541,9 +542,92 @@ TextRectHook(void *rect, float x, float y, wchar *text)
 	textRect(rect, x, y, text);
 }
 
+// REMOVE_SOUND (0x454EF7) looks its handle up in the audio script object pool unchecked (GetAt 0x454FC0): a handle that was never made
+// (a global no command had set yet) has its index past the pool and is read through. Outside the pool it is no object: the exe then
+// says so and goes on, as it does for a sound already gone.
+typedef void *(__thiscall *SoundAtFn)(void *, int32);
+static SoundAtFn soundAt;
+static void *__fastcall
+SoundAtHook(void *pool, void *, int32 handle)
+{
+	if(handle < 0 || (handle >> 8) >= AsiAt<int32>(pool, 8)){	// CPool: m_entries, m_flags, m_size
+		printf("[COOP] REMOVE_SOUND of handle %d (0x%X): no such sound object, skipped\n", handle, (unsigned)handle);
+		return nil;
+	}
+	return soundAt(pool, handle);
+}
+
+// CPed::PedAnimStepOutCarCB (0x5199F0, an anim callback: reached by pointer, so hooked at its entry): a ped that flees after getting out
+// starts no door anim (0x519DA0) and never gets PedSetOutCarCB when it has none: it stays in PED_EXIT_CAR in its seat.
+typedef void (__cdecl *AnimCbFn)(CAnimBlendAssociation *, void *);
+static AnimCbFn stepOutCB;
+static void __cdecl
+StepOutHook(CAnimBlendAssociation *a, void *arg)
+{
+	CPed *ped = (CPed *)arg;
+	stepOutCB(a, arg);
+	if(CCoop::IsLinked() && ped && ped->m_nPedState == PED_EXIT_CAR && ped->bInVehicle
+		&& (!ped->m_pVehicleAnim || ped->m_pVehicleAnim == a)){
+		printf("[COOP] ped %d stepped out of its car with no door anim (it flees): set out of the car\n", CPools::GetPedRef(ped));
+		((AnimCbFn)FN_CPed_PedSetOutCarCB)(nil, ped);
+	}
+}
+
+// CPed::PedAnimAlignCB (0x51B3A0): a ped at a car (not a bike) whose m_vehDoor is no door (11, 12, 15, 16; 19 is set too) asks for the
+// door's state with an uninitialised door index: it quits entering instead
+static AnimCbFn alignCB;
+static void __cdecl
+AlignHook(CAnimBlendAssociation *a, void *arg)
+{
+	CPed *ped = (CPed *)arg;
+	void *veh = AsiAt<void *>(ped, 0x3A8);	// m_pMyVehicle
+	int door = ped->m_vehDoor, state = ped->m_nPedState;
+	if(veh && AsiAt<int32>(veh, 0x29C) != 5 && (state == PED_ENTER_CAR || state == PED_CARJACK)
+		&& door != 11 && door != 12 && door != 15 && door != 16 && door != 19){
+		static int said;
+		if(said++ < 10)
+			printf("[COOP] ped %d (model %d, state %d) aligned to a car door with enter type %d: quits entering\n",
+				CPools::GetPedRef(ped), ped->GetModelIndex(), state, door);
+		if(a) a->blendDelta = -1000.0f;
+		((void (__thiscall *)(void *))FN_CPed_QuitEnteringCar)(ped);
+		return;
+	}
+	alignCB(a, arg);
+}
+
+// CPool::New (every pool's copy): `if(++m_allocPtr == m_size)` leaves m_allocPtr at m_size when the pool is full, and the next New counts
+// past the end for good: it hands out slots of the memory behind the pool. The test's `jne` turned `jl` (signed) makes it `>=`.
+static const uintptr_t (&poolNewWrap)[12] = SITES_CPool_New_wrap_tests;
+
+// CCarCtrl::GenerateOneRandomCar's "test for collision" flag ([esp+0x14]) is not set on the path of a player high up (0x427029): the stack's
+// left-over byte decided whether the new street car was tested. Cleared where the function clears the flag beside it ([esp+0x18]).
+static __declspec(naked) void SpawnTestStub(void) { __asm {
+	mov byte ptr [esp+0x1C], 0
+	mov byte ptr [esp+0x18], 0
+	ret } }
+
+// CCarCtrl::PickNextNodeToChaseCar (0x4213A0) searches the route to a target at height 0: on a bridge or a ramp the chaser took the road
+// below. The height is the target car's, or the player's when there is none.
+typedef void (__cdecl *ChaseFn)(CVehicle *, float, float, CVehicle *);
+static ChaseFn chaseOrig;
+static float chaseZ;
+static void __cdecl
+ChaseHook(CVehicle *v, float x, float y, CVehicle *target)
+{
+	chaseZ = target ? target->GetPosition().z : FindPlayerCoors().z;
+	chaseOrig(v, x, y, target);
+}
+static __declspec(naked) void ChaseZStub(void) { __asm {
+	push eax
+	mov eax, chaseZ
+	mov [esp+0x8C+8], eax
+	pop eax
+	ret } }
+
 void
 GameFixHooks(void)
 {
+	SoundBackHooks(FN_cSampleManager_ReleaseDigitalHandle, 11, FN_cSampleManager_ReacquireDigitalHandle, FN_psCameraBeginUpdate);
 	// 0x42760F call to 0x437A40 in CCarCtrl::GenerateOneRandomCar (0x426DB0)+0x85F; 0x437ACA in 0x4377F0+0x2DA (an unnamed function);
 	// 0x687D00 data, used at 0x4377F0; 0x437AE7 in 0x4377F0+0x2F7 (an unnamed function); 0x687D04 data, used at 0x4377F0
 	patch::Begin("fix: street car spawn route test");
@@ -608,5 +692,27 @@ GameFixHooks(void)
 	patch::Begin("fix: text with a word wider than its line");
 	numberLines = (NumberLinesFn)patch::Hook(FN_CFont_GetNumberLines, NumberLinesHook, 5);
 	textRect = (TextRectFn)patch::Hook(FN_CFont_GetTextRect, TextRectHook, 6);
+	patch::End();
+	patch::Begin("fix: full pool overrun");
+	for(uintptr_t at : poolNewWrap) if(*(uint8 *)at == 0x75 && *(uint8 *)(at - 2) == 0x39 && patch::Untouched(at, 1)){
+		static const uint8 jl = 0x7C;
+		patch::Bytes(at, &jl, 1);
+	}
+	patch::End();
+	patch::Begin("fix: REMOVE_SOUND of a handle never made");
+	soundAt = (SoundAtFn)patch::Call(SITE_SoundAtHook_call, SoundAtHook);
+	patch::End();
+	patch::Begin("fix: fleeing ped stuck getting out");
+	stepOutCB = (AnimCbFn)patch::Detour(FN_CPed_PedAnimStepOutCarCB, StepOutHook, 7);
+	patch::End();
+	patch::Begin("fix: car door that is none");
+	alignCB = (AnimCbFn)patch::Detour(FN_CPed_PedAnimAlignCB, AlignHook, 7);
+	patch::End();
+	patch::Begin("fix: street car spawn collision test");
+	patch::CallAt(SITE_SpawnTestStub_call, SpawnTestStub, "\xC6\x44\x24\x18\x00", 5);
+	patch::End();
+	patch::Begin("chase route height");
+	chaseOrig = (ChaseFn)patch::Hook(FN_CCarCtrl_PickNextNodeToChaseCar, ChaseHook, 10);
+	patch::CallAt(SITE_ChaseZStub_call, ChaseZStub, "\xC7\x84\x24\x8C\x00\x00\x00\x00\x00\x00\x00", 11);
 	patch::End();
 }

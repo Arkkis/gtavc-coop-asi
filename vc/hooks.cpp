@@ -919,7 +919,8 @@ RoundVehHit(CVehicle *v, void *, CEntity *by, int w, float d, float x, float y, 
 
 // --- drive-by (CAutomobile/CBike/CBoat::DoDriveByShootings). The exe's drive-by is the driver's alone. The shooter is the local
 // player in any seat (CCoop::DriveByShooter): a passenger takes the driver's place for the call and leans out of its own side only (rear
-// left: left; the others: right); a driver with the other player riding along holds fire. The look flags are CCam's at +8 (left) and +9 (right).
+// left: left; the others: right); a driver with the other player in the front seat (mayFire false) shoots out of the left only.
+// The look flags are CCam's at +8 (left) and +9 (right).
 // --- police helis (CHeli::UpdateHelis, GenerateHeli, ProcessControl): the guest's stars call helis too, a new one goes to the
 // player that needs it, one stays when only the host goes below the sea, and its shot is logged and seen by the guest
 // for CWanted::NumOfHelisRequired (thiscall, the host's wanted)
@@ -1003,7 +1004,7 @@ static void
 ViceStateLog(const char *what)
 {
 	int cop = ViceCycleCop();
-	CStreamingInfo *info = CStreaming::ms_aInfoForModel;
+	CStreamingInfo *info = &CStreaming::Info(0);
 	int kept = 0;	// vice cops of any cycle the streamer may not drop
 	for(int m = VICE_FIRST_COP_MODEL; m < VICE_FIRST_COP_MODEL + 2*VICE_CYCLES; m++)
 		if(info[m].m_flags & STREAMFLAGS_DONT_REMOVE) kept++;
@@ -1065,6 +1066,15 @@ static void __cdecl HeliRound(CVector *a, CVector *b, int dmg)
 
 static VehFn driveBy[3];	// the calls in CAutomobile, CBike and CBoat::ProcessControl
 void GameSeatDriveByPose(CPed *p);	// coop_game.cpp
+// The exe's drive-by starts every shot at the car model's front seat (the bullet, what it hits, the flash and the smoke). A shooter on the
+// back seat (seat 1 up): the model's front seat is the back one for the length of the call.
+static void SwapSeatPos(CVehicle *v)
+{
+	CVector *at = ((CVehicleModelInfo *)CModelInfo::GetModelInfo(v->GetModelIndex()))->m_positions;
+	CVector front = at[CAR_POS_FRONTSEAT];
+	at[CAR_POS_FRONTSEAT] = at[CAR_POS_BACKSEAT];
+	at[CAR_POS_BACKSEAT] = front;
+}
 static void DriveBy(VehFn fn, CVehicle *v)
 {
 	CCoop::UnswapPlayer();
@@ -1078,8 +1088,7 @@ static void DriveBy(VehFn fn, CVehicle *v)
 		CCam *cam = &TheCamera.Cams[TheCamera.ActiveCam];
 		bool &left = AsiAt<bool>(cam, 8), &right = AsiAt<bool>(cam, 9), wasLeft = left, wasRight = right;
 		CPed *driver = v->pDriver, *front = v->pPassengers[0];
-		if(!mayFire) left = right = false;
-		else if(seat == 1) right = false;
+		if(!mayFire || seat == 1) right = false;
 		else if(seat >= 0) left = false;
 		if(seat >= 0){
 			v->pDriver = me;
@@ -1088,7 +1097,9 @@ static void DriveBy(VehFn fn, CVehicle *v)
 		// a car passenger's car is not its to drive, so the car's step blanked pad 0 (AutoControlHook): the call gets the real pad back,
 		// else the fire button never reads down
 		if(seat >= 0) SwapKeptPad();
+		if(seat >= 1) SwapSeatPos(v);
 		fn(v);
+		if(seat >= 1) SwapSeatPos(v);
 		if(seat >= 0) SwapKeptPad();
 		v->pDriver = driver;
 		v->pPassengers[0] = front;
@@ -1167,7 +1178,8 @@ BlowSoundHook(float x, float y, float z, float radius)
 
 // A pickup's collect sound: the exe plays it as cDMAudio::PlayFrontEndSound out of CPickups::GivePlayerGoodiesWithPickUpMI (the
 // hidden package's 0x52 and the rest). Forwarded as EVG_PICKUPSOUND, its copy plays the same frontend sound. The return address
-// tells the caller: the goodies function spans up to CPickups::CreateSomeMoney, and no other PlayFrontEndSound is forwarded (the
+// tells the caller: the goodies function spans up to CPickups::CreateSomeMoney, a weapon's and the money's sounds come out of
+// CPickup::Update (volume: the weapon), and no other PlayFrontEndSound is forwarded (the
 // menus and the big messages keep theirs to themselves).
 typedef void (__thiscall *FrontEndSoundFn)(void *, uint16, uint32);
 static FrontEndSoundFn frontEndSound;
@@ -1176,7 +1188,8 @@ FrontEndSoundHook(void *dma, void *, uint16 sound, uint32 volume)
 {
 	uintptr_t ret = (uintptr_t)_ReturnAddress();
 	frontEndSound(dma, sound, volume);
-	if(ret >= FN_CPickups_GivePlayerGoodiesWithPickUpMI && ret < FN_CPickups_CreateSomeMoney) CCoop::PickupSound(sound);
+	if((ret >= FN_CPickups_GivePlayerGoodiesWithPickUpMI && ret < FN_CPickups_CreateSomeMoney)
+		|| (ret >= FN_CPickup_Update && ret < FN_CPickups_RemovePickUp)) CCoop::PickupSound(sound, volume);
 }
 
 // the other game's blow sound (GameEvent EVG_MELEEBLOW)
@@ -1195,7 +1208,7 @@ void
 GamePickupSound(const EvGame &g)
 {
 	printf("[COOP] the other player picked a pickup (sound %d): its sound plays here\n", g.i[0]);
-	((FrontEndSoundFn)FN_cDMAudio_PlayFrontEndSound)((void *)ADDR_cDMAudio, (uint16)g.i[0], 0);
+	((FrontEndSoundFn)FN_cDMAudio_PlayFrontEndSound)((void *)ADDR_cDMAudio, (uint16)g.i[0], g.i[1]);
 }
 
 // What co-op cannot run without (game.cpp opens the core feature around this)
@@ -1258,6 +1271,7 @@ SpecialHook(int mi, const char *name, int flags)
 	const char *wear = mi != COOP_MODEL_PLAYER && name && !_strnicmp(name, "csplay", 6) ? CCoop::CutsceneLeadOutfit() : nil;
 	if(!wear){
 		specialOrig(mi, name, flags);
+		if(mi == COOP_MODEL_PLAYER) CCoop::PlayerModelAsked();
 		return;
 	}
 	char *worn = CModelInfo::GetModelInfo(COOP_MODEL_PLAYER)->GetModelName();
@@ -1267,6 +1281,299 @@ SpecialHook(int mi, const char *name, int flags)
 	snprintf(worn, 21, "%s", wear);	// the name's field: 21 bytes
 	specialOrig(mi, asked, flags);
 	snprintf(worn, 21, "%s", kept);
+}
+
+// A few ped files (kentpaul, lawyer) list the right arm's bones before the left's, all others the left's first. The game's anims go by a
+// bone's place in that list, so those peds move each arm by the other's anim: hands and elbows turn the wrong way. The two arms change places
+// in the file's data before the game reads it. Only exactly that order, in the skin format of the game's own files.
+enum { ARM_L_AT = 6, ARM_R_AT = 11, ARM_BONES = 5, BONE_ARM_R = 21, BONE_ARM_L = 31, SKIN_BONE_BYTES = 4 + 64 };
+enum { RW_EXTENSION = 3, RW_CLUMP = 0x10, RW_FRAMELIST = 0xE, RW_GEOMETRY = 0xF, RW_GEOMETRYLIST = 0x1A, RW_SKIN = 0x116, RW_HANIM = 0x11E };
+
+static int
+ArmOtherSide(int bone)	// the place of the same bone of the other arm
+{
+	if(bone >= ARM_L_AT && bone < ARM_L_AT + ARM_BONES) return bone + ARM_BONES;
+	return bone >= ARM_R_AT && bone < ARM_R_AT + ARM_BONES ? bone - ARM_BONES : bone;
+}
+
+static void
+SwapBytes(uint8 *a, uint8 *b, int n)
+{
+	for(int i = 0; i < n; i++){
+		uint8 t = a[i];
+		a[i] = b[i];
+		b[i] = t;
+	}
+}
+
+// the hierarchy {version, id, nodes, flags, key frame size, nodes * {id, index, flags}}: true when the right arm comes first
+static bool
+ArmsWrong(uint8 *p, uint32 size)
+{
+	int32 *n = (int32 *)p;
+	if(size < 12 || n[2] < ARM_R_AT + ARM_BONES || n[2] > 64 || size < 20 + (uint32)n[2]*12) return false;
+	int32 *node = n + 5;
+	for(int i = 0; i < ARM_BONES; i++)
+		if(node[(ARM_L_AT + i)*3] != BONE_ARM_R + i || node[(ARM_R_AT + i)*3] != BONE_ARM_L + i) return false;
+	return true;
+}
+
+// the skin {bones, 4 bone places a vertex, 4 weights a vertex, bones * {unused, matrix}}
+static void
+SwapArmSkin(uint8 *p, uint32 verts)
+{
+	for(uint32 i = 0; i < verts*4; i++) p[4 + i] = (uint8)ArmOtherSide(p[4 + i]);
+	uint8 *mats = p + 4 + verts*20;
+	for(int i = 0; i < ARM_BONES; i++) SwapBytes(mats + (ARM_L_AT + i)*SKIN_BONE_BYTES, mats + (ARM_R_AT + i)*SKIN_BONE_BYTES, SKIN_BONE_BYTES);
+}
+
+struct ArmScan {
+	int32 *nodes;	// of a hierarchy with the arms the wrong way round
+	uint8 *skin;
+	uint32 verts;
+	int skins;
+};
+
+static void
+ScanPedFile(uint8 *p, uint32 size, ArmScan &a)
+{
+	while(size >= 12){
+		uint32 type = ((uint32 *)p)[0], len = ((uint32 *)p)[1];
+		p += 12;
+		size -= 12;
+		if(type == 0 || len > size) return;
+		if(type == RW_CLUMP || type == RW_FRAMELIST || type == RW_GEOMETRYLIST || type == RW_GEOMETRY || type == RW_EXTENSION) ScanPedFile(p, len, a);
+		else if(type == RW_HANIM){ if(ArmsWrong(p, len)) a.nodes = (int32 *)p + 5; }
+		else if(type == RW_SKIN && len > 4){
+			uint32 bones = *(uint32 *)p, mats = 4 + bones*SKIN_BONE_BYTES;
+			a.skins++;
+			if(bones >= ARM_R_AT + ARM_BONES && bones <= 64 && len > mats && (len - mats) % 20 == 0){
+				a.skin = p;
+				a.verts = (len - mats)/20;
+			}
+		}
+		p += len;
+		size -= len;
+	}
+}
+
+// Kent Paul's own ped file (kentpaul) is the lawyer's body under Kent Paul's textures, which do not fit it: his only right body is the
+// cutscene one (cskent). A cutscene body has the peds' bones by the same ids, turned the same way, with the bones of the face, the finger
+// tips and the toe tips added and all in another order. Read as a ped, its file is written anew as the game's ped files are: the peds' bones
+// in their order, each vertex on an added bone moved to the nearest one kept (the face is still, as every ped's).
+enum { PED_BONES = 24, CUT_BONES_MAX = 64, RW_STRUCT = 1, RW_CLUMP_FILE_MAX = 512*1024 };
+static const struct PedBone { int32 id, cutId, flags; } pedBones[PED_BONES] = {	// a ped file's nodes; the id in a cutscene's; push 2, pop 1
+	{ 0, 0, 0 }, { 1, 1, 0 }, { 2, 2, 0 }, { 3, 3, 2 }, { 4, 4, 0 }, { 5, 5, 3 },
+	{ 31, 31, 2 }, { 32, 32, 0 }, { 33, 33, 0 }, { 34, 34, 0 }, { 35, 35, 1 }, { 21, 21, 0 }, { 22, 22, 0 }, { 23, 23, 0 }, { 24, 24, 0 }, { 25, 25, 1 },
+	{ 41, 41, 2 }, { 42, 42, 0 }, { 43, 43, 0 }, { 2000, 2003, 1 }, { 51, 51, 0 }, { 52, 52, 0 }, { 53, 53, 0 }, { 2001, 2005, 1 },
+};
+struct RwFileFrame {	// 56 bytes, as in the file
+	float right[3], up[3], at[3], pos[3];
+	int32 parent;
+	uint32 flags;
+};
+
+struct CutBody {
+	int32 nodeId[CUT_BONES_MAX];	// the file's nodes in their order
+	int nodes;
+	int toPed[CUT_BONES_MAX];	// the ped node a file's node goes to
+	uint8 *out;
+	uint32 at;
+	bool ok;
+};
+
+static void Fail(CutBody &b) { b.ok = false; }
+
+static int
+PedBoneOf(int32 cutId)
+{
+	for(int i = 0; i < PED_BONES; i++) if(pedBones[i].cutId == cutId) return i;
+	return -1;
+}
+
+static void
+PutBytes(CutBody &b, const void *p, uint32 n)
+{
+	if(b.at + n > RW_CLUMP_FILE_MAX) b.ok = false;
+	if(!b.ok) return;
+	memcpy(b.out + b.at, p, n);
+	b.at += n;
+}
+
+static uint32
+PutChunk(CutBody &b, uint32 type, uint32 version)	// a chunk's header; its length is set by EndChunk
+{
+	uint32 h[3] = { type, 0, version }, start = b.at;
+	PutBytes(b, h, sizeof(h));
+	return start;
+}
+static void EndChunk(CutBody &b, uint32 start) { if(b.ok) ((uint32 *)(b.out + start))[1] = b.at - start - 12; }
+
+// the frame's node id from its extension, -1: none
+static int32
+FrameNode(uint8 *ext, uint32 size, uint8 **hier)
+{
+	while(size >= 12){
+		uint32 type = ((uint32 *)ext)[0], len = ((uint32 *)ext)[1];
+		if(len > size - 12) return -1;
+		if(type == RW_HANIM && len >= 12){
+			if(((int32 *)(ext + 12))[2] > 0) *hier = ext + 12;
+			return ((int32 *)(ext + 12))[1];
+		}
+		ext += 12 + len;
+		size -= 12 + len;
+	}
+	return -1;
+}
+
+// the frame list: the clump's own frame and the peds' bones, each under the nearest kept one
+static void
+CutFrames(CutBody &b, uint8 *p, uint32 size, uint32 version)
+{
+	uint32 head = ((uint32 *)p)[1];
+	int32 n = *(int32 *)(p + 12);
+	if(((uint32 *)p)[0] != RW_STRUCT || n < PED_BONES + 1 || n > CUT_BONES_MAX || head != 4 + n*sizeof(RwFileFrame)) return Fail(b);
+	RwFileFrame *frames = (RwFileFrame *)(p + 16), kept[PED_BONES + 1];
+	uint8 *ext = p + 12 + head, *end = p + size, *hier = nil;
+	int now[CUT_BONES_MAX], bone[CUT_BONES_MAX], k = 0;	// a frame's new number (its nearest kept parent's), its ped node
+	int32 id[CUT_BONES_MAX];
+	for(int i = 0; i < n; i++){
+		if(ext + 12 > end || ((uint32 *)ext)[0] != RW_EXTENSION || ext + 12 + ((uint32 *)ext)[1] > end) return Fail(b);
+		id[i] = FrameNode(ext + 12, ((uint32 *)ext)[1], &hier);
+		ext += 12 + ((uint32 *)ext)[1];
+		int up = frames[i].parent;
+		if(up >= i || (i && up < 0)) return Fail(b);
+		int ped = id[i] >= 0 ? PedBoneOf(id[i]) : -1;
+		if(i && ped < 0){
+			now[i] = now[up];
+			bone[i] = bone[up];
+			continue;
+		}
+		if(k > PED_BONES) return Fail(b);
+		now[i] = k;
+		bone[i] = Max(ped, 0);
+		kept[k] = frames[i];
+		kept[k++].parent = i ? now[up] : -1;
+	}
+	if(k != PED_BONES + 1 || !hier || ((int32 *)hier)[2] != n - 1) return Fail(b);
+	b.nodes = n - 1;
+	for(int i = 0; i < b.nodes; i++){
+		b.nodeId[i] = ((int32 *)(hier + 20))[i*3];
+		b.toPed[i] = -1;
+		for(int f = 1; f < n; f++) if(id[f] == b.nodeId[i]) b.toPed[i] = bone[f];
+		if(b.toPed[i] < 0) return Fail(b);
+	}
+	uint32 list = PutChunk(b, RW_FRAMELIST, version), st = PutChunk(b, RW_STRUCT, version);
+	PutBytes(b, &k, 4);
+	PutBytes(b, kept, k*sizeof(RwFileFrame));
+	EndChunk(b, st);
+	for(int i = 0; i < n; i++){
+		int ped = i ? PedBoneOf(id[i]) : -1;
+		if(i && ped < 0) continue;
+		uint32 e = PutChunk(b, RW_EXTENSION, version);
+		if(i){
+			uint32 a = PutChunk(b, RW_HANIM, version);
+			int32 node[3] = { 256, pedBones[ped].id, ped ? 0 : PED_BONES };	// the root's holds the list of them all
+			PutBytes(b, node, sizeof(node));
+			if(ped == 0){
+				PutBytes(b, hier + 12, 8);	// its flags and key frame size
+				for(int j = 0; j < PED_BONES; j++){
+					int32 rec[3] = { pedBones[j].id, j, pedBones[j].flags };
+					PutBytes(b, rec, sizeof(rec));
+				}
+			}
+			EndChunk(b, a);
+		}
+		EndChunk(b, e);
+	}
+	EndChunk(b, list);
+}
+
+// the skin {bones, bones used, weights a vertex, 0; the used ones; 4 bone places a vertex; 4 weights a vertex; a matrix a bone; 12 bytes}
+static void
+CutSkin(CutBody &b, uint8 *p, uint32 size, uint32 version)
+{
+	uint32 bones = p[0], used = p[1], rest = 4 + used + bones*64 + 12;
+	if(!used || (int)bones != b.nodes || size <= rest || (size - rest) % 20) return Fail(b);
+	uint32 verts = (size - rest)/20;
+	uint8 *at = p + 4 + used, *weights = at + verts*4, *mats = weights + verts*16;
+	bool has[PED_BONES] = {};
+	for(uint32 i = 0; i < used; i++){
+		if(p[4 + i] >= bones) return Fail(b);
+		has[b.toPed[p[4 + i]]] = true;
+	}
+	for(uint32 i = 0; i < verts*4; i++){
+		if(at[i] >= bones) return Fail(b);
+		at[i] = (uint8)b.toPed[at[i]];
+	}
+	uint8 head[4 + PED_BONES] = { PED_BONES, 0, p[2], p[3] };
+	for(int i = 0; i < PED_BONES; i++) if(has[i] || i == 0) head[4 + head[1]++] = (uint8)i;
+	uint32 c = PutChunk(b, RW_SKIN, version);
+	PutBytes(b, head, 4 + head[1]);
+	PutBytes(b, at, verts*20);
+	for(int i = 0; i < PED_BONES; i++)
+		for(int j = 0; j < b.nodes; j++) if(b.nodeId[j] == pedBones[i].cutId) PutBytes(b, mats + j*64, 64);
+	PutBytes(b, mats + bones*64, 12);
+	EndChunk(b, c);
+}
+
+static void
+CutChunks(CutBody &b, uint8 *p, uint32 size)
+{
+	while(b.ok && size >= 12){
+		uint32 type = ((uint32 *)p)[0], len = ((uint32 *)p)[1], version = ((uint32 *)p)[2];
+		if(type == 0) return;	// the padding up to the sector's end
+		if(len > size - 12) return Fail(b);
+		uint8 *in = p + 12;
+		if(type == RW_FRAMELIST) CutFrames(b, in, len, version);
+		else if(type == RW_SKIN) CutSkin(b, in, len, version);
+		else if(type == RW_CLUMP || type == RW_GEOMETRYLIST || type == RW_GEOMETRY || type == RW_EXTENSION){
+			uint32 c = PutChunk(b, type, version);
+			CutChunks(b, in, len);
+			EndChunk(b, c);
+		}else PutBytes(b, p, 12 + len);
+		p = in + len;
+		size -= 12 + len;
+	}
+}
+
+static void
+CutBodyToPed(uint8 *file, uint32 size, const char *name)
+{
+	CutBody b = {};
+	b.out = (uint8 *)malloc(RW_CLUMP_FILE_MAX);
+	b.ok = b.out != nil;
+	CutChunks(b, file, size);
+	if(b.ok && b.at <= size){
+		memcpy(file, b.out, b.at);
+		memset(file + b.at, 0, size - b.at);
+	}
+	printf("[COOP] ped model %s: a cutscene body, %s\n", name, b.ok ? "its bones made a ped's" : "its bones could not be read");
+	free(b.out);
+}
+
+// CStreaming::ConvertBufferToObject: a file read from the disk becomes the model
+typedef bool (*ConvertFn)(uint8 *, int);
+static ConvertFn convertOrig;
+bool IsAvatarModel(int mi);	// coop_avatar_model.cpp
+static bool
+ConvertHook(uint8 *file, int id)
+{
+	CBaseModelInfo *mi = id >= 0 && id < MODELINFOSIZE ? CModelInfo::GetModelInfo(id) : nil;
+	if(file && mi && mi->GetModelType() == MITYPE_PED){
+		uint32 size = CStreaming::Info(id).cdSize*2048;
+		// a player's only: a cutscene loads the same files into its own ped slots and moves the face bones
+		if(IsAvatarModel(id) && !_strnicmp(mi->GetModelName(), "cs", 2) && *(uint32 *)file == RW_CLUMP)
+			CutBodyToPed(file, size, mi->GetModelName());
+		ArmScan a = {};
+		ScanPedFile(file, size, a);
+		if(a.nodes && a.skin && a.skins == 1){
+			for(int i = 0; i < ARM_BONES; i++) SwapBytes((uint8 *)&a.nodes[(ARM_L_AT + i)*3], (uint8 *)&a.nodes[(ARM_R_AT + i)*3], 4);
+			SwapArmSkin(a.skin, a.verts);
+			printf("[COOP] ped model %s: its arms were listed the wrong way round, put right\n", mi->GetModelName());
+		}
+	}
+	return convertOrig(file, id);
 }
 
 // What the game's start-up runs through: CGame::Initialise runs the main script once (the menu start's hold sits in it).
@@ -1283,6 +1590,7 @@ GameStartupEngineHooks(void)
 	patch::Begin("player skins");
 	skinsOrig = (SkinsFn)patch::Call(SITE_SkinsHook_call, SkinsHook);	// call to CStreaming::LoadCdDirectory in CStreaming::Init (0x4100A0)+0x683
 	specialOrig = (SpecialFn)patch::Hook(FN_CStreaming_RequestSpecialModel, SpecialHook, 7);	// push ebx/esi/edi/ebp; sub esp,0x38
+	convertOrig = (ConvertFn)patch::Hook(FN_CStreaming_ConvertBufferToObject, ConvertHook, 7);	// push ebx/esi/edi/ebp; sub esp,0x28
 	patch::End();
 }
 

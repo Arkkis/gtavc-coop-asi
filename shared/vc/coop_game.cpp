@@ -81,6 +81,44 @@ BikeRiderAudit(void)
 	}
 }
 
+// main.scm starts with three jumps: over the globals, over the model names, over the mission table (its head: the main part's size, the
+// longest mission, the mission count; then each mission's offset). Any script edited in length shows in it, and every mission number, global
+// and offset used here holds for one table only. Read from the script as the game loaded it (a mod loader may have taken another file than
+// data/main.scm). 0: no script loaded yet
+static uint32
+ScriptTableHash(void)
+{
+	const uint8 *space = CTheScripts::ScriptSpace;
+	int32 names, table;
+	uint16 count;
+	memcpy(&names, space + 3, 4);
+	if(names < 8 || names > SIZE_MAIN_SCRIPT - 32) return 0;
+	memcpy(&table, space + names + 3, 4);
+	if(table <= names || table > SIZE_MAIN_SCRIPT - 32) return 0;
+	memcpy(&count, space + table + 16, 2);
+	int32 end = table + 20 + count*4;
+	if(end > SIZE_MAIN_SCRIPT) return 0;
+	uint32 h = 2166136261u;
+	for(int32 i = table + 8; i < end; i++) h = CoopFnv(h, space[i]);
+	return h ? h : 1;
+}
+
+#define ORIGINAL_SCRIPT_HASH 0xB091EDF2u
+static uint32 loadedScriptHash;	// 0 until a script is loaded; the file does not change while the game runs
+bool
+GameScriptKnown(void)
+{
+	if(!loadedScriptHash){
+		loadedScriptHash = ScriptTableHash();
+		if(!loadedScriptHash) return false;
+		if(loadedScriptHash == ORIGINAL_SCRIPT_HASH) printf("[COOP] main.scm: the original\n");
+		else
+			printf("[COOP] main.scm: not the original (%08x): no shared side jobs, odd jobs, races or shop visits, no together rule, no checklist\n",
+				loadedScriptHash);
+	}
+	return loadedScriptHash == ORIGINAL_SCRIPT_HASH;
+}
+
 // ---------------------------------------------------------------- Tommy's cellphone (main.scm's "cell" thread)
 // The call rings ("MOBRING", help "ANSWER") while "the player" ($3) is on foot; IS_BUTTON_PRESSED 0 4 with CAN_PLAYER_START_MISSION
 // answers it ($1179 = 1), SET_CHAR_ANSWERING_MOBILE $3 puts the phone to the ear, the voice lines play as mission audio with PRINT_NOW
@@ -90,7 +128,7 @@ BikeRiderAudit(void)
 static bool
 CellScript(void *s)
 {
-	return s && CCoop::IsHostLinked() && !strcmp(((CRunningScript*)s)->m_abScriptName, "cell");
+	return s && CCoop::IsHostLinked() && GameScriptKnown() && !strcmp(((CRunningScript*)s)->m_abScriptName, "cell");
 }
 static int32 CellVar(int n) { return *CTheScripts::GetPointerToScriptVariable(n*4); }
 static bool CellAnswered(void) { return CellVar(1179) == 1; }
@@ -1771,14 +1809,62 @@ GameSendBikeKnock(int weapon, int dirBack)
 // A pickup's collect sound (cDMAudio::PlayFrontEndSound out of CPickups::GivePlayerGoodiesWithPickUpMI: the hidden package's and
 // the rest): only the finder's game played it.
 void
-CCoop::PickupSound(int sound)
+CCoop::PickupSound(int sound, int param)
 {
 	if(coopState != COOP_LINKED) return;
 	CoopEvent e = {};
 	e.kind = EV_GAME;
 	e.game.what = EVG_PICKUPSOUND;
 	e.game.i[0] = sound;
+	e.game.i[1] = param;
 	QueueEvent(e);
+}
+
+// The adrenaline pill slows the shared world: one time scale, the host's (it reaches the guest in the misc header).
+// The host's own pill runs as vanilla. The guest's sets no time scale while linked: it tells the host (EV_GAME 5 on, with its game ms
+// left) and the host slows as for its own (coop.cpp's guestAdrenalineUntil block), until the guest's own clock ends it (EV_GAME 5 off:
+// run out, or ClearAdrenaline: a car, a train, death). The pill's strong punch and quick legs stay the taker's (m_bAdrenalineActive).
+bool
+GameAdrenalineTimeScale(CPlayerPed *p, bool on)
+{
+	if(coopState != COOP_LINKED) return true;
+	if(isHost){
+		if(on || !host.guestAdrenalineUntil || (int32)(host.guestAdrenalineUntil - NowMs()) <= 0) return true;
+		printf("[COOP] my adrenaline ran out: the guest's still slows the world\n");	// always on
+		return false;
+	}
+	if(!guest.guestActive) return true;	// not in the host's world yet: the own one
+	bool &sent = coopLink.game.adrenalineSent;
+	if(on == sent) return false;
+	int32 left = on ? (int32)(AsiAt<uint32>(p, 0x634) - CTimer::GetTimeInMilliseconds()) : 0;
+	CoopEvent e = {};
+	e.kind = EV_GAME;
+	e.game.what = EVG_ADRENALINE;
+	e.game.i[0] = on;
+	e.game.i[1] = Max(0, left);
+	QueueEvent(e);
+	sent = on;
+	if(on) printf("[COOP] my adrenaline: the host slows the world for both (%d ms of my game time left)\n", left);	// always on
+	else printf("[COOP] my adrenaline ended: sent to the host\n");
+	return false;
+}
+
+static void
+GuestAdrenaline(const EvGame &g)	// host: EV_GAME 5, the guest's pill began (i[0] 1, i[1] its game ms left) or ended (0)
+{
+	if(g.i[0]){
+		int32 left = Max(0, Min((int)g.i[1], 20000));
+		// the guest's own clock ends it (EV_GAME 5 off); this is the cap if that never comes: 20 s of game time at a third of the speed
+		host.guestAdrenalineUntil = NowMs() + left*3 + 5000;
+		if(!host.guestAdrenalineUntil) host.guestAdrenalineUntil = 1;	// (0 is never)
+		printf("[COOP] the guest took adrenaline: the world slows for both (%d ms of its game time left)\n", left);	// always on
+	}else{
+		host.guestAdrenalineUntil = 0;	// coop.cpp's block puts the time scale back unless the host's own pill still runs
+		// always on
+		printf("[COOP] the guest's adrenaline ended%s\n",
+			FindPlayerPed() && FindPlayerPed()->m_bAdrenalineActive ? ": the host's own still slows the world"
+				: ": the world back to full speed");
+	}
 }
 
 void
@@ -1799,6 +1885,10 @@ GameEvent(const EvGame &g)
 		e.a = g.i[0];
 		e.id = g.i[1];
 		GameBikeKnockRider(e);
+		return;
+	}
+	if(g.what == EVG_ADRENALINE){	// the guest's adrenaline pill began or ended (GameAdrenalineTimeScale)
+		if(isHost) GuestAdrenaline(g);
 		return;
 	}
 	if(g.what == EVG_VEHGUN){
@@ -1916,10 +2006,22 @@ GolfSecurityCam(void)
 }
 // CCoop::Process, first: the riders as the last frame drew them; a call's voice where its answerer stands; Malibu's crowd for a guest
 // inside
+static void
+AdrenalineFrame(void)	// both, linked: the time scale on each change (the host's adrenaline, the guest's, a script's)
+{
+	if(coopState != COOP_LINKED) return;
+	float &said = coopLink.game.timeScaleSaid, now = CTimer::GetTimeScale();
+	if(said == now) return;
+	if(said != 0.0f) printf("[COOP] time scale %.2f here (was %.2f)\n", now, said);	// always on
+	said = now;
+}
+
 void
 GameFrameStart(void)
 {
-	GolfSecurityCam();
+	AdrenalineFrame();
+	bool known = GameScriptKnown();
+	if(known) GolfSecurityCam();
 	AreaLog();
 	CopLog();
 	GuestStuntFrame();
@@ -1928,10 +2030,12 @@ GameFrameStart(void)
 	MirrorPhones();
 	MirrorRopes();
 	HookerAudit();
-	ClubFrame();
-	HalfTimers();
-	StationWanted();
-	ParkedBike();
+	if(known){	// they read the script's globals or stand in for its places
+		ClubFrame();
+		HalfTimers();
+		StationWanted();
+		ParkedBike();
+	}
 	PillionAim();
 	HostLiftFrame();
 }
@@ -2629,6 +2733,7 @@ int CCoop::numMissionKeys = ARRAY_SIZE(CCoop::missionKeys);
 bool
 GameStoryMission(int index)
 {
+	if(!GameScriptKnown()) return false;
 	static const uint8 story[][2] = {
 		{ 2, 2 },	// HOTEL: An Old Friend
 		{ 3, 6 },	// LAWYER1-4: Ken Rosenberg

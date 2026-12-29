@@ -12,7 +12,5 @@ void ScriptEnterCarAsDriver(CPed *, CVehicle *) { NOTBUILT("ScriptEnterCarAsDriv
 void ScriptEnterCarAsPassenger(CPed *, CVehicle *) { NOTBUILT("ScriptEnterCarAsPassenger"); }
 void ScriptOverrideNextRestart(CVector, float) { NOTBUILT("ScriptOverrideNextRestart"); }
 void ScriptPlayerFacesChar(CPed *, CPed *) { NOTBUILT("ScriptPlayerFacesChar"); }
-void ScriptPlayerLooksAtChar(CPed *, CPed *) { NOTBUILT("ScriptPlayerLooksAtChar"); }
-void ScriptPlayerStopsLooking(CPed *) { NOTBUILT("ScriptPlayerStopsLooking"); }
 void ScriptRestartCriticalMission(CVector, float) { NOTBUILT("ScriptRestartCriticalMission"); }
 void ScriptWarpPlayerFromCarToCoord(int, CVector) { NOTBUILT("ScriptWarpPlayerFromCarToCoord"); }

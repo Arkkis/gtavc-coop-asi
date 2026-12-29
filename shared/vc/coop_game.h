@@ -146,6 +146,9 @@ struct CoopLinkGame {
 	uint8 minigunShots;
 	uint32 minigunShotAt;
 	uint8 golfCam;	// GolfSecurityCam: local golf club entrance camera (0 off, 1 south, 2 north)
+	// GameAdrenalineTimeScale (guest): the host was told my pill slows the world (EV_GAME 5 on), not yet that it ended
+	bool adrenalineSent;
+	float timeScaleSaid;	// AdrenalineFrame: the time scale last logged (0: not yet)
 };
 
 // ped states in the logs carry III's numbers, so the scenarios' regexes (state 52 = entering a car) read the same in both trees: VC's enum
@@ -206,12 +209,14 @@ CoopBikeLean(CVehicle *v)
 {
 	return (int8)Clamp(CoopBikeLeanAngle(v)*100.0f, -127.0f, 127.0f);
 }
-// no pill clock event here (III's EV_GAME 5): the guest's adrenaline pickup slows the host's world 20 s of wall clock
+// the guest's adrenaline pill tells the host when it slows and ends (EV_GAME 5, GameAdrenalineTimeScale): its pickup sets no slow motion
 static inline bool
 CoopPillClockSent(void)
 {
-	return false;
+	return true;
 }
+bool GameAdrenalineTimeScale(class CPlayerPed *p, bool on);	// coop_game.cpp: may the exe set the time scale for this pill
+bool GameAdrenalineTimeScale(class CPlayerPed *p, bool on);
 static inline bool CoopCanExitCar(CVehicle *v){ return v->CanPedExitCar(false); }
 // a car's slowdown from a ped it knocks down grows with its mass up to 1400 (CPed::KillPedWithCar, 0x524811)
 static inline float
@@ -257,7 +262,8 @@ static const int16 taxiGlobals[] = { 18, 313, 314, 372, 374, 6706, 6707, 6708, 6
 #define COOP_TAXI_FARES 6712	// the shift's fares
 // the side missions are the scripts TAXI 75, AMBULAN 76, FIRETRU 77, COPCAR 78 (the vigilante), started by the side-mission key in the vehicle; the shared code
 // knows them by III's numbers (taxi 14, paramedic 11, firefighter 12, vigilante 13), and VC's scripts 7-14 are story missions. 0: not one
-static inline int CoopSideNum(int n){ return n == 75 ? 14 : n == 76 ? 11 : n == 77 ? 12 : n == 78 ? 13 : 0; }
+bool GameScriptKnown(void);	// main.scm is the one this mod's mission numbers, globals and offsets were read from (coop_game.cpp)
+static inline int CoopSideNum(int n){ if(!GameScriptKnown()) return 0; return n == 75 ? 14 : n == 76 ? 11 : n == 77 ? 12 : n == 78 ? 13 : 0; }
 // ms an exit or drag sequence this game's engine plays on a copy is left alone: VC's jacked-out clip runs 4.13 s, and 4 s unseated a
 // dragged driver just before its end
 #define COOP_EXIT_BUDGET 6000
