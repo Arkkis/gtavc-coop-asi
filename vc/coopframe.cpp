@@ -7,7 +7,6 @@
 #include "coop_rules.h"	// CoopMendNaNs
 #include <string.h>
 
-void GameReadKeys(void);	// ui.cpp
 // CCoop::Init ran: the first start's call is here, a restart's after CStats::Init in CGame::Initialise or ReInitGameObjectVariables
 static bool coopInited;
 void
@@ -16,7 +15,7 @@ GameCoopBefore(void)
 	if(!coopInited){
 		coopInited = true;
 		CCoop::Init();
-		GameReadKeys();
+		CCoop::ReadKeys();
 		printf("[COOP] pools: %d peds, %d vehicles, %d objects\n",
 			CPools::GetPedPool()->GetSize(), CPools::GetVehiclePool()->GetSize(), CPools::GetObjectPool()->GetSize());
 	}

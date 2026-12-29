@@ -3,6 +3,7 @@
 #include "engine.h"
 #include "coop.h"
 #include "../core/src/patch.h"
+#include "coop_game.h"	// GameAdrenalineTimeScale
 int CoreDescribePointer(unsigned long addr, char *out);	// core/src/core.cpp
 
 // --- garages: none runs on the guest but the camera decision (Pay 'n' Spray); the host runs each one for the nearer player
@@ -128,6 +129,55 @@ ActivateBombHook(CVehicle *v)
 {
 	activateBomb(v);
 	bombForGuest = false;
+}
+// the blast's owner, `call FindPlayerPed` at 0x5B7A08 in CVehicle::ActivateBomb: the guest's timed bomb is its stand-in's
+static CPed *__cdecl
+BlowUpPed(void)
+{
+	return bombForGuest && CCoop::GuestStandIn() ? (CPed *)CCoop::GuestStandIn() : (CPed *)FindPlayerPed();
+}
+// --- the remote-bomb shop (garage type 4) with the guest as its customer: the detonator goes to the guest's own game. The exe gives it
+// to FindPlayerPed() (the stand-in here) from 0x431C3A on; the guest's skips to 0x431C82, the price
+static bool __cdecl
+DetonatorForGuest(void)
+{
+	if(!CCoop::GuestStandIn() || FindPlayerPed() != (CPed *)CCoop::GuestStandIn()) return false;
+	CCoop::CutEvent(CUT_GIVE_WEAPON, WEAPONTYPE_DETONATOR, 1);
+	printf("[COOP] bomb shop: remote bomb fitted in the guest's car, detonator sent to the guest\n");
+	return true;
+}
+static __declspec(naked) void DetonatorStub(void)
+{
+	__asm {
+		call DetonatorForGuest
+		test al, al
+		jnz guest
+		mov eax, FN_FindPlayerPed
+		jmp eax
+	guest:
+		add esp, 4
+		push SITE_DetonatorPrice
+		ret
+	}
+}
+// --- the guest's crimes on its own police scanner (CCoop::GuestCrimeReport in CWanted::ReportCrimeNow): the exe's call of
+// DMAudio.ReportCrime(type, coors) at 0x4D1973, the CWanted in ebx
+static void __cdecl
+ReportCrime(CWanted *w, int type, CVector *pos, void *dm)
+{
+	if(!CCoop::GuestCrimeReport(w, type, *pos)) ((void (__thiscall *)(void *, int, CVector *))FN_cDMAudio_ReportCrime)(dm, type, pos);
+}
+static __declspec(naked) void ReportCrimeStub(void)
+{
+	__asm {
+		push ecx
+		push dword ptr [esp+12]
+		push dword ptr [esp+12]
+		push ebx
+		call ReportCrime
+		add esp, 16
+		ret 8
+	}
 }
 typedef void (__thiscall *StoreFn)(CGarage *, void *, int32);
 static StoreFn garStore;
@@ -791,9 +841,30 @@ static __declspec(naked) void BoatParkStub(void) { __asm {
 	add esp, 4
 	ret } }
 
+// ---- the adrenaline pill (GameAdrenalineTimeScale): linked, the host alone sets the shared world's time
+// scale; the guest's pill tells the host. The exe writes CTimer::ms_fTimeScale with a 10-byte mov at four places: each calls here
+// instead (flags and registers kept: a compare before the mov is tested after it)
+static void __cdecl
+AdrSet(CPlayerPed *p, int on)
+{
+	if(GameAdrenalineTimeScale(p, on != 0)) *(float *)ADDR_CTimer_ms_fTimeScale = on ? 1.0f / 3 : 1.0f;
+}
+#define ADR_STUB(name, reg, on) static __declspec(naked) void name(void) { __asm { pushfd } __asm { pushad } \
+	__asm { push on } __asm { push reg } __asm { call AdrSet } __asm { add esp, 8 } __asm { popad } __asm { popfd } __asm { ret } }
+ADR_STUB(AdrOffEbp, ebp, 0)
+ADR_STUB(AdrOnEbp, ebp, 1)
+ADR_STUB(AdrOffEcx, ecx, 0)
+ADR_STUB(AdrOffEbx, ebx, 0)
+
 void
 GameVehHooks(void)
 {
+	patch::Begin("adrenaline time scale");
+	patch::CallAt(SITE_AdrOffEcx_call, AdrOffEcx, "\xC7\x05\x64\xF2\x97\x00\x00\x00\x80\x3F", 10);
+	patch::CallAt(SITE_AdrOffEbp_call, AdrOffEbp, "\xC7\x05\x64\xF2\x97\x00\x00\x00\x80\x3F", 10);
+	patch::CallAt(SITE_AdrOnEbp_call, AdrOnEbp, "\xC7\x05\x64\xF2\x97\x00\xAB\xAA\xAA\x3E", 10);
+	patch::CallAt(SITE_AdrOffEbx_call, AdrOffEbx, "\xC7\x05\x64\xF2\x97\x00\x00\x00\x80\x3F", 10);
+	patch::End();
 	patch::Begin("abandoned boats keep going near either player");
 	// in CBoat::ProcessControl (0x59FE90)+0x586: call FindPlayerCentreOfWorld_NoSniperShift
 	patch::CallAt(0x5A0416, BoatParkStub, "\xE8\x05\xBC\xF1\xFF", 5);
@@ -920,6 +991,9 @@ GameVehHooks(void)
 	arrestOrig = (ArrestFn)patch::Hook(FN_CCopPed_SetArrestPlayer, SetArrestHook, 8);
 	patch::CallAt(SITE_SeekTargetStub_call, SeekTargetStub, "\x8B\xB3\xA4\x03\x00\x00", 6);
 	patch::End();
+	patch::Begin("the guest's crimes on its police scanner");
+	patch::Call(SITE_ReportCrimeStub_call, ReportCrimeStub);
+	patch::End();
 	patch::Begin("garages");
 	garUpdate = (GarFn)patch::Call(0x43476B, GarageUpd);	// CGarages::Update: call CGarage::Update
 	// CGarage::Update's respray: CAutomobile::Fix, CBike::Fix
@@ -929,6 +1003,8 @@ GameVehHooks(void)
 	// the car gun's bomb
 	patch::Call(0x593C51, CarGunStub);
 	activateBomb = (void (__fastcall *)(CVehicle *))patch::Call(SITE_ActivateBombHook_call, ActivateBombHook);
+	patch::Call(SITE_BlowUpPed_call, BlowUpPed);
+	patch::Call(SITE_DetonatorStub_call, DetonatorStub);
 	garStore = (StoreFn)patch::Hook(0x42DCF0, GarageStore, 7);	// CGarage::StoreAndRemoveCarsForThisHideout
 	// CGarage::RestoreCarsForThisHideout, its CWorld::Add
 	garRestore = (RestoreFn)patch::Hook(0x42DC80, GarageRestore, 6);

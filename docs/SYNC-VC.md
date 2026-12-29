@@ -17,8 +17,9 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 
 ### Players
 - The tag over the other player: wanted stars, name, armour, health and the weapon's icon, drawn on foot and over a car, hidden behind a building; the PLAYER TAG switch of each player (on by default) hides it and holds after a restart. The numbers go in the vitals block, the name in the name block (core `docs/WIRE.md`) (pair runs looked at, 2026-12-27)
+- The player's model picked from the game's own characters (CO-OP > PLAYER > PLAYER; the list is `shared/vc/coop_peds_game.cpp`): each game shows the other player's pick, also when both pick the same one (pair runs looked at, 2026-12-29: Tommy's place taken by a special model and by a street ped)
 - The text chat: a line typed by either player shows on both screens with the name of who wrote it
-- PLAYER NAME on the CO-OP page, in the main and pause menus: typed into the row, Enter saves it, Esc keeps the old one; the other game's tag shows it within a second, also after a restart; an empty one is PLAYER 1 or PLAYER 2; a cheat typed as a name (ASPIRINE) does nothing (pair runs looked at, 2026-12-27)
+- CO-OP > PLAYER > PLAYER NAME in the main and pause menus: typed into the row, Enter saves it, Esc keeps the old one; the other game's tag shows it within a second, also after a restart; an empty one is PLAYER 1 or PLAYER 2; a cheat typed as a name (ASPIRINE) does nothing (pair runs looked at, 2026-12-27)
 - The other player on the radar: an arrow turned the way it faces
 - A mission hiding the player for a cutscene: shown again for both when the scene shows it
 - Cutscenes: only the host skips them; the scene's Tommy wears the clothes of the player he stands for, on both screens
@@ -35,7 +36,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - Rockets in flight (seen on the other screen, not only their blast)
 - What a mission gives the player: weapons, ammo, health, armour, infinite sprint, free jail and hospital
 - Death and arrest: own fade, own hospital or police station, arena return point, the taxi back to a failed mission
-- Wanted level, the guest's own crimes, vice squad (its Cheetah and the cycle's two officers held loaded while the guest's stars need them, released when nobody's do: `vc_law_guest_vice`); the police set pieces (the cop cars of an alley ambush) made by the host for a wanted guest in their trigger area (`vc_setpiece_guest`)
+- Wanted level, the guest's own crimes (also read out on its police scanner: `ReportCrime`, `vc/veh.cpp`), vice squad (its Cheetah and the cycle's two officers held loaded while the guest's stars need them, released when nobody's do: `vc_law_guest_vice`); the police set pieces (the cop cars of an alley ambush) made by the host for a wanted guest in their trigger area (`vc_setpiece_guest`)
 - Rewards: extra health, armour, fireproof, free health care, the taxi's jump
 
 ### Interiors
@@ -102,6 +103,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - Supply & Demand: the guest rides the boat's gun beside the host until the script lets the host go (the enemy gunmen it lets go one by one do not count); the boat of the talk before it stands still for both
 - Mission clocks and up to three counters; timers that assume one player halved (PCJ Playground's is kept whole)
 - Mission companions and followers (follow the nearer player; get into the driver's car; defend the guest, also after a blow of the guest landed on one of them)
+- Mission commands that turn the player to a character or have it look at one (`CUT_TURN_PLAYER_TO_CHAR`, `CUT_PLAYER_LOOK_AT_CHAR`, `CUT_STOP_PLAYER_LOOKING`)
 - Mission settings for the player: radar off, forced rain, health
 - Phnom Penh '86: the guest rides Lance's helicopter, at the rear door on the host's side (every gunman is on that side)
 - Cellphone: either player answers; every voice line of the call plays on the guest (a play arriving before its stream loaded is asked again: scn `cell_guest`)
@@ -111,6 +113,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - A save point reached by the guest opens no save menu (the guest cannot save or load a game while linked)
 - No replay while linked, on either side (`vc_replay_linked`)
 - Garages: Pay 'n' Spray, bomb shop, hideouts (their camera and repair for the guest too)
+- Car bombs: the remote one goes off at the detonator of the player who had it fitted, and a blast counts for the player who armed it (`vc/veh.cpp`, group "garages")
 - Shops: Ammu-Nation, hardware stores, clothes shops for either player; what the visit does (camera, fade, letterbox, health of a food stand) is the visitor's alone
 - Store holdups by the guest (its mouse-camera crosshair counts as aiming: the exe raises no arm); a holdup's stars go to the player who held up the clerk, to both when both do
 - Mission sounds, music, the mission-passed jingle, script radio channel, credits
@@ -121,6 +124,9 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - A failure fails both players
 
 ### Side jobs and odd jobs
+Only with the original `main.scm` (`GameScriptKnown`, `shared/vc/coop_game.cpp`); with another one the host alone starts them and they run as the host's. The same goes for
+everything that reads the script's globals or stands in for its places: interior doors, shop visits, the RC missions' bombs, the cellphone, the arenas, the checklist.
+
 - Taxi: one taxi each, each its own job: fares, money, clock and its sound, markers, texts and end (one ending leaves the other running); the mission icons stay for a player with no job
 - Paramedic: patients shared, either ambulance picks up and delivers, one level and timer
 - Fire truck: one target fire; passenger cannon or the partner's own truck
@@ -139,7 +145,6 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - The other player shown beside the player in a story cutscene: made and planned by each game alike, nothing sent; in the chosen skin, after a restart while linked too (watched as pictures: `core/tools/cutfollow-review.sh`)
 - Bus fares
 - Map changes, gates and doors
-- Adrenaline slow motion
 - Tint, blur, game speed
 - Restart points a mission sets
 - The song position of the radio and audible playback of the other player's vehicle motor (test games run without sound)

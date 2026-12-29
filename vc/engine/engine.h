@@ -1838,20 +1838,24 @@ struct CKeyboardState {
 		struct { char _p4[0x18]; short standardKeys[256]; };
 		struct { char _p5[0x218]; short ESC; };
 		struct { char _p6[0x218]; short esc; };
-		struct { char _p7[0x23C]; short ENTER; };
-		struct { char _p8[0x23C]; short enter; };
-		struct { char _p9[0x254]; short BACKSP; };
-		struct { char _p10[0x254]; short back; };
-		struct { char _p11[0x25A]; short EXTENTER; };
-		struct { char _p12[0x25A]; short extenter; };
-		struct { char _p13[0x25C]; short LSHIFT; };
-		struct { char _p14[0x25C]; short lshift; };
-		struct { char _p15[0x25E]; short RSHIFT; };
-		struct { char _p16[0x25E]; short rshift; };
-		struct { char _p17[0x262]; short LCTRL; };
-		struct { char _p18[0x262]; short lctrl; };
-		struct { char _p19[0x264]; short RCTRL; };
-		struct { char _p20[0x264]; short rctrl; };
+		struct { char _p7[0x22A]; short LEFT; };
+		struct { char _p8[0x22A]; short left; };
+		struct { char _p9[0x22C]; short RIGHT; };
+		struct { char _p10[0x22C]; short right; };
+		struct { char _p11[0x23C]; short ENTER; };
+		struct { char _p12[0x23C]; short enter; };
+		struct { char _p13[0x254]; short BACKSP; };
+		struct { char _p14[0x254]; short back; };
+		struct { char _p15[0x25A]; short EXTENTER; };
+		struct { char _p16[0x25A]; short extenter; };
+		struct { char _p17[0x25C]; short LSHIFT; };
+		struct { char _p18[0x25C]; short lshift; };
+		struct { char _p19[0x25E]; short RSHIFT; };
+		struct { char _p20[0x25E]; short rshift; };
+		struct { char _p21[0x262]; short LCTRL; };
+		struct { char _p22[0x262]; short lctrl; };
+		struct { char _p23[0x264]; short RCTRL; };
+		struct { char _p24[0x264]; short rctrl; };
 	};
 	CKeyboardState() {}
 };
@@ -1947,9 +1951,15 @@ struct CModelInfo {
 struct CMouseControllerState {
 	union {
 		char _size[0x10];
-		struct { char _p1[0x1]; bool RMB; };
-		struct { char _p2[0x1]; bool rmb; };
-		struct { char _p3[0x8]; float x; };
+		struct { bool LMB; };
+		struct { bool lmb; };
+		struct { char _p3[0x1]; bool RMB; };
+		struct { char _p4[0x1]; bool rmb; };
+		struct { char _p5[0x3]; bool WHEELUP; };
+		struct { char _p6[0x3]; bool wheelUp; };
+		struct { char _p7[0x4]; bool WHEELDN; };
+		struct { char _p8[0x4]; bool wheelDown; };
+		struct { char _p9[0x8]; float x; };
 	};
 	CMouseControllerState() {}
 };
@@ -2615,12 +2625,12 @@ struct CStreaming {
 	union {
 		char _size[0x1];
 	};
-	static CStreamingInfo (&ms_aInfoForModel)[7951];
 	static size_t &ms_memoryAvailable;
 	static size_t &ms_memoryUsed;
 	static CDirectory *&ms_pExtraObjectsDir;
 	static int &ms_streamingBufferSize;
 	static auto HasModelLoaded(int32) -> bool;
+	static auto Info(int32) -> CStreamingInfo &;
 	static auto HasSpecialCharLoaded(int) -> bool;
 	static auto LoadAllRequestedModels(bool) -> void;
 	static auto LoadScene(const CVector &) -> void;
@@ -3994,6 +4004,10 @@ static_assert(offsetof(CKeyboardState, VK_KEYS) == 0x18, "CKeyboardState::VK_KEY
 static_assert(offsetof(CKeyboardState, standardKeys) == 0x18, "CKeyboardState::standardKeys");
 static_assert(offsetof(CKeyboardState, ESC) == 0x218, "CKeyboardState::ESC");
 static_assert(offsetof(CKeyboardState, esc) == 0x218, "CKeyboardState::esc");
+static_assert(offsetof(CKeyboardState, LEFT) == 0x22A, "CKeyboardState::LEFT");
+static_assert(offsetof(CKeyboardState, left) == 0x22A, "CKeyboardState::left");
+static_assert(offsetof(CKeyboardState, RIGHT) == 0x22C, "CKeyboardState::RIGHT");
+static_assert(offsetof(CKeyboardState, right) == 0x22C, "CKeyboardState::right");
 static_assert(offsetof(CKeyboardState, ENTER) == 0x23C, "CKeyboardState::ENTER");
 static_assert(offsetof(CKeyboardState, enter) == 0x23C, "CKeyboardState::enter");
 static_assert(offsetof(CKeyboardState, BACKSP) == 0x254, "CKeyboardState::BACKSP");
@@ -4041,10 +4055,22 @@ static_assert(sizeof(tBigMessage) == 0xB0, "tBigMessage");
 static_assert(sizeof(CMessages) == 0x1, "CMessages");
 static_assert(sizeof(CMissionCleanup) == 0x194, "CMissionCleanup");
 static_assert(sizeof(CModelInfo) == 0x1, "CModelInfo");
+static_assert(offsetof(CMouseControllerState, LMB) == 0x0, "CMouseControllerState::LMB");
+static_assert(sizeof(((CMouseControllerState *)0)->LMB) == 1, "CMouseControllerState::LMB: plugin-sdk's size");
+static_assert(offsetof(CMouseControllerState, lmb) == 0x0, "CMouseControllerState::lmb");
+static_assert(sizeof(((CMouseControllerState *)0)->lmb) == 1, "CMouseControllerState::lmb: plugin-sdk's size");
 static_assert(offsetof(CMouseControllerState, RMB) == 0x1, "CMouseControllerState::RMB");
 static_assert(sizeof(((CMouseControllerState *)0)->RMB) == 1, "CMouseControllerState::RMB: plugin-sdk's size");
 static_assert(offsetof(CMouseControllerState, rmb) == 0x1, "CMouseControllerState::rmb");
 static_assert(sizeof(((CMouseControllerState *)0)->rmb) == 1, "CMouseControllerState::rmb: plugin-sdk's size");
+static_assert(offsetof(CMouseControllerState, WHEELUP) == 0x3, "CMouseControllerState::WHEELUP");
+static_assert(sizeof(((CMouseControllerState *)0)->WHEELUP) == 1, "CMouseControllerState::WHEELUP: plugin-sdk's size");
+static_assert(offsetof(CMouseControllerState, wheelUp) == 0x3, "CMouseControllerState::wheelUp");
+static_assert(sizeof(((CMouseControllerState *)0)->wheelUp) == 1, "CMouseControllerState::wheelUp: plugin-sdk's size");
+static_assert(offsetof(CMouseControllerState, WHEELDN) == 0x4, "CMouseControllerState::WHEELDN");
+static_assert(sizeof(((CMouseControllerState *)0)->WHEELDN) == 1, "CMouseControllerState::WHEELDN: plugin-sdk's size");
+static_assert(offsetof(CMouseControllerState, wheelDown) == 0x4, "CMouseControllerState::wheelDown");
+static_assert(sizeof(((CMouseControllerState *)0)->wheelDown) == 1, "CMouseControllerState::wheelDown: plugin-sdk's size");
 static_assert(offsetof(CMouseControllerState, x) == 0x8, "CMouseControllerState::x");
 static_assert(sizeof(CMouseControllerState) == 0x10, "CMouseControllerState");
 static_assert(offsetof(COnscreenCounterEntry, m_nCounterOffset) == 0x0, "COnscreenCounterEntry::m_nCounterOffset");
@@ -4954,7 +4980,6 @@ inline float &CStats::WeaponBudget = *(float *)A3(0xa0fdcc, 0, 0);
 inline void CStats::LoadStats(unsigned char *bufferPointer, unsigned int structSize) { return AsiFn<void (__cdecl *)(unsigned char *, unsigned int)>(A3(0x4ca5bb, 0, 0))(bufferPointer, structSize); }
 inline void CStats::SaveStats(unsigned char *bufferPointer, unsigned int *structSize) { return AsiFn<void (__cdecl *)(unsigned char *, unsigned int *)>(A3(0x4ca9f7, 0, 0))(bufferPointer, structSize); }
 inline void CStinger::Deploy(CPed *pPed) { return (this->*AsiFn<void (CStinger::*)(CPed *)>(A3(0x628ef0, 0, 0)))(pPed); }
-inline CStreamingInfo (&CStreaming::ms_aInfoForModel)[7951] = *(CStreamingInfo (*)[7951])A3(0x94ddd0, 0, 0);
 inline size_t &CStreaming::ms_memoryAvailable = *(size_t *)A3(0x94dd54, 0, 0);
 inline size_t &CStreaming::ms_memoryUsed = *(size_t *)A3(0xa0cfdc, 0, 0);
 inline CDirectory *&CStreaming::ms_pExtraObjectsDir = *(CDirectory **)A3(0xa10730, 0, 0);

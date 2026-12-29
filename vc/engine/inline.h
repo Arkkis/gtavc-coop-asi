@@ -253,7 +253,15 @@ inline CCPtrNodePool *CPools::GetPtrNodePool(void) { return ms_pPtrNodePool; }
 inline CEntryInfoNodePool *CPools::GetEntryInfoNodePool(void) { return ms_pEntryInfoNodePool; }
 inline CAudioScriptObjectPool *CPools::GetAudioScriptObjectPool(void) { return ms_pAudioScriptObjectPool; }
 inline int CTxdStore::GetNumFreeSlots(void) { return ms_pTxdPool->GetNoOfFreeSpaces(); }
-inline bool CStreaming::HasModelLoaded(int id) { return ms_aInfoForModel[id].m_loadState == STREAMSTATE_LOADED; }
+// the loading record of a model (or STREAM_OFFSET_TXD + a texture dictionary): the table is where the exe's own code looks for it. A limit
+// adjuster allocates a larger one and rewrites those operands; what stays at the old address never loads anything
+inline CStreamingInfo &
+CStreaming::Info(int32 id)
+{
+	uintptr_t loadStates = *(uintptr_t *)SITE_CStreaming_RequestModel_loadState_operand;
+	return ((CStreamingInfo *)(loadStates - offsetof(CStreamingInfo, m_loadState)))[id];
+}
+inline bool CStreaming::HasModelLoaded(int id) { return Info(id).m_loadState == STREAMSTATE_LOADED; }
 inline uint16 CGeneral::GetRandomNumber(void) { return rand() & 0xFFFF; }
 inline float
 CGeneral::GetRandomNumberInRange(float low, float high)

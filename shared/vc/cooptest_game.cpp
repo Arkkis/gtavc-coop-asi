@@ -9,6 +9,7 @@
 #include "Stinger.h"
 #include "TrafficLights.h"
 #include "Fluff.h"
+#include "opcodes.h"
 namespace CoopTest {
 
 
@@ -1238,6 +1239,116 @@ Hook_COOP_BIKELOG(void)
 	}
 	printf("[COOP] bikelog: bike up.z %.2f right.z %.2f pickedup %d status %d mirror %d; me %s; avatar %s\n",
 		b->GetUp().z, b->GetRight().z, (int)((CBike*)b)->bIsBeingPickedUp, b->GetStatus(), FindMirrorVeh(b) != nil, who[0], who[1]);
+	return false;
+}
+
+// faceped / lookped / stoplook / removesound (host): TURN_PLAYER_TO_FACE_CHAR and PLAYER_LOOK_AT_CHAR_ALWAYS with the nearest script
+// ped, STOP_PLAYER_LOOKING, and REMOVE_SOUND of a handle no command made, run by a script thread of its own (no mission may be on)
+void
+Step_faceped(CPed *me, const char *verb, char *args)
+{
+	if(!isHost) return;
+	bool face = verb[0] == 'f', look = verb[0] == 'l';
+	CPed *pp = face || look ? NearestMissionPedTo(me->GetPosition(), -1) : nil;
+	if((face || look) && !pp){
+		if(!stepRetrying) printf("[COOP] test: step %s: no script ped (tried again for 8 s)\n", verb);
+		stepRetry = true;
+		return;
+	}
+	int op = face ? OP_TURN_PLAYER_TO_FACE_CHAR : look ? OP_PLAYER_LOOK_AT_CHAR_ALWAYS : verb[0] == 's' ? OP_STOP_PLAYER_LOOKING
+		: OP_REMOVE_SOUND;
+	int32 ref = pp ? CPools::GetPedRef(pp) : 0x7FFFFF;
+	uint8 code[16], *c = code;
+	*c++ = (uint8)op;
+	*c++ = (uint8)(op >> 8);
+	if(op != OP_REMOVE_SOUND){	// player 0
+		*c++ = 4;
+		*c++ = 0;
+	}
+	if(op != OP_STOP_PLAYER_LOOKING){
+		*c++ = 1;
+		memcpy(c, &ref, 4);
+		c += 4;
+	}
+	*c++ = 0x4E;	// the thread ends
+	*c++ = 0;
+	memcpy((uint8 *)&CTheScripts::ScriptSpace[SIZE_MAIN_SCRIPT], code, sizeof(code));
+	CTheScripts::StartNewScript(SIZE_MAIN_SCRIPT);
+	printf("[COOP] test: step %s: script thread started, ped %d\n", verb, pp ? ref : -1);
+}
+
+// fullpool (host): the ped pool's own CPool::New on a pool of four slots with no memory behind it: more objects than fit
+void
+Step_fullpool(CPed *me, const char *verb, char *args)
+{
+	uint8 flags[16];
+	memset(flags, 0x80, sizeof(flags));	// all free, the ones behind the pool's end too
+	struct { void *entries; uint8 *flags; int32 size, alloc; } pool = { nil, flags, 4, -1 };
+	int got = 0;
+	for(int i = 0; i < 10; i++) if(((void *(__thiscall *)(void *))0x50F000)(&pool) || i == 0) got++;
+	int past = 0;
+	for(int i = 4; i < 16; i++) past += flags[i] != 0x80;
+	printf("[COOP] test: step fullpool: 10 asked of a pool of 4: %d slots behind its end handed out, next %d\n", past, pool.alloc);
+}
+
+// stepout / aligndoor (host): the anim callbacks of a passenger of the test car: a fleeing one whose step out ended with no door anim, and
+// a ped at the car whose door is none
+void
+Step_stepout(CPed *me, const char *verb, char *args)
+{
+	if(!isHost) return;
+	CPed *pp = nil;
+	for(int i = 0; TestCar() && i < 8 && !pp; i++) pp = TestCar()->pPassengers[i];
+	if(!pp){
+		if(!stepRetrying) printf("[COOP] test: step %s: no passenger in the test car (tried again for 8 s)\n", verb);
+		stepRetry = true;
+		return;
+	}
+	if(verb[0] == 's'){
+		pp->m_pVehicleAnim = nil;
+		pp->m_nPedState = PED_EXIT_CAR;
+		pp->m_vehDoor = 11;	// the right front door
+		((uint8 *)pp)[0x150] |= 0x80;	// bFleeAfterExitingCar, as 0x519CA0 reads it
+		((void (__cdecl *)(void *, void *))0x5199F0)(nil, pp);
+	}else{
+		pp->m_nPedState = PED_ENTER_CAR;
+		pp->m_vehDoor = 5;
+		((void (__cdecl *)(void *, void *))0x51B3A0)(nil, pp);
+	}
+	printf("[COOP] test: step %s: ped %d now state %d, %s\n", verb, CPools::GetPedRef(pp), pp->m_nPedState,
+		pp->bInVehicle ? "in the car" : "out of the car");
+}
+
+// what the other game's hooks of the same names do (shared/iii/cooptest_game.inc)
+bool
+Hook_COOP_TESTGUESTCRIME(void)
+{
+	// test only: a crime of the guest's, registered on its stand-in as its hit events do
+	if(getenv("COOP_TESTGUESTCRIME") && isHost && host.sensor && host.sensor->m_pWanted && frames == EnvFrame("COOP_TESTGUESTCRIME")){
+		CVector at = host.sensor->GetPosition();
+		((void (__thiscall *)(CWanted *, int, const CVector &, uint32, bool))0x4D20B0)(host.sensor->m_pWanted, 3, at, 0x7E57C0DE, false);	// RegisterCrime_Immediately, CRIME_HIT_COP
+		printf("[COOP] test: the guest's crime registered on its stand-in (wanted %d)\n", host.sensor->m_pWanted->GetWantedLevel());
+	}
+	return false;
+}
+
+bool
+Hook_COOP_TESTADRENALINE(void)
+{
+	static bool taken, cleared;
+	if(!getenv("COOP_TESTADRENALINE") || !(isHost ? coopState == COOP_LINKED : guest.guestActive) || !FindPlayerPed()) return false;
+	// test only (either side): this player takes an adrenaline pill, as its pickup gives it
+	if(!taken && frames >= EnvFrame("COOP_TESTADRENALINE")){
+		taken = true;
+		((bool (__cdecl *)(uint16, int))FN_CPickups_GivePlayerGoodiesWithPickUpMI)(COOP_MODEL_PICKUP_ADRENALINE, 0);
+		printf("[COOP] test: %s took adrenaline (time scale %.2f)\n", isHost ? "host" : "guest", CTimer::GetTimeScale());
+	}
+	// ... and loses it at that moment, as getting into a car does (ClearAdrenaline)
+	if(taken && !cleared && getenv("COOP_TESTADRENALINEOFF") && frames >= EnvFrame("COOP_TESTADRENALINEOFF")){
+		cleared = true;
+		((void (__thiscall *)(CPlayerPed *))0x531CC0)(FindPlayerPed());
+		printf("[COOP] test: %s adrenaline cleared\n", isHost ? "host" : "guest");
+	}
 	return false;
 }
 

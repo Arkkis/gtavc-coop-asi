@@ -1,5 +1,6 @@
 // Vice City's part of coop_sidejob.cpp: the functions of the game contract (core/shared/coop_contract.h) for it, compiled on its own
 #include "coop_internal.h"
+#include "opcodes.h"
 
 // a shared job (taxi, paramedic) the partner could take now: it drives a taxi (the owner's ambulance model) and nobody rides in or
 // walks to the owner's car. The partner's car, or nil
@@ -227,6 +228,7 @@ static bool vrStory;	// the armed script is a story mission with a race in it (B
 bool
 GameOddJob(int n)
 {
+	if(!GameScriptKnown()) return false;
 	host.game.ojPass = 0;
 	pizzaTwo = false;
 	host.game.ojPizzas = PIZZA_START;
@@ -813,6 +815,7 @@ static const char *const shopNames[] = { "ammu1", "ammu2", "ammu3", "hard1", "ha
 static int
 ShopIndex(CRunningScript *s)
 {
+	if(!GameScriptKnown()) return -1;
 	for(int i = 0; i < (int)ARRAY_SIZE(shopNames); i++) if(strcmp(s->m_abScriptName, shopNames[i]) == 0) return i;
 	return -1;
 }
@@ -1018,7 +1021,7 @@ GameTaxiDestOpen(int region, int k)	// Starfish Island's gates: the east one ope
 int
 GameTaxiRegion(int lo, int hi)	// the script's own zone test, on its player ($2 = player 0: the job's owner while a side mission runs)
 {
-	if(lo != 1 || hi != 16) return -1;
+	if(lo != 1 || hi != 16 || !GameScriptKnown()) return -1;
 	static const char *mainland[] = { "DTOWN", "A_PORT", "JUNKY", "DOCKS", "HAVANA", "HAITI" };
 	CVector pos = CWorld::Players[0].GetPos();
 	for(int i = 0; i < (int)ARRAY_SIZE(mainland); i++){
@@ -1051,5 +1054,9 @@ CCoop::TaxiDropArea(float *box)	// the drop-off point the taxi job set, as a box
 bool
 GameOnePlayerCommand(CRunningScript *s, const CommandStart &at, int32 cmd, int8 *r)
 {
-	return false;
+	// another main.scm: its side jobs run with the host as the player only, so the guest's car starts none (a job the guest started would
+	// find the host in no such car and fail at once, again and again)
+	if((cmd != OP_IS_PLAYER_IN_MODEL && cmd != OP_IS_PLAYER_IN_TAXI) || GameScriptKnown()) return false;
+	*r = s->ProcessOneCommandInner();
+	return true;
 }

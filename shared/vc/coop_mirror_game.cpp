@@ -72,7 +72,7 @@ int
 CoopObjCarried(CObject *o)
 {
 	CPlayerInfo &pl = CWorld::Players[0];
-	if(!isHost || !pl.m_pRemoteVehicle || CoopScriptVar(3327) != CPools::GetVehicleRef(pl.m_pRemoteVehicle)) return 0;
+	if(!isHost || !pl.m_pRemoteVehicle || !GameScriptKnown() || CoopScriptVar(3327) != CPools::GetVehicleRef(pl.m_pRemoteVehicle)) return 0;
 	int32 ref = CPools::GetObjectPool()->GetIndex(o);
 	for(int i = 0; i < 4; i++)
 		if(CoopScriptVar(3335+i) == ref) return host.game.bombCarry == i+1 ? WOF_CARRIED_GUEST : CoopScriptVar(3392+i) == 1 ? WOF_CARRIED_HOST : 0;
@@ -476,6 +476,7 @@ CCoop::RcFrame(void)
 				v->GetPosition().z);
 		}
 	}
+	if(!GameScriptKnown()) return;	// the bombs are the toy missions' globals
 	RcBombs(v);
 	RcPlaneBomb(v);
 }

@@ -5,6 +5,30 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+- With ZMenu installed, the CO-OP row and the texts on its menu pages are no longer blank
+- When a player changes their model with another mod (ZMenu's model list, for example), the other player now sees it. Both players need this version; a model a mod adds shows only when both have it
+- Changing to one of ZMenu's special models as the host no longer changes the other player too
+- No more second person in the host's seat when the host drives in another ped model
+- CO-OP > PLAYER > PLAYER now also offers the game's own characters: story characters, gangs, police and people of the street, 139 of them, beside DEFAULT and your own skins in `players`. The other player sees the one you pick, with no files to install. Both players need this version
+- Choosing on that row is new: left and right (or the mouse wheel, or the pad) change the character at once, without Enter; hold the key to go through the list, press a letter to jump to the next name that starts with it
+- The lawyer no longer moves his arms the wrong way round (his model file lists the arms in another order than the others). Kent Paul wears his body from the cutscenes: the game's own street version of him is the lawyer's body in textures that do not fit it
+- The CO-OP menu is sorted into sub-menus, in the main and pause menus: PLAYER (skin, name, tag), GAME (CO-OP: ON/OFF, FRAME RATE, REVIVE, MOUSE SMOOTHING), KEYS, and NETWORK AND UPDATES (NET MTU, UPDATES, UPDATE CHANNEL, CRASH REPORTS)
+- CO-OP > KEYS: Backspace on the CHAT KEY row turns the chat key off. Until now only `coopvc.ini` could
+- CO-OP > KEYS: the key rows take the new key in the pause menu too (they waited for it for good there), and in the main menu they show your own keys, not the defaults
+- The other player's remote car bomb (8-Ball's, the kind with a detonator) goes off at their own detonator. Theirs was never handed out, and the host's button could set off their car
+- A car bomb the other player armed counts as theirs: its wanted level and kills no longer go to the host
+- The other player's own crimes are now read out on their own police radio
+- In missions, the other player's character also turns to and looks at the person a mission points the player at, as the host's does
+- Mods with their own story script (total conversions) no longer get Vice City's side job, race, shop and interior rules forced on them: free roam and the mod's missions run linked, the host starts the side jobs, and the 100% checklist is off
+- Adrenaline pills: the slow motion now starts and ends the same for both players, whoever took the pill
+- Fixed: with very many pickups near the players, such as after a big gunfight, the farthest ones vanished and came back on the guest's screen
+- Fixed: police and other chasing cars could take the wrong one of two roads above each other, on bridges and ramps (a fault of the original game)
+- Fixed: people fleeing from a car could stay stuck in the middle of getting out (a fault of the original game)
+- Fixed: crashes when the game runs out of room for people, cars or objects, when a script stops a sound that never started, and when a character tries to use a door the car does not have (faults of the original game)
+- Fixed: a mission script that asked for a player's car just as they got out could crash the host's game
+- Works with Open Limit Adjuster 2: the player who joined saw no cars or people, and the other player sitting in mid-air. With more than 4096 objects allowed, knocked over lamp posts were also sent again all the time
+- Sound effects no longer stay silent after switching to another window from the fullscreen game during co-op: only the music came back, until the game was restarted
+
 ## 0.23.1
 
 - Links with 0.20.0 to 0.23.0, but both players should update

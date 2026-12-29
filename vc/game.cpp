@@ -50,7 +50,6 @@ void GameReadWaitHooks(void);	// fixes.cpp
 void GameVideoModeHooks(void);	// fixes.cpp
 void GameOptionalEngineHooks(void);
 void GameUiHooks(void);	// ui.cpp
-void GameMouseSmoothHook(void);	// mouse.cpp
 void GameNoSoundHook(void);	// hooks.cpp, test only
 
 // test only (COOP_NOMOUSE): CPad::UpdateMouse skipped, the desktop's pointer never turns the camera
@@ -69,7 +68,7 @@ WorldProcessHook(void)
 	GameCoopAfter();
 }
 
-void GameNameMenuFrame(void);	// ui.cpp: the CO-OP page's PLAYER NAME row while it is typed into
+void GameTypingMenuFrame(void);	// ui.cpp: the PLAYER NAME row while it is typed into, a KEYS row while it waits for its key
 static void __cdecl
 GameProcessHook(void)
 {
@@ -86,7 +85,7 @@ GameProcessHook(void)
 		void GameMenuFrameEnd(void);
 		GameMenuFrameEnd();
 	}
-	GameNameMenuFrame();
+	GameTypingMenuFrame();
 	CoreFrame();
 }
 
@@ -114,11 +113,7 @@ FrontendIdleHook(void)
 	MenuFrameWait(GameMenuFrameCap());
 	frontendIdle();
 	CoreMenuFrame();
-	{
-		void GameSettingsMenuFrame(void);	// ui.cpp: the SETTINGS page's key capture
-		GameSettingsMenuFrame();
-		GameNameMenuFrame();
-	}
+	GameTypingMenuFrame();
 }
 
 void GameBeatHooks(void);	// coopframe.cpp

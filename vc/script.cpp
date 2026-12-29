@@ -42,7 +42,9 @@ static const Cmd cmds[] = {	// the handlers with a co-op line (their argument co
 	2}, {OP_SET_PLAYER_AS_LEADER, 2}, {OP_SET_CAR_HEAVY, 2}, {OP_SET_POLICE_IGNORE_PLAYER, 2, 2}, {OP_GENERATE_RANDOM_INT_IN_RANGE, 2},
 	{OP_SET_CHAR_OBJ_GOTO_COORD_ON_FOOT, 3},
 		{OP_TURN_CHAR_TO_FACE_CHAR,
-	2}, {OP_TURN_CHAR_TO_FACE_PLAYER, 2}, {OP_HAS_PICKUP_BEEN_COLLECTED, 1}, {OP_APPLY_BRAKES_TO_PLAYERS_CAR, 2}, {OP_SET_PLAYER_HEALTH, 2},
+	2}, {OP_TURN_PLAYER_TO_FACE_CHAR, 2}, {OP_PLAYER_LOOK_AT_CHAR_ALWAYS, 2},
+	{OP_STOP_PLAYER_LOOKING, 1}, {OP_TURN_CHAR_TO_FACE_PLAYER, 2}, {OP_HAS_PICKUP_BEEN_COLLECTED, 1},
+	{OP_APPLY_BRAKES_TO_PLAYERS_CAR, 2}, {OP_SET_PLAYER_HEALTH, 2},
 		{OP_SET_CHAR_HEALTH,
 	2}, {OP_SET_CAR_HEALTH, 2}, {OP_CHAR_LOOK_AT_PLAYER_ALWAYS, 2}, {OP_LOAD_SPECIAL_CHARACTER, 1, 2}, {OP_SET_CUTSCENE_OFFSET, 3},
 		{OP_DRAW_CORONA, 9},
@@ -266,7 +268,7 @@ static uint8
 HoldupRobbers(CRunningScript *s)
 {
 	// the ambient bank vault (AMBBANK: LOCATE_PLAYER_ANY_MEANS_3D in a 4 m box, then 4 stars): whoever stands in it, not both players
-	if(memcmp(s->m_abScriptName, "AMBBANK", 8) == 0){
+	if(memcmp(s->m_abScriptName, "AMBBANK", 8) == 0 && GameScriptKnown()){
 		const CVector vault(-926.81f, -327.838f, 13.3894f);
 		CPed *hp = CCoop::RealHostPed(), *g = CCoop::GuestStandIn();
 		uint8 in = (hp && (hp->GetPosition() - vault).Magnitude() < 8.0f ? 1 : 0) | (g && (g->GetPosition() - vault).Magnitude() < 8.0f ? 2 : 0);
@@ -289,7 +291,7 @@ GameCompareFilter(bool raw)
 	case OP_IS_BUTTON_PRESSED:
 		if(P[0] == 0 && P[1] == 16 && CCoop::GuestCrossPressed()) raw = true;
 		if(P[0] == 0 && (CCoop::GuestShopping() || CCoop::guestButtons)) raw = CCoop::GuestButton(P[1]);
-		else if(P[0] == 0 && (P[1] == 19 || P[1] == 14)) raw = CCoop::MissionKey(s, raw);
+		else if(P[0] == 0 && (P[1] == 19 || P[1] == 14) && GameScriptKnown()) raw = CCoop::MissionKey(s, raw);
 		if(P[0] == 0 && P[1] == 4) raw = GameCellKey(s, raw);
 		break;
 	// the copy of the guest's car as the guest's game saw it
@@ -345,7 +347,7 @@ static CVector farePos;
 static bool
 Confiscation(CRunningScript *s, int op, const int32 *P, uint32 ip, int8 (*run)(CRunningScript *), int8 *r)
 {
-	if(!CCoop::IsHostLinked() || !s->m_coop.player || _stricmp(s->m_abScriptName, "securi") != 0) return false;
+	if(!CCoop::IsHostLinked() || !s->m_coop.player || !GameScriptKnown() || _stricmp(s->m_abScriptName, "securi") != 0) return false;
 	bool forGuest = s->m_coop.player == 2;
 	switch(op){
 	case OP_GET_CHAR_WEAPON_IN_SLOT: {
@@ -481,7 +483,7 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 	int8 own;
 	if(Confiscation(s, op, P, ip, run, &own)) return own;
 	// SECURI's golf entrance camera shares one global across both players and would put each in the other's cam; GolfSecurityCam runs it per player
-	if(CCoop::IsHostLinked() && _strnicmp(s->m_abScriptName, "securi", 8) == 0
+	if(CCoop::IsHostLinked() && GameScriptKnown() && _strnicmp(s->m_abScriptName, "securi", 8) == 0
 		&& (op == OP_SET_FIXED_CAMERA_POSITION || op == OP_POINT_CAMERA_AT_POINT || op == OP_RESTORE_CAMERA_JUMPCUT
 		|| op == OP_SET_CAMERA_IN_FRONT_OF_PLAYER || op == OP_SWITCH_SECURITY_CAMERA)){
 		s->m_nIp = ip;
@@ -747,8 +749,9 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		s->m_nIp = ip;
 		return 0;
 	}
-	case OP_STORE_CAR_PLAYER_IS_IN_NO_SAVE: {	// "back in a police car?" passed for the other player: its car
+	case OP_STORE_CAR_PLAYER_IS_IN: case OP_STORE_CAR_PLAYER_IS_IN_NO_SAVE: {	// "back in a police car?" passed for the other player: its car
 		CPlayerPed *p = FindPlayerPed();
+		if(op == OP_STORE_CAR_PLAYER_IS_IN && s == CCoop::sideMission) storeVar = VarAt(s, ip);
 		if(!p || p->bInVehicle || !CCoop::IsHostLinked()) break;
 		// the exe's handler, asked with the player on foot, leaves its second argument unread: the script runs on from inside the command (a crash)
 		CPed *other = p == CCoop::RealHostPed() ? CCoop::GuestPedFor(p) : CCoop::RealHostPed();
@@ -757,11 +760,9 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 		int32 h = v ? CPools::GetVehiclePool()->GetIndex(v) : -1;
 		Store(s, &ip, 1, &h);
 		s->m_nIp = ip;
+		if(storeVar) CCoop::SideStoredCar(storeVar);
 		return 0;
 	}
-	case OP_STORE_CAR_PLAYER_IS_IN:
-		if(s == CCoop::sideMission) storeVar = VarAt(s, ip);
-		break;
 	case OP_GET_WHEELIE_STATS: case OP_GET_POSITION_OF_ANALOGUE_STICKS:
 		guestStores = true;
 		break;
@@ -812,6 +813,25 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 	case OP_DISPLAY_RADAR:
 		if(CHud::m_HideRadar != (P[0] == 0)) CCoop::CutEvent(CUT_RADAR, P[0] == 0);
 		break;
+	case OP_STOP_PLAYER_LOOKING:
+		CCoop::CutEvent(CUT_STOP_PLAYER_LOOKING);
+		break;
+	// the guest's player looks at its copy of that char too; -1 the host's player (its avatar there)
+	case OP_PLAYER_LOOK_AT_CHAR_ALWAYS: {
+		CPed *t = PedAt(P[1]);
+		if(t && !CCoop::IsProxy(t)) CCoop::CutEvent(CUT_PLAYER_LOOK_AT_CHAR, 0, t == FindPlayerPed() ? -1 : CPools::GetPedRef(t));
+		break;
+	}
+	// the guest's player turns too; the guest alone passed the check: only it turns (as SET_PLAYER_HEADING)
+	case OP_TURN_PLAYER_TO_FACE_CHAR: {
+		CPed *t = PedAt(P[1]);
+		if(!t) break;
+		bool guestOnly = CCoop::GuestScript();
+		CVector target = t->bInVehicle && t->m_pMyVehicle ? t->m_pMyVehicle->GetPosition() : t->GetPosition();
+		CCoop::CutEvent(CUT_TURN_PLAYER_TO_CHAR, guestOnly ? 1 : 0, 0, 0, &target);
+		if(guestOnly) skip = true;
+		break;
+	}
 	case OP_SET_PLAYER_VISIBLE:
 		if(P[0] == 0 && CCoop::playerHidden != (P[1] == 0)) CCoop::ScriptHidPlayer(P[1] == 0);
 		break;
@@ -1193,7 +1213,7 @@ static TextGetFn textGet;
 static wchar *__fastcall
 TextGetHook(void *text, void *, const char *key)
 {
-	if(key && !strcmp(key, "CO_ONOF")){	// the CO-OP page's switch reads its state
+	if(key && !strcmp(key, "CO_ONOF")){	// the CO-OP: ON/OFF row reads its state
 		static wchar onOff[16];	// style-ok: function-static, the game keeps the returned text
 		AsciiToUnicode(CCoop::off ? "CO-OP: OFF" : "CO-OP: ON", onOff);
 		return onOff;
@@ -1214,7 +1234,7 @@ TextGetHook(void *text, void *, const char *key)
 		return fps;
 	}
 	if(key){
-		extern const char *GameSettingsMenuText(const char *key);	// ui.cpp, the SETTINGS page's rows
+		extern const char *GameSettingsMenuText(const char *key);	// ui.cpp, the sub-menus and their settings
 		if(const char *t = GameSettingsMenuText(key)){
 			static wchar sets[64];	// style-ok: function-static, the game keeps the returned text
 			AsciiToUnicode(t, sets);
@@ -1222,7 +1242,11 @@ TextGetHook(void *text, void *, const char *key)
 		}
 	}
 	const unsigned short *m = key && !strcmp(key, "CO_SKIN") ? CCoop::SkinMenuText() : CoreMenuText(key);
-	return m ? (wchar *)m : CoopHalfText(key, textGet(text, key));
+	if(m) return (wchar *)m;
+	bool ours = patch::Leads(FN_CText_Get, (void *)TextGetHook);	// ZMenu's hook under ours writes itself over it on every call
+	wchar *t = textGet(text, key);
+	if(ours) patch::Again(FN_CText_Get, (void *)TextGetHook);
+	return CoopHalfText(key, t);
 }
 
 void
@@ -1302,4 +1326,20 @@ GameScriptMoreHooks(void)
 	patch::Begin("mission cleanup");
 	cleanOrig = (CleanFn)patch::Hook(FN_CMissionCleanup_Process, CleanHook, 5);
 	patch::End();
+}
+
+// what PLAYER_LOOK_AT_CHAR_ALWAYS and STOP_PLAYER_LOOKING do (0x458608, 0x45869E), for the guest's own player
+void
+ScriptPlayerLooksAtChar(CPed *p, CPed *t)
+{
+	((void (__thiscall *)(CPed *, CEntity *, bool, bool))FN_CPed_SetLookFlag_entity)(p, t, true, false);
+	p->SetLookTimer(60000);
+}
+void
+ScriptPlayerStopsLooking(CPed *p)
+{
+	p->ClearLookFlag();
+	*((uint8 *)p + 0x14C) &= ~0x20;	// it keeps trying to look
+	int32 state = *(int32 *)((char *)p + 0x244);
+	if(state == 2 || state == 3) ((void (__thiscall *)(CPed *))FN_CPed_RestorePreviousState)(p);	// looking to a heading, at an entity
 }
