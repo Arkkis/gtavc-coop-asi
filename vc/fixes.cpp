@@ -566,7 +566,11 @@ static void __cdecl
 StepOutHook(CAnimBlendAssociation *a, void *arg)
 {
 	CPed *ped = (CPed *)arg;
+	// a copy of a ped that leaves the door open there: so does it, but only for this call (the flag would have it flee by itself after)
+	bool open = CCoop::IsLinked() && ped && CCoop::CopyLeavesDoorOpen(ped) && !PedFleesAfterExit(ped);
+	if(open) PedFleesAfterExitSet(ped, true);
 	stepOutCB(a, arg);
+	if(open) PedFleesAfterExitSet(ped, false);
 	if(CCoop::IsLinked() && ped && ped->m_nPedState == PED_EXIT_CAR && ped->bInVehicle
 		&& (!ped->m_pVehicleAnim || ped->m_pVehicleAnim == a)){
 		printf("[COOP] ped %d stepped out of its car with no door anim (it flees): set out of the car\n", CPools::GetPedRef(ped));

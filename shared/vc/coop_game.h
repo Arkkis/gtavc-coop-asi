@@ -15,7 +15,7 @@
 // refuses to compile when the WIRE regions no longer hash to it)
 #define COOP_PROTOCOL 88
 #define COOP_PROTOCOL_MIN 88
-#define COOP_PROTOCOL_WIRE 0xafb53b1fu
+#define COOP_PROTOCOL_WIRE 0xc76bf78au
 
 // WIRE BEGIN (hashed into COOP_WIRE_HASH, see coop_internal.h)
 // the misc packet carries this many script radar blips (III's NUMRADARBLIPS; VC's 75 do not fit one unfragmented packet and go as three
@@ -544,6 +544,9 @@ extern uint32 coopScriptAreaMs;	// when a script's SET_AREA_VISIBLE last changed
 // CoopGait's inverse: idle, walk, run, sprint. Not PEDMOVE_STILL + g: VC's eMoveState has PEDMOVE_JOG between walk and run (no gait
 // of its own), so run came out as JOG and sprint as RUN (a host ped sprinting in PED_ATTACK ran on the guest)
 #define CoopMoveOfGait(g) ((g) == 0 ? PEDMOVE_STILL : (g) == 1 ? PEDMOVE_WALK : (g) == 2 ? PEDMOVE_RUN : PEDMOVE_SPRINT)
+// a ped that gets out without shutting the door (it flees); the seat list carries it
+#define CoopLeavesDoorOpen(p) PedLeavesDoorOpen(p)
+#define CoopTestLeaveOpen(p) PedFleesAfterExitSet(p, true)	// the tests: it gets out like that
 // a seated ped a script made safe from shots (VC: SET_CHAR_CAN_BE_SHOT_IN_VEHICLE 0); the seat list carries it
 #define CoopOccShielded(p) (!(p)->bCanBeShotInVehicle)
 #define CoopOccShield(p, on) do{ if((p)->bCanBeShotInVehicle == (on)){ (p)->bCanBeShotInVehicle = !(on); \

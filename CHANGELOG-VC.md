@@ -3,6 +3,11 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## Unreleased
+
+- Links with 0.20.0 to 0.26.0, but both players should update
+- A car door that a fleeing driver leaves open no longer starts to close on the other player's screen (both players need this version)
+
 ## 0.26.0
 
 - Links with 0.20.0 to 0.25.1, but both players should update

@@ -401,6 +401,10 @@ inline CRunningScript *&ScriptNext(void *script) { return AsiAt<CRunningScript *
 inline CRunningScript *&ScriptPrev(void *script) { return AsiAt<CRunningScript *>(script, 4); }	// CRunningScript::m_pPrev
 inline void PedStopKeepTryingToLook(void *ped) { AsiAt<uint8>(ped, 0x14C) &= ~0x20; }	// CPed::bKeepTryingToLook cleared
 inline void PedFleeAfterExitingCar(void *ped) { AsiAt<uint8>(ped, 0x150) |= 0x80; }	// CPed::bFleeAfterExitingCar set
+inline bool PedFleesAfterExit(void *ped) { return (AsiAt<uint8>(ped, 0x150) & 0x80) != 0; }	// CPed::bFleeAfterExitingCar
+inline void PedFleesAfterExitSet(void *ped, bool on) { uint8 &f = AsiAt<uint8>(ped, 0x150); f = on ? f | 0x80 : f & ~0x80; }
+// getting out it leaves the door open: that flag, or the one of a ped off to fight who jacked it (both read by CPed::PedAnimStepOutCarCB)
+inline bool PedLeavesDoorOpen(void *ped) { return PedFleesAfterExit(ped) || (AsiAt<uint8>(ped, 0x152) & 0x40) != 0; }
 inline uint8 &VehicleCurrentGear(void *veh) { return AsiAt<uint8>(veh, 0x208); }	// CVehicle::m_nCurrentGear
 inline void *HandlingTransmission(void *handling) { return &AsiAt<uint8>(handling, 0x34); }	// tHandlingData::Transmission
 inline uint8 &TransmissionNumGears(void *transmission) { return AsiAt<uint8>(transmission, 0x4A); }	// cTransmission::nNumberOfGears
