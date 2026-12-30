@@ -183,6 +183,7 @@ constexpr uintptr_t FN_CText_Get = 0x584F30;
 constexpr uintptr_t FN_CAutomobile_PlaceOnRoadProperly = 0x586110;
 constexpr uintptr_t FN_CAutomobile_TankControl = 0x5864C0;
 constexpr uintptr_t FN_CAutomobile_VehicleDamage = 0x59B550;
+constexpr uintptr_t FN_CAutomobile_OpenDoor = 0x59CF50;
 constexpr uintptr_t FN_CAutomobile_HydraulicControl = 0x59D260;
 constexpr uintptr_t FN_CCarGenerator_DoInternalProcessing = 0x5A71C0;
 constexpr uintptr_t FN_CPlane_UpdatePlanes = 0x5B19D0;

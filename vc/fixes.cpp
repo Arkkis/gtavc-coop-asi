@@ -596,6 +596,17 @@ AlignHook(CAnimBlendAssociation *a, void *arg)
 	alignCB(a, arg);
 }
 
+// CAutomobile::OpenDoor (0x59CF50) turns the door's frame without a look: a car whose model has not got that door (a car without doors whose
+// status no longer says missing, a mod's car) read a null frame as a ped got out (crash at 0x4DFB30)
+typedef void (__thiscall *OpenDoorFn)(CAutomobile *, int, int, float);
+static OpenDoorFn openDoor;
+static void __fastcall
+OpenDoorHook(CAutomobile *a, int, int component, int door, float ratio)
+{
+	if(component < 0 || component >= (int)ARRAY_SIZE(a->m_aCarNodes) || !a->m_aCarNodes[component]) return;
+	openDoor(a, component, door, ratio);
+}
+
 // CPool::New (every pool's copy): `if(++m_allocPtr == m_size)` leaves m_allocPtr at m_size when the pool is full, and the next New counts
 // past the end for good: it hands out slots of the memory behind the pool. The test's `jne` turned `jl` (signed) makes it `>=`.
 static const uintptr_t (&poolNewWrap)[12] = SITES_CPool_New_wrap_tests;
@@ -708,6 +719,9 @@ GameFixHooks(void)
 	patch::End();
 	patch::Begin("fix: car door that is none");
 	alignCB = (AnimCbFn)patch::Detour(FN_CPed_PedAnimAlignCB, AlignHook, 7);
+	patch::End();
+	patch::Begin("fix: door the car has not got");
+	openDoor = (OpenDoorFn)patch::Hook(FN_CAutomobile_OpenDoor, OpenDoorHook, 6);
 	patch::End();
 	patch::Begin("fix: street car spawn collision test");
 	patch::CallAt(SITE_SpawnTestStub_call, SpawnTestStub, "\xC6\x44\x24\x18\x00", 5);
