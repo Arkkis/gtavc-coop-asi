@@ -7,6 +7,7 @@ Changes not yet in a release wait under Unreleased.
 
 - Links with 0.20.0 to 0.26.0, but both players should update
 - A car door that a fleeing driver leaves open no longer starts to close on the other player's screen (both players need this version)
+- People bumped by someone running past no longer stumble on the second player's screen only
 
 ## 0.26.0
 

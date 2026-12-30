@@ -141,6 +141,7 @@ constexpr uintptr_t FN_CPed_UpdateFromLeader = 0x521070;
 constexpr uintptr_t FN_CPed_SetObjective_eObjective_voidp = 0x521F10;	// CPed::SetObjective (eObjective, void *)
 constexpr uintptr_t FN_CPed_DriveVehicle = 0x522AA0;
 constexpr uintptr_t FN_CPed_KillPedWithCar = 0x523CD0;
+constexpr uintptr_t FN_CPed_CollideWithPed = 0x524920;
 constexpr uintptr_t FN_CPed_InflictDamage = 0x525B20;
 constexpr uintptr_t FN_CPed_FightHitPed = 0x527800;
 constexpr uintptr_t FN_CPed_FightStrike = 0x5282E0;

@@ -244,6 +244,16 @@ typedef void (__thiscall *VehDamageFn)(CVehicle *, CEntity *, int, float, float,
 static PedDamageFn pedDamage;
 static VehDamageFn vehDamage;
 
+typedef void (__thiscall *PedBumpFn)(CPed *, CPed *);
+static PedBumpFn pedBump;
+
+static void __fastcall
+PedBumpHook(CPed *ped, void *, CPed *other)
+{
+	pedBump(ped, other);
+	CCoop::PedBumped(other, ped);
+}
+
 static bool __fastcall
 PedDamageHook(CPed *ped, void *, CEntity *by, int method, float damage, int piece, uint8 dir)
 {
@@ -1220,6 +1230,7 @@ void
 GameCoreEngineHooks(void)
 {
 	pedDamage = (PedDamageFn)patch::Hook(FN_CPed_InflictDamage, PedDamageHook, 6);	// CPed::InflictDamage
+	pedBump = (PedBumpFn)patch::Hook(FN_CPed_CollideWithPed, PedBumpHook, 5);	// CPed::CollideWithPed
 	// fld [abs]: moves as it is
 	fightStrike = (FightStrikeFn)patch::Hook(FN_CPed_FightStrike, FightStrikeHook, 6);
 	// always: a blow that lands is seen (the guest's avatar, FightStrikeHook); and test only (COOP_DAMAGETRACE): the fist fight, step by step
