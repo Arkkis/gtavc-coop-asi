@@ -4,7 +4,8 @@
 int
 GameWeaponAnimGroup(int weapon)
 {
-	return weapon > WEAPONTYPE_UNARMED && weapon < WEAPONTYPE_TOTALWEAPONS ? CWeaponInfo::GetWeaponInfo((eWeaponType)weapon)->m_AnimToPlay
+	// (bare hands too: a street ped's punch on the move is of the unarmed group)
+	return weapon >= WEAPONTYPE_UNARMED && weapon < WEAPONTYPE_TOTALWEAPONS ? CWeaponInfo::GetWeaponInfo((eWeaponType)weapon)->m_AnimToPlay
 		: -1;
 }
 int GameAssocGroup(CAnimBlendAssociation *a){ return a->groupId; }

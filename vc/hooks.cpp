@@ -269,8 +269,10 @@ PedDamageHook(CPed *ped, void *, CEntity *by, int method, float damage, int piec
 	if(CCoop::AvatarHit(ped, by, method, damage, piece, dir)) return false;
 	// a player burning in its own game burns (the other player's flames lit it)
 	if(!CCoop::ApplyingRemoteHit() && !(ped->IsPlayer() && method == WEAPONTYPE_FLAMETHROWER && ped->m_pFire)
-		&& (CCoop::IsAvatarHarmless(by) || (CCoop::IsProxy(by) && ped->IsPlayer())))
+		&& (CCoop::IsAvatarHarmless(by) || (CCoop::IsProxy(by) && ped->IsPlayer()))){
+		CCoop::HarmlessHit(ped);
 		return false;
+	}
 	if(CCoop::OnDamage(ped, by, method, damage, piece)) return false;
 	static bool trace = TestEnv("COOP_DAMAGETRACE") != nil;	// test only: what the exe's handler made of each hit
 	// revive: the hit that would kill the local player leaves it down instead (lent health around the exe's handler)

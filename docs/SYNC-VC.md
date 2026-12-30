@@ -26,6 +26,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - The player model another mod loads (Rainbomizer): the other player sees it
 - A vehicle another mod makes in the guest's game (a trainer such as ZMenu): the host's game gets the real one, with the guest in its seat; at most 16 at a time for each guest, and not a train, a plane or the police helicopter (`local_car_driven`)
 - An object or a ped another mod makes in the guest's game: the host's game gets the real one. An object's later moves and its removal follow; its scale does not. A ped keeps running on the guest, with the weapon and orders the mod gave it. At most 64 objects and 16 peds at a time for each guest; a ped made inside a vehicle is shared once it is on foot (`local_entities`)
+- Every animation of the people in the street, on foot and in cars, and of both players: the same ones on both sides, compared by `anims_clips_1` to `anims_clips_6` (each clip of the game), `anims_street`, `anims_panic` and `anims_fight`. A copy's own flinches, falls, wall bumps and waits that its original does not play are taken off at once
 - Position, speed, heading, gait, animations, the legs' turn when walking diagonally (the other player's avatar)
 - Where the player looks and aims (lock-on: the exe has no free aim); throw strength
 - Controls held for both while the host's scene runs (cutscene, phone call)
