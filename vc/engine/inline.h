@@ -428,3 +428,11 @@ inline uint32 &MusicNextTrack(void *music) { return AsiAt<uint32>(music, 0x3990)
 inline float &MouseStateY(void *mouse) { return AsiAt<float>(mouse, 0xC); }	// CMouseControllerState::y, after x
 inline CPed *&PlayerInfoHooker(void *info) { return AsiAt<CPed *>(info, 0xC8); }	// CPlayerInfo::m_pHooker
 inline uint8 &ProjectileInfoInUse(void *info) { return AsiAt<uint8>(info, 0xC); }	// CProjectileInfo::m_bInUse as the exe tests it: any value but 0
+// the weapon and the ped that last damaged this vehicle: what the scripts ask
+inline uint8 &AsiVehDamageWeapon(CVehicle *v) { return AsiAt<uint8>(v, 0x234); }
+inline CEntity *&AsiVehDamagedBy(CVehicle *v) { return AsiAt<CEntity *>(v, 0x238); }
+// a blow or crash on a car: its dents, doors and health (impulse 0: the collision record's)
+inline void AsiCarDamage(CVehicle *v, float impulse, uint32 piece)
+{
+	AsiFn<void (__thiscall *)(CVehicle *, float, uint32)>(FN_CAutomobile_VehicleDamage)(v, impulse, piece);
+}

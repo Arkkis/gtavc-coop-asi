@@ -54,6 +54,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 ### Vehicles
 - The guest's own vehicle: steering, pedals, bike lean, damage, dents, lost parts, lights; how smoothly it rides on the host
 - Doors, bonnet, boot, horn, siren, engine (and remote gear shifting/pedals for audio), alarm, tyres (flat on both screens)
+- The guest's melee weapons on a car: dents, doors, health; bare hands do nothing to a car in Vice City, the host's neither (`guest_melee_car`, 2026-12-30)
 - Seats: driver, passengers, pillion (including cutscenes started while riding pillion), steal by holding the key (also from a rider holding the throttle: `bike_steal_throttle`), carjacks, boarding from a pier; an old pillion is not hurt by the bike's blast (`pillion_blast_seated`, `pillion_blast_on`)
 - How smoothly the other player's car moves: riding in it (`ride_host_drives`, `ride_guest_drives`, `ride_guest_drives_traffic`), watched from the street (`watch_host_drives`, `watch_guest_drives`)
 - Colours, variation parts, AI steering of mirrored vehicles

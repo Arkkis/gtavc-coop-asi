@@ -1446,8 +1446,11 @@ static void __cdecl ClearExcitingHook(const CVector &at, float r, uint8 b)
 }
 typedef void (__thiscall *DamageFn)(CVehicle *, float, uint32);
 static DamageFn vehicleDamage;
+extern CEntity *meleeBy;	// hooks.cpp: a ped's CWeapon::FireMelee runs
+extern int meleeWeapon;
 static void __fastcall VehicleDamageHook(CVehicle *v, void *, float impulse, uint32 piece)
 {
+	if(meleeBy && CCoop::MeleeCar(v, meleeBy, meleeWeapon, impulse, piece, v->GetPosition(), CVector(0.0f, 0.0f, 0.0f))) return;
 	bool lift = CCoop::IsLinked() && v->bOnlyDamagedByPlayer && v->m_pDamageEntity && v->m_pDamageEntity != (CEntity *)FindPlayerVehicle()
 		&& CCoop::IsPlayersCar(v->m_pDamageEntity);
 	if(lift) v->bOnlyDamagedByPlayer = false;	// the guest's car counts as the player's

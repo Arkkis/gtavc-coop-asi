@@ -1117,19 +1117,23 @@ static void __fastcall DriveByBoat(CVehicle *v) { DriveBy(driveBy[2], v); }
 // civilian: for the call it is of another type, so a civilian's blow hurts it as it would the player.
 typedef bool (__thiscall *MeleeFn)(CWeapon *, CEntity *, CVector *);
 static MeleeFn melee;
+CEntity *meleeBy;	// who strikes just now, and with what: sync.cpp's VehicleDamageHook
+int meleeWeapon;
 static bool __fastcall MeleeHook(CWeapon *w, void *, CEntity *shooter, CVector *src)
 {
+	meleeBy = shooter;
+	meleeWeapon = w->m_eWeaponType;
 	CPed *a = nil;
 	if(shooter && shooter->IsPed())
 		for(int i = 0; i < PedNumNearPeds(shooter) && i < 10 && !a; i++){	// its near peds
 			CPed *p = PedNearPed(shooter, i);
 			if(p && p != shooter && CCoop::IsProxy(p) && p->m_nPedType == ((CPed *)shooter)->m_nPedType) a = p;
 		}
-	if(!a) return melee(w, shooter, src);
-	uint32 type = a->m_nPedType;
-	a->m_nPedType = type + 1;
+	uint32 type = a ? a->m_nPedType : 0;
+	if(a) a->m_nPedType = type + 1;
 	bool r = melee(w, shooter, src);
-	a->m_nPedType = type;
+	if(a) a->m_nPedType = type;
+	meleeBy = nil;
 	return r;
 }
 

@@ -2587,6 +2587,23 @@ GameGuestOwnFade(int ms)
 }
 
 void
+GameMeleeCar(CVehicle *v, CPed *by, int weapon, float impulse, int piece, const CVector &, const CVector &)
+{
+	if(!v->IsCar()) return;	// as CWeapon::FireMelee: cars only
+	if(by && v->bIsLawEnforcer) ((CPlayerPed *)by)->SetWantedLevelNoDrop(1);
+	// the last thing it crashed into would change the blow (CAutomobile::VehicleDamage reads it as this one's cause)
+	CEntity *hitBy = v->m_pDamageEntity;
+	v->m_pDamageEntity = nil;
+	float was = v->m_fHealth;
+	AsiCarDamage(v, impulse, piece);
+	v->m_pDamageEntity = hitBy;
+	if(by && v->m_fHealth < was){	// what the scripts ask: by which weapon, and whose
+		AsiVehDamageWeapon(v) = weapon;
+		AsiVehDamagedBy(v) = by;
+		by->RegisterReference(&AsiVehDamagedBy(v));
+	}
+}
+void
 GameBurstTyre(CVehicle *v, int wheel)
 {
 	if(v->IsBike() && wheel > 1) wheel -= 2;

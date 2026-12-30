@@ -5,6 +5,7 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+- The joining player's melee weapons now damage the host's cars and their doors, for both players (both need this version)
 - Someone who changes weapon in the middle of an attack no longer keeps the old weapon's movement on the other player's screen
 - People and police no longer flinch on one player's screen from shots that did not hit them
 - People no longer play a fall or a bump into a wall on one player's screen that they do not play on the other's
