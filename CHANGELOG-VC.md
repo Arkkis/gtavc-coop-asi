@@ -3,6 +3,11 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## 0.26.2
+
+- Links with 0.20.0 to 0.26.1
+- With PLAYERS set to 3 or more and Open Limit Adjuster installed, the host's game no longer crashes when someone joins
+
 ## 0.26.1
 
 - Links with 0.20.0 to 0.26.0, but both players should update

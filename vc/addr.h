@@ -451,6 +451,7 @@ constexpr uintptr_t SITE_ArmyNeeded_call = 0x408F03;	// the call ArmyNeeded repl
 constexpr uintptr_t SITE_keepArmy_pointer = 0x409001;	// the operand that points at the global keepArmy replaces
 constexpr uintptr_t SITE_ViceNeeded_call = 0x409116;	// the call ViceNeeded replaces
 constexpr uintptr_t SITE_CStreaming_RequestModel_loadState_operand = 0x40E32B;	// mov al, ms_aInfoForModel[..].m_loadState: the address in it
+constexpr uintptr_t SITE_CColStore_LoadCollision_firstId_operand = 0x62A662;	// lea eax, [ebx + 7885]: the first collision slot's streaming id
 constexpr uintptr_t SITE_CStreaming_Update_LoadCollision_1 = 0x40F03A;	// CStreaming::Update's first call to LoadCollision
 constexpr uintptr_t SITE_CStreaming_Update_LoadCollision_2 = 0x40F07C;	// CStreaming::Update's second call to LoadCollision
 constexpr uintptr_t SITE_WeaveDistance_call_422D9E = 0x422D9E;	// the call WeaveDistance replaces

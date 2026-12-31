@@ -1937,7 +1937,9 @@ static bool colKeep;	// not in a cutscene away from the player: every guest's gr
 static void __cdecl
 ColRemoveHook(int32 id)
 {
-	const ColSlot &s = *(const ColSlot *)(**(char ***)ADDR_CColStore_pool + (id - 7885)*0x30 + 8);	// 0xA0D8B4 CColStore's pool
+	// the first slot's id as the exe's own code has it: Open Limit Adjuster moves it (7885 in the plain game)
+	int32 firstId = *(int32 *)SITE_CColStore_LoadCollision_firstId_operand;
+	const ColSlot &s = *(const ColSlot *)(**(char ***)ADDR_CColStore_pool + (id - firstId)*0x30 + 8);	// 0xA0D8B4 CColStore's pool
 	CoopPlace p;
 	for(int i = 0; colKeep && CoopMultiMany() && i < CoopMultiCount(); i++){
 		if(!CoopMultiPlace(i, p) || p.at.x < s.left || p.at.x > s.right || p.at.y < s.bottom || p.at.y > s.top) continue;
