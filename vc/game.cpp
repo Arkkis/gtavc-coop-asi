@@ -21,7 +21,7 @@ const GameInfo gameInfo = { "GTA Vice City", (int*)ADDR_gGameState, (int*)ADDR_F
 	// the entry point of 1.0, 1.1 and Steam, as plugin-sdk's GetGameVersion reads them (image base 0x400000)
 	{ ADDR_entry_point_10 - ADDR_image_base, ADDR_entry_point_11 - ADDR_image_base, ADDR_entry_point_steam - ADDR_image_base },
 	pools, sizeof(pools) / sizeof(*pools),
-	"GTAVC.WidescreenFix.asi" };
+	"GTAVC.WidescreenFix.asi", "GTAVC.FusionFix.asi" };
 
 // the exe's own function; this file does without the engine headers and their calls.h
 static void *PlayerPed(void) { return ((void *(__cdecl*)(void))FN_FindPlayerPed)(); }
