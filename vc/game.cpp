@@ -51,6 +51,7 @@ void GameCoreEngineHooks(void);
 void GameStartupEngineHooks(void);
 void GameReadWaitHooks(void);	// fixes.cpp
 void GameVideoModeHooks(void);	// fixes.cpp
+void GameModelFileHooks(void);
 void GameOptionalEngineHooks(void);
 void GameUiHooks(void);	// ui.cpp
 void GameNoSoundHook(void);	// hooks.cpp, test only
@@ -144,6 +145,7 @@ GameHooks(int build)
 	GameStartupEngineHooks();
 	GameReadWaitHooks();
 	GameVideoModeHooks();
+	GameModelFileHooks();
 	GameBeatHooks();
 	// the sector lists' entry nodes (CEntryInfoNode, 0x14 bytes each): 3200 in the exe, of which a game alone already uses about 2980; every
 	// mirrored ped and car takes more, and an empty pool returned nil that CPhysical::Add wrote through (crash at 0x4BB1A2 with many mirror peds). Twice as

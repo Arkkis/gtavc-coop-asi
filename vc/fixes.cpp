@@ -8,8 +8,11 @@
 #include "../core/src/patch.h"
 #include "../core/src/readwait.h"
 #include "../core/src/soundback.h"
+#include "../core/src/modelfile.h"
+#include "../core/src/textguard.h"
 #include "coop_rules.h"	// CoopHeightOnLine
 #include "coop_transport.h"	// NowMs
+#include <intrin.h>
 #include <algorithm>
 
 // 1. CPed::DeleteRwObject (0x50D8D0, slot 6 of every ped vtable) is `call CEntity::DeleteRwObject; ret`: the clump goes and with it the seat anim
@@ -531,6 +534,7 @@ static NumberLinesFn numberLines;
 static int __cdecl
 NumberLinesHook(float x, float y, wchar *text)
 {
+	TextGuard guard((uint16_t *&)text, "GetNumberLines", _ReturnAddress());
 	WideLine wide(*(bool *)ADDR_CFont_centre || *(bool *)ADDR_CFont_rightJustify ? 0.0f : x, text);
 	return numberLines(x, y, text);
 }
@@ -539,6 +543,7 @@ static TextRectFn textRect;
 static void __cdecl
 TextRectHook(void *rect, float x, float y, wchar *text)
 {
+	TextGuard guard((uint16_t *&)text, "GetTextRect", _ReturnAddress());
 	WideLine wide(*(bool *)ADDR_CFont_centre ? 0.0f : x, text);
 	textRect(rect, x, y, text);
 }
@@ -649,6 +654,15 @@ static __declspec(naked) void RemoteCarGoneStub(void) { __asm {
 gone:
 	ret } }
 
+// The loader reads default.dat before the game's first frame: in with the patches DllMain makes.
+void
+GameModelFileHooks(void)
+{
+	static const char *const needed[] = { "AIR_VLO", "WHEELS", nullptr };
+	static const ModelFileSites sites = { SITE_modelFile_open, SITE_clumpFile_open, SITE_markerFile_open, FN_RwStreamOpen };
+	ModelFileHooks(sites, needed);
+}
+
 void
 GameFixHooks(void)
 {
@@ -718,6 +732,8 @@ GameFixHooks(void)
 	numberLines = (NumberLinesFn)patch::Hook(FN_CFont_GetNumberLines, NumberLinesHook, 5);
 	textRect = (TextRectFn)patch::Hook(FN_CFont_GetTextRect, TextRectHook, 6);
 	patch::End();
+	static const TextGuardSites textSites = { FN_CFont_PrintString, 7, FN_CFont_GetStringWidth, 6 };
+	TextGuardHooks(textSites);
 	patch::Begin("fix: full pool overrun");
 	for(uintptr_t at : poolNewWrap) if(*(uint8 *)at == 0x75 && *(uint8 *)(at - 2) == 0x39 && patch::Untouched(at, 1)){
 		static const uint8 jl = 0x7C;

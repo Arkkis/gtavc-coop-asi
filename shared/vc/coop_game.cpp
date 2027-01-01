@@ -1035,19 +1035,20 @@ CoopHalfText(const char *key, wchar *text)
 	if(!text || !CCoop::IsHostLinked()) return text;
 	for(int i = 0; i < (int)ARRAY_SIZE(halfTexts); i++){
 		if(strcmp(key, halfTexts[i].key) != 0) continue;
-		static wchar out[ARRAY_SIZE(halfTexts)][160];
+		static wchar out[ARRAY_SIZE(halfTexts)][256];
 		const char *from = halfTexts[i].from, *to = halfTexts[i].to;
 		int fl = strlen(from), o = 0;
-		for(wchar *c = text; *c && o < 150; ){
+		for(wchar *c = text; *c && o < (int)ARRAY_SIZE(out[i]) - 1; ){
 			int k = 0;
 			while(k < fl && c[k] == (wchar)from[k]) k++;
 			if(k == fl){
-				for(const char *t = to; *t && o < 150; t++) out[i][o++] = *t;
+				for(const char *t = to; *t && o < (int)ARRAY_SIZE(out[i]) - 1; t++) out[i][o++] = *t;
 				c += fl;
 			}
 			else out[i][o++] = *c++;
 		}
 		out[i][o] = 0;
+		CoopTextCloseCodes((uint16*)out[i]);
 		printf("[COOP] briefing %s says %s\n", key, to);	// always on
 		return out[i];
 	}

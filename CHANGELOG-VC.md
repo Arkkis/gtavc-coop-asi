@@ -3,6 +3,18 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
+## Unreleased
+
+## 0.26.5
+
+- Links with 0.20.0 to 0.26.4
+- When one of the game's own model files is missing or in use, the game now says which file it is and closes, instead of crashing
+- A model file that a mod lists but that cannot be opened no longer crashes the game: it is skipped and named in the log
+- Fixed a possible crash of the joining player when a very long text from a mod or a translation was cut off in the middle of a colour or key code
+- A text with a broken colour or key code no longer makes the font read past the end of the text, which could crash the game
+- The game no longer asks for a crash report because of a harmless error at the start
+- The log no longer holds the name you play with, and it now says that a crash dump file can hold names and addresses
+
 ## 0.26.4
 
 - Links with 0.20.0 to 0.26.3
