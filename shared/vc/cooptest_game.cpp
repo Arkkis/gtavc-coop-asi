@@ -1294,6 +1294,32 @@ Step_fullpool(CPed *me, const char *verb, char *args)
 	printf("[COOP] test: step fullpool: 10 asked of a pool of 4: %d slots behind its end handed out, next %d\n", past, pool.alloc);
 }
 
+// animunload:block (either side): that animation block (STRIP, a weapon's) thrown out by the
+// streaming whoever plays from it, as the game's own removal by a script or a cutscene does
+void
+Step_animunload(CPed *me, const char *verb, char *args)
+{
+	CAnimBlock *b = CAnimManager::GetAnimationBlock(args);
+	if(!b) return;
+	int playing = 0;
+	for(int i = CPools::GetPedPool()->GetSize() - 1; i >= 0; i--){
+		CPed *p = CPools::GetPedPool()->GetSlot(i);
+		if(!p || !p->GetClump()) continue;
+		for(CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation(p->GetClump()); a; a = RpAnimBlendGetNextAssociation(a)){
+			int idx = a->hierarchy - CAnimManager::GetAnimation(0);
+			if(idx >= b->firstIndex && idx < b->firstIndex + b->numAnims) playing++;
+		}
+	}
+	if(!playing){	// as soon as somebody plays from it
+		if(!stepRetrying) printf("[COOP] test: step animunload: nobody plays from %s (tried again for 8 s)\n", args);
+		stepRetry = true;
+		return;
+	}
+	printf("[COOP] test: step animunload: %s thrown out with %d animations playing from it, %d references\n", args, playing, *(int16*)((char*)b + 0x16));
+	CStreaming::RemoveAnim(CAnimManager::GetAnimationBlockIndex(args));
+	printf("[COOP] test: step animunload: %s %s\n", args, b->isLoaded ? "STILL LOADED" : "gone");
+}
+
 // stepout / aligndoor (host): the anim callbacks of a passenger of the test car: a fleeing one whose step out ended with no door anim, and
 // a ped at the car whose door is none
 void

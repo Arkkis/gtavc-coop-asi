@@ -2025,6 +2025,7 @@ AdrenalineFrame(void)	// both, linked: the time scale on each change (the host's
 void
 GameFrameStart(void)
 {
+	AnimGuardFrame(coopState == COOP_LINKED);
 	AdrenalineFrame();
 	bool known = GameScriptKnown();
 	if(known) GolfSecurityCam();

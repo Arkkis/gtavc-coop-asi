@@ -32,5 +32,6 @@ GameGroupHasAnim(int group, int id)
 		CStreaming::RequestAnim(CAnimManager::GetAnimationBlockIndex(b->name), STREAMFLAGS_DEPENDENCY);
 		return false;
 	}
+	if(b) AnimGuardHold(CAnimManager::GetAnimationBlockIndex(b->name));	// the caller plays it now
 	return g->assocList && id >= g->firstAnimId && id < g->firstAnimId + g->numAssociations;
 }

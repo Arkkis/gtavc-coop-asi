@@ -153,11 +153,13 @@ bool &CWeather::bScriptsForceRain = ownForceRain;
 bool &CPhoneInfo::bDisplayingPhoneMessage = *(bool *)ADDR_bDisplayingPhoneMessage;
 int32 &CStats::BestTimeBombDefusal = ownBombTime;
 
-// streaming: an animation block is a streamed file after the models, texture and collision slots (7916 in VC); island LODs
+// streaming: an animation block is a streamed file after the models, texture and collision slots (from 7916, which Open Limit Adjuster
+// moves: read from the exe's code); island LODs
 // (CStreaming::islandLODbeach 0x6F7720, islandLODmainland 0x6F7724) as at the end of RequestBigBuildings (0x40E260)
+int32 AnimStreamBase(void);	// animguard.cpp
 static void RequestModelAt(int32 id, int32 flags) { exe::StreamingRequestModel(id, flags); }
-void CStreaming::RequestAnim(int32 id, int32 flags) { RequestModelAt(id + 7916, flags); }
-void CStreaming::RemoveAnim(int32 id) { RemoveModel(id + 7916); }
+void CStreaming::RequestAnim(int32 id, int32 flags) { RequestModelAt(id + AnimStreamBase(), flags); }
+void CStreaming::RemoveAnim(int32 id) { RemoveModel(id + AnimStreamBase()); }
 void CStreaming::RequestIslands(eLevelName level)
 {
 	// level 1 and 2 as RequestBigBuildings compares them

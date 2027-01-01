@@ -640,6 +640,15 @@ static __declspec(naked) void ChaseZStub(void) { __asm {
 	pop eax
 	ret } }
 
+// CPlayerInfo::Process, 2 s after a script took the remote car back: it marks the car for removal through m_pRemoteVehicle (ecx) without
+// asking whether it still exists. A car removed in between has cleared that pointer. What the code replaced left in al is not read.
+static __declspec(naked) void RemoteCarGoneStub(void) { __asm {
+	test ecx, ecx
+	jz gone
+	or byte ptr [ecx+0x53], 0x80	// bRemoveFromWorld
+gone:
+	ret } }
+
 void
 GameFixHooks(void)
 {
@@ -714,6 +723,9 @@ GameFixHooks(void)
 		static const uint8 jl = 0x7C;
 		patch::Bytes(at, &jl, 1);
 	}
+	patch::End();
+	patch::Begin("fix: remote car gone before its end");
+	patch::CallAt(SITE_CPlayerInfo_Process_removeRemoteCar, RemoteCarGoneStub, "\x8A\x41\x53\x24\x7F\x0C\x80\x88\x41\x53", 10);
 	patch::End();
 	patch::Begin("fix: REMOVE_SOUND of a handle never made");
 	soundAt = (SoundAtFn)patch::Call(SITE_SoundAtHook_call, SoundAtHook);

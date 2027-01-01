@@ -1994,6 +1994,7 @@ LoadColHook(const CVector2D &pos)
 }
 
 void GameFixHooks(void);	// fixes.cpp
+void AnimGuardHooks(void);	// animguard.cpp
 void GameScriptMoreHooks(void);	// script.cpp
 // --- a bullet's hit on an object (CCoop::GuestShotObject in CWeapon::DoBulletImpact, 0x5CEE60): the guest's own hit on a mirrored
 // mission object goes to the host, the avatar's copy on the host does nothing. The sparks stay: for the call the object takes no push and
@@ -2430,6 +2431,7 @@ GameOptionalEngineHooks(void)
 	objCtor = (ObjCtorFn)patch::Detour(FN_CObject_CObject, ObjCtorHook, 8);	// the entry: a mod may call it directly
 	patch::End();
 	GameFixHooks();
+	AnimGuardHooks();
 	GameScriptMoreHooks();
 	// ui.cpp: the menu while linked
 	{

@@ -566,6 +566,9 @@ extern uint32 coopScriptAreaMs;	// when a script's SET_AREA_VISIBLE last changed
 #define CoopObjAreaBits(o) (((o)->m_area & WOF_AREA_MASK) << WOF_AREA_SHIFT)
 #define CoopObjSetArea(o, flags) do{ int8 a_ = (int8)(((flags) >> WOF_AREA_SHIFT) & WOF_AREA_MASK); if((o)->m_area != a_){ (o)->m_area = a_; \
 	printf("[COOP] world object model %d shows in area %d\n", (o)->GetModelIndex(), a_); } }while(0)
+// vc/animguard.cpp: a reference of ours on the animation blocks somebody plays from, looked at anew every frame; Hold: at once
+void AnimGuardFrame(bool linked);
+void AnimGuardHold(int block);
 void GameHeliSmokes(class CVehicle *v, bool on);
 bool GameIsGuestTaxi(class CVehicle *v);	// host: the shortcut taxi that waits for the guest
 void GameVehBitApply(class CVehicle *v, bool on);
