@@ -7,6 +7,7 @@ Changes not yet in a release wait under Unreleased.
 - Fixed a crash of the host right after a remote control mission (Demolition Man) when the remote vehicle was already gone
 - Fixed a crash when the game unloads an animation while someone is still using it, such as the dancers in the strip club
 - The log now names the mod that raised an error before the main menu appeared
+- When co-op cannot start because of the game's version or another mod, a window now says why and what to do, and the crash window says it too
 
 ## 0.26.3
 
