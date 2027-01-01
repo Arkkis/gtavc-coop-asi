@@ -433,6 +433,8 @@ inline uint32 *MusicTrack(void *music, int s) { return &AsiAt<uint32>(music, 0x1
 inline uint32 &MusicFrontendTrack(void *music) { return AsiAt<uint32>(music, 0x3984); }	// cMusicManager::m_nFrontendTrack
 inline uint32 &MusicPlayingTrack(void *music) { return AsiAt<uint32>(music, 0x3988); }	// cMusicManager::m_nPlayingTrack
 inline uint32 &MusicNextTrack(void *music) { return AsiAt<uint32>(music, 0x3990); }	// cMusicManager::m_nNextTrack
+inline int16 &AnimBlockRefs(CAnimBlock *b) { return AsiAt<int16>(b, 0x16); }	// CAnimBlock::refCount
+inline void *&AnimCallbackArg(CAnimBlendAssociation *a) { return AsiAt<void *>(a, 0x38); }	// CAnimBlendAssociation::callbackArg
 inline float &MouseStateY(void *mouse) { return AsiAt<float>(mouse, 0xC); }	// CMouseControllerState::y, after x
 inline CPed *&PlayerInfoHooker(void *info) { return AsiAt<CPed *>(info, 0xC8); }	// CPlayerInfo::m_pHooker
 inline uint8 &ProjectileInfoInUse(void *info) { return AsiAt<uint8>(info, 0xC); }	// CProjectileInfo::m_bInUse as the exe tests it: any value but 0

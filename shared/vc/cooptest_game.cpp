@@ -1315,7 +1315,7 @@ Step_animunload(CPed *me, const char *verb, char *args)
 		stepRetry = true;
 		return;
 	}
-	printf("[COOP] test: step animunload: %s thrown out with %d animations playing from it, %d references\n", args, playing, *(int16*)((char*)b + 0x16));
+	printf("[COOP] test: step animunload: %s thrown out with %d animations playing from it, %d references\n", args, playing, AnimBlockRefs(b));
 	CStreaming::RemoveAnim(CAnimManager::GetAnimationBlockIndex(args));
 	printf("[COOP] test: step animunload: %s %s\n", args, b->isLoaded ? "STILL LOADED" : "gone");
 }

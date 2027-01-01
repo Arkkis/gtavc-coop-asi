@@ -24,7 +24,7 @@ static bool held[256];	// a reference of ours on that block
 static CAnimBlock *Block(int i) { return *(CAnimBlock **)SITE_RemoveAnimBlock_blocks_operand + i; }
 static CAnimBlendHierarchy *Anims(void) { return *(CAnimBlendHierarchy **)SITE_RemoveAnimBlock_anims_operand; }
 static int NumBlocks(void) { return *(int *)ADDR_CAnimManager_ms_numAnimBlocks; }
-static int16 &Refs(CAnimBlock *b) { return *(int16 *)((char *)b + 0x16); }
+static int16 &Refs(CAnimBlock *b) { return AnimBlockRefs(b); }
 int32 AnimStreamBase(void) { return *(int32 *)SITE_RemoveAnimBlockRef_firstId_operand; }
 
 static bool
@@ -156,7 +156,7 @@ RunEnded(void)
 		memcpy(&e, &ended[i], sizeof(e));
 		CPed *p = CPools::GetPed(e.ped);
 		if(!p || !p->m_rwObject) continue;
-		e.a.callback(&e.a, *(void **)((char *)&e.a + 0x38));
+		e.a.callback(&e.a, AnimCallbackArg(&e.a));
 	}
 	if(n) printf("[COOP] anim block gone: what follows %d of the ended animations has run\n", n);
 	memmove(&ended[0], &ended[n], (numEnded - n) * sizeof(ended[0]));
