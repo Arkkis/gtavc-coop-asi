@@ -3,7 +3,9 @@
 What changed for players of the Vice City co-op plugin (the ASI for the original exe), newest first.
 Changes not yet in a release wait under Unreleased.
 
-## Unreleased
+## 0.26.4
+
+- Links with 0.20.0 to 0.26.3
 - Fixed a crash of the host right after a remote control mission (Demolition Man) when the remote vehicle was already gone
 - Fixed a crash when the game unloads an animation while someone is still using it, such as the dancers in the strip club
 - The log now names the mod that raised an error before the main menu appeared
