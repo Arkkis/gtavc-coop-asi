@@ -5,6 +5,11 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.26.6
+
+- Links with 0.20.0 to 0.26.5
+- With a version of the game that co-op does not support nothing of co-op runs any more, not even its crash reports and update check. Only the window that says co-op is off still opens, and one line goes into the log
+
 ## 0.26.5
 
 - Links with 0.20.0 to 0.26.4
