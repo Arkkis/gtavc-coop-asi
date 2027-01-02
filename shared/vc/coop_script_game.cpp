@@ -646,7 +646,8 @@ bool GameMiscPart(int part, const uint8 *body, int size) { return false; }
 // VC's interior doors are the script SHIT's (main space): a locate at each door warps the player in or out and sets the area. The guest
 // runs no script, and the host's counting the guest there warped it in and straight back out (CCoop::DoorScript). The guest's own game
 // walks it through the same doors, at the same spots, while the host's script has them open (the gate globals, MiscGame.doorGates).
-// Not here: doors driven through. A way out is open whenever the door's block runs: $313 (on a
+// A vehicle goes through as in the script (DoorVehicle): along at the mall and the mansion, left at the door at the others (the script deletes
+// it there; here it stays, the other player may sit on it). A way out is open whenever the door's block runs: $313 (on a
 // mission) shuts only the strip club's and the Malibu's ways in, and $993-$995 only pick the fade (a guest inside when a mission started never got out).
 enum {
 	DOOR_OPEN = 1,	// $1084 == 1, or the player in the door's zone (InteriorDoor.zone): every door
@@ -676,6 +677,13 @@ DoorGates(void)
 	return g;
 }
 
+// what a door does with the vehicle its player comes in
+enum DoorVehicle {
+	DOOR_LEAVE_BIKE,	// a bike or a caddy stays behind, its player goes on foot; no other vehicle
+	DOOR_LEAVE_ANY,
+	DOOR_RIDE_BIKE,	// a bike or a caddy goes along; no other vehicle
+	DOOR_RIDE_ANY,
+};
 struct DoorSpot {
 	// 0 a locate (centre and half sizes), 1 a box (two corners), 2 the script's angled area (one side's two ends, z from and to, then the
 	// other side's length)
@@ -688,12 +696,13 @@ struct InteriorDoor {
 	int area;
 	uint8 enterGates, exitGates;
 	DoorSpot in, out;	// in: the way in (outside) and the spot inside; out: the way out (inside) and the spot outside
+	DoorVehicle inVeh, outVeh;
 };
 #define LOC(x,y,z,rx,ry,rz) 0, { x, y, z, rx, ry, rz }
 #define BOX(x1,y1,z1,x2,y2,z2) 1, { x1, y1, z1, x2, y2, z2 }
 #define ANG(x1,y1,z1,x2,y2,z2,w) 2, { x1, y1, z1, x2, y2, z2, w }
 #define MALL(x,y,z,r,ix,iy,iz,ih,ox,oy,oz,oh) { "mall", "BEACH3", "MALL1", 4, DOOR_OPEN, DOOR_OPEN, \
-	{ LOC(x,y,z,r,r,3.0f), { ix, iy, iz, ih } }, { LOC(x,y,z,r,r,3.0f), { ox, oy, oz, oh } } }
+	{ LOC(x,y,z,r,r,3.0f), { ix, iy, iz, ih } }, { LOC(x,y,z,r,r,3.0f), { ox, oy, oz, oh } }, DOOR_RIDE_BIKE, DOOR_RIDE_BIKE }
 static const InteriorDoor interiorDoors[] = {	// read from main.scm (SHIT)
 	{ "strip club", "BEACH1", "STRIP", 5, DOOR_OPEN|DOOR_STRIP|DOOR_STRIP2, DOOR_OPEN|DOOR_STRIP2,
 	{ LOC(95.3f, -1468.3f, 9.5f, 1.5f, 1.5f, 3.0f), { 91.2f, -1460.9f, 10.0f, -1.0f } },
@@ -712,7 +721,7 @@ static const InteriorDoor interiorDoors[] = {	// read from main.scm (SHIT)
 	{ LOC(-1170.0f, -606.5f, 11.0f, 1.5f, 1.5f, 3.0f), { -1170.0f, -605.0f, 11.0f, -1.0f } } },
 	{ "downtown", "DTOWN", "RANGE", 10, DOOR_OPEN, DOOR_OPEN,
 	{ LOC(-667.85f, 1211.9f, 11.0f, 1.5f, 1.5f, 3.0f), { -667.8f, 1221.0f, 10.3f, -1.0f } },
-	{ LOC(-667.8f, 1217.8f, 11.0f, 1.5f, 1.5f, 3.0f), { -667.8f, 1210.0f, 10.3f, -1.0f } } },
+	{ LOC(-667.8f, 1217.8f, 11.0f, 1.5f, 1.5f, 3.0f), { -667.8f, 1210.0f, 10.3f, -1.0f } }, DOOR_LEAVE_ANY, DOOR_LEAVE_ANY },
 	{ "bank", "HAVANA", "BANKINT", 3, DOOR_OPEN|DOOR_BANK, DOOR_OPEN|DOOR_BANK,
 	{ LOC(-896.5f, -341.0f, 13.4f, 1.4f, 1.4f, 3.0f), { -903.0f, -341.0f, 12.5f, -1.0f } },
 	{ LOC(-900.0f, -340.9f, 13.4f, 1.5f, 1.5f, 3.0f), { -893.0f, -341.0f, 12.0f, -1.0f } } },
@@ -725,13 +734,13 @@ static const InteriorDoor interiorDoors[] = {	// read from main.scm (SHIT)
 	MALL(474.5f, 1124.0f, 19.3f, 3.5f, 467.4f, 1123.7f, 17.0f, 90.0f, 482.0f, 1124.5f, 15.3f, 0.0f),
 	{ "mansion front", "STARI", "MANSION", 2, DOOR_OPEN|DOOR_MANSION|DOOR_MANSION_FRONT, DOOR_OPEN,
 	{ BOX(-382.0f, -558.5f, 18.537f, -375.0f, -554.5f, 24.537f), { -378.5f, -560.0f, 19.0f, 190.0f } },
-	{ BOX(-382.0f, -554.5f, 18.537f, -375.0f, -550.5f, 24.537f), { -377.06f, -545.43f, 16.0f, -1.0f } } },
+	{ BOX(-382.0f, -554.5f, 18.537f, -375.0f, -550.5f, 24.537f), { -377.06f, -545.43f, 16.0f, -1.0f } }, DOOR_RIDE_ANY, DOOR_RIDE_ANY },
 	{ "mansion roof", "STARI", "MANSION", 2, DOOR_OPEN|DOOR_MANSION, DOOR_OPEN,
 	{ BOX(-340.402f, -579.221f, 34.52f, -331.269f, -568.389f, 38.113f), { -329.24f, -582.5f, 34.5f, -1.0f } },
-	{ LOC(-330.1f, -578.9f, 34.5f, 2.0f, 2.0f, 3.0f), { -341.738f, -573.984f, 35.305f, -1.0f } } },
+	{ LOC(-330.1f, -578.9f, 34.5f, 2.0f, 2.0f, 3.0f), { -341.738f, -573.984f, 35.305f, -1.0f } }, DOOR_LEAVE_BIKE, DOOR_RIDE_ANY },
 	{ "mansion side", "STARI", "MANSION", 2, DOOR_OPEN|DOOR_MANSION, DOOR_OPEN,
 	{ LOC(-354.0f, -580.6f, 11.0f, 1.5f, 1.5f, 3.0f), { -338.5f, -578.8f, 10.6f, 270.0f } },
-	{ LOC(-346.3f, -578.8f, 10.6f, 1.5f, 1.5f, 3.0f), { -354.0f, -586.0f, 10.6f, 180.0f } } },
+	{ LOC(-346.3f, -578.8f, 10.6f, 1.5f, 1.5f, 3.0f), { -354.0f, -586.0f, 10.6f, 180.0f } }, DOOR_RIDE_BIKE, DOOR_RIDE_ANY },
 	{ "police station", "BEACH2", "POL_HQ", 12, DOOR_OPEN|DOOR_POLICE, DOOR_OPEN,
 	{ ANG(399.0f, -474.5f, 11.0f, 394.3f, -470.8f, 14.5f, 2.5f), { 393.8f, -475.8f, 11.4f, 137.0f } },
 	{ ANG(399.3f, -472.9f, 11.0f, 394.8f, -469.3f, 14.5f, 1.5f), { 399.38f, -468.6f, 10.7f, 330.0f } } },
@@ -795,15 +804,34 @@ LoadAreaScene(int area, const CVector &at)
 	printf("[COOP] area %d scene loaded at %.0f %.0f %.0f in %d ms\n", area, at.x, at.y, at.z, (int)(NowMs() - t));
 }
 
+static bool
+DoorTakesVehicle(DoorVehicle rule, CVehicle *v)	// the door works for a player in v (nil: on foot)
+{
+	enum { MODEL_CADDY = 187 };
+	return !v || rule == DOOR_LEAVE_ANY || rule == DOOR_RIDE_ANY || v->IsBike() || v->GetModelIndex() == MODEL_CADDY;
+}
+static bool DoorRides(DoorVehicle rule) { return rule == DOOR_RIDE_BIKE || rule == DOOR_RIDE_ANY; }
+
+bool
+GameDoorRidesTo(const CVector &pos)
+{
+	for(int i = 0; i < (int)ARRAY_SIZE(interiorDoors); i++){
+		const InteriorDoor &d = interiorDoors[i];
+		if(DoorRides(d.inVeh) && DistTo(d.in, pos) < 1.0f || DoorRides(d.outVeh) && DistTo(d.out, pos) < 1.0f) return true;
+	}
+	return false;
+}
+
+// the warp the door script does, once this screen is black. v: the vehicle that goes along (nil: on foot)
 static void
-DoorWarp(CPed *me, const InteriorDoor &d, bool in)	// the warp the door script does, once this screen is black
+DoorWarp(CPed *me, CVehicle *v, const InteriorDoor &d, bool in)
 {
 	const DoorSpot *go = in ? &d.in : &d.out;
 	int area = in ? d.area : AREA_MAIN_MAP;
 	CVector p = me->GetPosition(), to(go->to[0], go->to[1], go->to[2]);
 	// the other player stands where the door puts me: its avatar pushed me aside, and the strip club's way out is 0.7 m from where its way in puts one
 	// (I was outside again at once, vc_door_strip_both). Set down 1.2 m on, straight away from the spot that leads back.
-	if(haveRemote && remote.area == area && (CVector2D(remote.x, remote.y) - CVector2D(to)).Magnitude() < 1.0f
+	if(haveRemote && !guest.link.game.doorGoHost && remote.area == area && (CVector2D(remote.x, remote.y) - CVector2D(to)).Magnitude() < 1.0f
 		&& Abs(remote.z - to.z) < 3.0f){
 		const DoorSpot &back = in ? d.out : d.in;
 		CVector2D c = back.kind == 0 ? CVector2D(back.a[0], back.a[1]) : CVector2D((back.a[0] + back.a[3])*0.5f,
@@ -823,23 +851,60 @@ DoorWarp(CPed *me, const InteriorDoor &d, bool in)	// the warp the door script d
 	guest.link.game.floorOfHost = false;
 	guest.link.game.floorPos = to;	// the door's own move is no warp to GuestAreaFrame (the mansion's side door puts me 15 m on)
 	LoadAreaScene(area, to);
-	to.z += me->GetDistanceFromCentreOfMassToBaseOfModel();
-	me->Teleport(to);
-	if(go->to[3] >= 0.0f){
+	if(v && v->pDriver != me);	// a passenger: the driver's game moves the vehicle
+	else if(v){
+		float heading = go->to[3] >= 0.0f ? DEGTORAD(go->to[3]) : v->GetForward().Heading();
+		to.z += v->GetDistanceFromCentreOfMassToBaseOfModel();
+		v->Teleport(to);
+		v->SetHeading(heading);
+		v->m_vecMoveSpeed = v->m_vecTurnSpeed = CVector(0.0f, 0.0f, 0.0f);
+	}else{
+		to.z += me->GetDistanceFromCentreOfMassToBaseOfModel();
+		me->Teleport(to);
+	}
+	if(!v && go->to[3] >= 0.0f){
 		me->m_fRotationCur = me->m_fRotationDest = DEGTORAD(go->to[3]);
 		me->SetHeading(DEGTORAD(go->to[3]));
 	}
 	const char *key = in ? d.inKey : d.zone;
-	if(key && key[0]) CMessages::AddBigMessage(TheText.Get(key), 3000, 2);
+	// the script's PRINT_BIG <name> 3000 2: the command takes 1 off the style (2 here is WASTED's, in the heading font)
+	if(key && key[0]) CMessages::AddBigMessage(TheText.Get(key), 3000, 1);
 }
+
+enum { DOOR_HOST_WAIT_MS = 3000 };	// how long the one aboard waits for the other's game
+static const float DOOR_ARRIVED_M = 4.0f;
 
 // guest: fading out at a door (as the script does, on this screen only): warp once black, then fade back in; true while a door warp runs
 static bool
 WarpAtDoorFade(CPed *me, uint32 now)
 {
 	if(!guest.link.game.doorGo) return false;
-	if(TheCamera.GetScreenFadeStatus() != FADE_2 && (int32)(now - guest.link.game.doorGoAt) < 1500) return true;
-	DoorWarp(me, interiorDoors[guest.link.game.doorGo - 1], guest.link.game.doorGoIn);
+	int32 since = (int32)(now - guest.link.game.doorGoAt);
+	if(TheCamera.GetScreenFadeStatus() != FADE_2 && since < 1500) return true;
+	const InteriorDoor &d = interiorDoors[guest.link.game.doorGo - 1];
+	bool in = guest.link.game.doorGoIn, go = true;
+	CVehicle *v = me->bInVehicle ? me->m_pMyVehicle : nil;
+	if(!guest.link.game.doorGoLoaded){
+		if(guest.link.game.doorGoHost && remote.area != (in ? d.area : AREA_MAIN_MAP)){
+			if(since < DOOR_HOST_WAIT_MS) return true;
+			printf("[COOP] door: the host does not go %s %s: I stay\n", in ? "into" : "out of", d.name);
+			go = false;
+		}
+		if(go){
+			if(v && !DoorRides(in ? d.inVeh : d.outVeh)){
+				printf("[COOP] door: I leave my vehicle at the door\n");
+				if(v->pDriver == me) v->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f);
+				WarpPlayerOutOfCar((CPlayerPed*)me);
+				v = nil;
+			}
+			DoorWarp(me, v, d, in);
+			guest.link.game.doorGoLoaded = true;
+			guest.link.game.doorGoAt = now;
+			since = 0;
+		}
+	}
+	// a passenger stays in the dark until its vehicle is through
+	if(go && v && v->pDriver != me && since < DOOR_HOST_WAIT_MS && DistTo(in ? d.in : d.out, v->GetPosition()) > DOOR_ARRIVED_M) return true;
 	guest.link.game.doorGo = 0;
 	TheCamera.Fade(0.5f, FADE_IN);
 	guest.link.ownFadeUntil = now + 600;
@@ -875,6 +940,13 @@ AuditDoorArrival(CPed *me, uint32 now)
 	}
 }
 
+static bool
+HostRidesWithMe(void)
+{
+	CPed *me = FindPlayerPed();
+	return me->bInVehicle && proxy && proxy->bInVehicle && proxy->m_pMyVehicle == me->m_pMyVehicle;
+}
+
 // guest: the player steps through door number door (in: the way in): the screen fades out and the controls stop, the warp follows
 static void
 FadeOutAtDoor(int door, bool in, uint32 now)
@@ -883,7 +955,9 @@ FadeOutAtDoor(int door, bool in, uint32 now)
 	guest.link.game.doorGo = door + 1;
 	guest.link.game.doorGoIn = in;
 	guest.link.game.doorGoAt = now;
-	guest.link.ownFadeUntil = now + 2000;
+	guest.link.game.doorGoLoaded = false;
+	guest.link.game.doorGoHost = HostRidesWithMe();
+	guest.link.ownFadeUntil = now + 2*DOOR_HOST_WAIT_MS;
 	CPad::GetPad(0)->SetDisablePlayerControls(COOP_PLAYERCONTROL_SCRIPT);	// stands still in the dark, as the script's SET_PLAYER_CONTROL 0
 	TheCamera.SetFadeColour(0, 0, 0);
 	TheCamera.Fade(0.5f, FADE_OUT);
@@ -898,8 +972,10 @@ GuestDoorFrame(void)
 	if(WarpAtDoorFade(me, now)) return;
 	AuditDoorArrival(me, now);
 	if(!GameScriptKnown()) return;	// the doors' spots are the original script's
-	if(me->InVehicle() || me->DyingOrDead() || CCutsceneMgr::IsRunning() || !TheCamera.m_bLookingAtPlayer) return;
-	CVector p = me->GetPosition();
+	CVehicle *v = me->bInVehicle ? me->m_pMyVehicle : nil;
+	if(me->InVehicle() && !v || me->DyingOrDead() || CCutsceneMgr::IsRunning() || !TheCamera.m_bLookingAtPlayer) return;
+	CVector p = v ? v->GetPosition() : me->GetPosition();
+	bool withHost = HostRidesWithMe();
 	uint8 gates = guest.link.game.doorGates;
 	bool anywhere = false;
 	guest.link.game.doorNear = false;
@@ -914,6 +990,15 @@ GuestDoorFrame(void)
 		// 0.7 m from its way out, the host stood there, its avatar pushed me onto it and I was outside again, vc_door_strip_both.)
 		anywhere |= shared ? in || out : CGame::currArea == AREA_MAIN_MAP ? in : CGame::currArea == d.area && out;
 		guest.link.game.doorNear |= NearDoorSpot(d.in, p, COOP_DOOR_NEAR_M) || NearDoorSpot(d.out, p, COOP_DOOR_NEAR_M);
+		// the host aboard went through (its game saw the vehicle in the spot, mine did not)
+		if(withHost && remote.area != CGame::currArea){
+			bool goneIn = CGame::currArea == AREA_MAIN_MAP && remote.area == d.area;
+			bool goneOut = CGame::currArea == d.area && remote.area == AREA_MAIN_MAP;
+			if(goneIn && NearDoorSpot(d.in, p, COOP_DOOR_NEAR_M) || goneOut && NearDoorSpot(d.out, p, COOP_DOOR_NEAR_M)){
+				FadeOutAtDoor(i, goneIn, now);
+				return;
+			}
+		}
 		if(!guest.link.game.doorArmed) continue;
 		bool goIn = in && (shared ? DistTo(d.out, p) < DistTo(d.in, p) : CGame::currArea == AREA_MAIN_MAP);
 		bool goOut = out && (shared ? DistTo(d.in, p) < DistTo(d.out, p) : CGame::currArea == d.area);
@@ -924,7 +1009,9 @@ GuestDoorFrame(void)
 		const DoorSpot *go = nil;
 		if(goIn && (g & d.enterGates) == d.enterGates) go = &d.in;
 		else if(goOut && (g & d.exitGates) == d.exitGates) go = &d.out;
-		if(!go) continue;
+		if(!go || !DoorTakesVehicle(go == &d.in ? d.inVeh : d.outVeh, v)) continue;
+		// with the host aboard, a metre in: I brake here, and its copy of my vehicle a little behind would stop short of its script's spot
+		if(withHost && !NearDoorSpot(*go, p, -1.0f)) continue;
 		FadeOutAtDoor(i, go == &d.in, now);
 		return;
 	}

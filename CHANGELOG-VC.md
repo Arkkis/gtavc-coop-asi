@@ -5,9 +5,17 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.26.8
+
+- Links with 0.20.0 to 0.26.7
 - When a join is refused because the two games are not the same, the message now names the game file that differs, or says that it is the key. Both players need this version for that
 - A crash report now lists the code that led to the crash when the game crashed inside Windows or another mod; until now it listed the crash handler's own
 - The log no longer fills with the same line about the driving of two cars the guest's game runs
+- The weapons and tools that missions unlock in Ammu-Nation and the hardware stores are now for sale again: in co-op the shops forgot every unlock. A save that already lost them gets them back when you link
+- Either player can pick up the next passenger of a mission while an earlier one rides with the other player
+- The guest can drive into the mall on a bike and into the mansion, and back out, as the host always could. The other player on board comes along, whoever drives
+- At the doors where a bike stays outside (the Malibu, the strip club, the hotel, the bank and others) both players on the bike now go in on foot, and the bike waits at the door
+- The guest sees the name of a place at a door (Vice Point, North Point Mall) in the same handwriting font as the host
 
 ## 0.26.7
 

@@ -342,6 +342,7 @@ static void __fastcall SetObjectiveHook(CPed *p, void *, int obj, void *target)
 	setObjective(p, obj, target);
 }
 // GET_RANDOM_CHAR_IN_ZONE of a side job: the fare comes near its driver (CCoop::SideFareCentre)
+static uint32 doorRideFrom;	// since when a door script waits for the guest's vehicle with the host aboard (0: not)
 static bool fareNear;
 static CVector farePos;
 // the security desks (main script SECURI: the golf club, the airport) take the weapons of the player who passed their check and lay them
@@ -522,6 +523,22 @@ GameScriptCommand(CRunningScript *s, int8 (*run)(CRunningScript *))
 			// the exe's handler moves a seated player's car with it: the host rides in the guest's car, or the guest stands at the
 			// contact on foot: the host goes alone
 			if(ped->bInVehicle && CCoop::IsGuestCar(ped->m_pMyVehicle) && ped->m_pMyVehicle->pDriver != ped){
+				// ... except through a door the vehicle goes through: the guest's game takes it, the script waits in the dark (the
+				// spot is the way back too: going on beside it would send the host straight back)
+				uint32 &waitFrom = doorRideFrom;
+				enum { DOOR_RIDE_WAIT_MS = 3000, DOOR_RIDE_NEAR_M = 4 };
+				if(CCoop::DoorScript() && GameDoorRidesTo(pos)){
+					uint32 now = CTimer::GetTimeInMilliseconds();
+					if(!waitFrom) waitFrom = now;
+					if((ped->m_pMyVehicle->GetPosition() - pos).MagnitudeSqr2D() < DOOR_RIDE_NEAR_M*DOOR_RIDE_NEAR_M){
+						printf("[COOP] door: in the guest's vehicle to %.0f %.0f %.0f, after %d ms\n", pos.x, pos.y, pos.z, (int)(now - waitFrom));
+						waitFrom = 0;
+						s->m_nIp = ip;
+						return 0;
+					}
+					if((int32)(now - waitFrom) < DOOR_RIDE_WAIT_MS) return 1;	// this command again next frame
+				}
+				waitFrom = 0;
 				printf("[COOP] script moves the host out of the guest's car to %.0f %.0f %.0f\n", pos.x, pos.y, pos.z);
 				WarpPlayerOutOfCar(ped);
 			}

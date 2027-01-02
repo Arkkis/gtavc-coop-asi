@@ -118,6 +118,9 @@ struct CoopGuestLinkGame {
 	uint32 doorAt;	// GuestDoorFrame: when it last warped me through a door (an audit line 2 s after)
 	// GuestDoorFrame: the door (index+1) I fade out at, which way, and when the fade began: the warp waits for the black
 	int8 doorGo; bool doorGoIn; uint32 doorGoAt;
+	// ... the host rides in my vehicle (or I in its): its script decides, I go when its area changes; the passenger's area is loaded, its
+	// vehicle still on the way
+	bool doorGoHost, doorGoLoaded;
 	// GuestAreaFrame: where I stood at the last probe (an interior is entered on foot only through a door; its floor decides only after a
 	// warp)
 	CVector floorPos;
@@ -626,6 +629,7 @@ bool GameLiftFade(class CRunningScript *s, bool out);	// host, DO_FADE: the fade
 void GameGuestLifted(class CRunningScript *s, const CVector &to);	// host: this script moves the guest; a rooftop lift does not take it again at once
 bool GameGuestLiftWaits(class CRunningScript *s, const CVector &spot);	// host: this locate is the way back of the rooftop lift that set the guest down
 void HostLiftFrame(void);	// host: lets that guest ride back once it is off the spot
+bool GameDoorRidesTo(const class CVector &pos);	// host: an interior door that takes the player's vehicle along puts it there
 bool GameHostInLift(class CRunningScript *s);	// host: this script is taking the host, and not the guest, through a rooftop lift
 void GamePizzaOver(void);	// VC, host: no pizza run (or no link): the markers back to the shop go
 void GameCellTextFor(void *script);	// host: before each command

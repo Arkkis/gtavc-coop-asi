@@ -502,9 +502,9 @@ static void __cdecl SetBigHook(wchar *s, int style)
 	// the guest's text (its stunt, its side mission): sent, not shown here
 	bool blanked = !CCoop::IsGuest() && m.m_pText && m.m_nCoopFor >= 2;
 	if(blanked) s[0] = 0;
-	// style 2 (a place's name, a mission title): the exe takes no new text, not even the empty one that ends it, while the
-	// shown one is in use, so a name that replaced another before the HUD took it stayed on screen for good (a door
-	// left within 3 s: VCPD HQ under Washington Beach). A text other than the shown one frees the style first.
+	// style 2 (WASTED, BUSTED): the exe takes no new text, not even the empty one that ends it, while the shown one is in
+	// use, so a text that replaced another before the HUD took it stayed on screen for good. A text other than the shown
+	// one frees the style first. (A place's name and a mission title are style 1, which the HUD ends by itself.)
 	// Only the exe's own texts free it: a new text over the shown one, or the empty one once the stack is empty. A guest's text blanked
 	// here is neither (the host's own name or title on screen stays).
 	if((style & 0xFFFF) == 2 && !blanked){

@@ -853,10 +853,16 @@ GameShopScript(CRunningScript *s, int16 *charVar)
 #define SHOP_VAR_FIRST 842
 #define SHOP_VAR_LAST 907
 static struct { bool have; int32 v[SHOP_VAR_LAST - SHOP_VAR_FIRST + 1]; } shopVars[ARRAY_SIZE(shopNames)];
-// not the shops' own: $859 the clock the robberies read too, $864/$865 and $896-898 a robbery's sound and money spot
+// what the story has put on sale: the missions set each beside their own passed flag, the shops only read it
+static const struct { int16 stock, passed; } shopStock[] = {
+	{ 867, 226 }, { 904, 227 }, { 905, 229 }, { 902, 230 }, { 903, 231 }, { 868, 235 }, { 874, 235 }, { 847, 236 }, { 855, 239 }, { 906, 239 },
+	{ 907, 239 }, { 856, 266 }, { 848, 267 },
+};
+// not the shops' own: the stock above, $859 the clock the robberies read too, $864/$865 and $896-898 a robbery's sound and money spot
 static bool
 ShopVarShared(int n)
 {
+	for(auto &st : shopStock) if(st.stock == n) return true;
 	return n == 859 || n == 864 || n == 865 || (n >= 896 && n <= 898);
 }
 
@@ -901,6 +907,14 @@ GameShopCommand(CRunningScript *s, bool begin)
 	}
 	// the first shop to run after a game start: every shop's copy from the same globals, then each keeps only what is its own
 	if(!shopVars[i].have){
+		// a save of an earlier version: its shops' copies had put the stock back to none
+		for(auto &st : shopStock){
+			int32 *stock = CTheScripts::GetPointerToScriptVariable(st.stock*4);
+			if(*stock || !*CTheScripts::GetPointerToScriptVariable(st.passed*4)) continue;
+			*stock = 1;
+			// always on
+			printf("[COOP] shops: $%d on sale, its mission ($%d) is passed\n", st.stock, st.passed);
+		}
 		static const CVector markers[] = { CVector(-63.4f, -1481.8f, 9.4f), CVector(364.9f, 1055.7f, 18.2f), CVector(-677.0f, 1205.6f, 10.0f),
 			CVector(202.7f, -474.1f, 10.1f), CVector(364.9f, 1078.0f, 18.0f), CVector(-967.5f, -693.2f, 10.3f) };
 		for(int j = 0; j < (int)ARRAY_SIZE(shopVars); j++){

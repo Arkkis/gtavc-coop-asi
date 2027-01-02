@@ -46,6 +46,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - Which interior each player is in: its people drawn only inside it, shots do not pass its walls
 - Interior people for a guest inside alone: Malibu with bouncers; the mall, the police station, the bank and the mansion, at the game's own interior cap (scenarios `vc_pop_in_<interior>_<solo|host|guest|both>`, `vc_pop_in_split_*`)
 - The guest walks into the mall through its door
+- Doors driven through, either player driving, the other aboard or not: a bike or a caddy rides into the mall and the mansion's side door, any vehicle through the mansion's front; at the other doors the riders go in on foot and the bike stays outside (`ride_mall_*`, `vc_door_host_on_guest_bike`, `vc_door_host_bike_guest_pillion`)
 - Interior doors, colours, the way out (Ocean View, police stations, strip club, the mall)
 - The rooftop lifts of the three downtown towers: the ride, its fade and its camera are the player's who steps in; the other stays. A guest set down by one rides back 2 s later at the earliest, and only after it was off the spot that leads back (verified in two linked games on one PC, 2026-12-28; not on a bike)
 - Army base and golf club react to either player
@@ -119,6 +120,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - Garages: Pay 'n' Spray, bomb shop, hideouts (their camera and repair for the guest too)
 - Car bombs: the remote one goes off at the detonator of the player who had it fitted, and a blast counts for the player who armed it (`vc/veh.cpp`, group "garages")
 - Shops: Ammu-Nation, hardware stores, clothes shops for either player; what the visit does (camera, fade, letterbox, health of a food stand) is the visitor's alone
+- What the missions put on sale in the shops (shared by all shops; a save that lost it gets it back from the passed missions)
 - Store holdups by the guest (its mouse-camera crosshair counts as aiming: the exe raises no arm); a holdup's stars go to the player who held up the clerk, to both when both do
 - Mission sounds, music, the mission-passed jingle, script radio channel, credits
 - Script particle effects, camera shake, controller rumble, on-screen pictures a mission draws
