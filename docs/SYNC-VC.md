@@ -22,7 +22,7 @@ singleplayer lacks (skins, noclip, rear mirror, package and stunt hints) are not
 - CO-OP > PLAYER > PLAYER NAME in the main and pause menus: typed into the row, Enter saves it, Esc keeps the old one; the other game's tag shows it within a second, also after a restart; an empty one is PLAYER 1 or PLAYER 2; a cheat typed as a name (ASPIRINE) does nothing (pair runs looked at, 2026-12-27)
 - The other player on the radar: an arrow turned the way it faces
 - A mission hiding the player for a cutscene: shown again for both when the scene shows it
-- Cutscenes: only the host skips them; the scene's Tommy wears the clothes of the player he stands for, on both screens
+- Cutscenes: the host skips them; a guest's skip key asks the host, who sees who asks and skips (Enter) or not (N) (`cutscene_guest_skip`, `cutscene_guest_skip_no`); the scene's Tommy wears the clothes of the player he stands for, on both screens
 - The player model another mod loads (Rainbomizer): the other player sees it
 - A vehicle another mod makes in the guest's game (a trainer such as ZMenu): the host's game gets the real one, with the guest in its seat; at most 16 at a time for each guest, and not a train, a plane or the police helicopter (`local_car_driven`)
 - An object or a ped another mod makes in the guest's game: the host's game gets the real one. An object's later moves and its removal follow; its scale does not. A ped keeps running on the guest, with the weapon and orders the mod gave it. At most 64 objects and 16 peds at a time for each guest; a ped made inside a vehicle is shared once it is on foot (`local_entities`)

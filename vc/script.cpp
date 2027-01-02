@@ -1283,18 +1283,8 @@ GameTextHooks(void)	// ui.cpp, the first front-end frame (the CO-OP menu page's 
 
 // CCutsceneMgr::Update has the skip keys' FinishCutscene in line; every key's branch jumps to 0x406331 (`cmp bCamLoaded,0`,
 // `mov ms_wasCutsceneSkipped,1`, then the je on that cmp). A linked guest's skip goes to the function's end instead: the host's scene,
-// only the host skips it (the skip reaches the guest)
-static bool skipRefused;
-static bool __cdecl
-SkipRefusedC(void)
-{
-	if(!CCoop::IsGuest()) return false;
-	if(!skipRefused){
-		skipRefused = true;
-		Log("[COOP] cutscene skip refused: the host's scene");
-	}
-	return true;
-}
+// only the host skips it, the guest's key asks for it (the skip reaches the guest)
+static bool __cdecl SkipRefusedC(void) { return CCoop::CutsceneSkipRefused(); }
 static __declspec(naked) void CutSkipStub(void) { __asm {
 	call SkipRefusedC
 	test al, al

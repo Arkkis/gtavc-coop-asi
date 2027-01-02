@@ -5,6 +5,11 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.26.9
+
+- Links with 0.20.0 to 0.26.8
+- The joined player can ask to skip a cutscene: the skip key shows the host who wants to skip, and the host skips it for everyone (Enter) or keeps watching (N). Both players need this version for that
+
 ## 0.26.8
 
 - Links with 0.20.0 to 0.26.7
