@@ -5,6 +5,10 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+- When a join is refused because the two games are not the same, the message now names the game file that differs, or says that it is the key. Both players need this version for that
+- A crash report now lists the code that led to the crash when the game crashed inside Windows or another mod; until now it listed the crash handler's own
+- The log no longer fills with the same line about the driving of two cars the guest's game runs
+
 ## 0.26.7
 
 - Links with 0.20.0 to 0.26.6
