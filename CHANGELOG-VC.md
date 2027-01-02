@@ -5,6 +5,11 @@ Changes not yet in a release wait under Unreleased.
 
 ## Unreleased
 
+## 0.26.7
+
+- Links with 0.20.0 to 0.26.6
+- The crash window no longer opens after a normal quit because of an error that Windows itself had caught while a game was starting, and a real crash later in such a session is now in the report
+
 ## 0.26.6
 
 - Links with 0.20.0 to 0.26.5
